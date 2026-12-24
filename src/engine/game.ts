@@ -21,11 +21,11 @@ export interface Rules {
 
 export const RULES: Rules = {
   target: 18,
-  bench: 9,
+  bench: 12,
   pins: 3,
   gold: 6,
   mend: 1,
-  dabs: [0, 0, 7, 9, 11],
+  dabs: [0, 0, 8, 11, 13],
 };
 
 /** Dabs standing ready in the five jars together. The supplier pours up to this after every turn. */

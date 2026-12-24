@@ -173,9 +173,11 @@ test('a potter over the bench limit returns dabs before the turn ends', () => {
   let game = newGame(2, 3);
   game.bag[0]! += game.jars[0]! - 2;
   game.jars[0] = 2;
-  give(game, 0, [3, 3, 1, 0, 0, 1]);
+  const dabs = [0, 0, 0, 0, 0, 1];
+  for (let i = 0; i < RULES.bench - 2; i++) dabs[i % 5]!++;
+  give(game, 0, dabs);
   game = play(game, gather(0));
-  assert.equal(held(game.players[0]!), 10);
+  assert.equal(held(game.players[0]!), RULES.bench + 1);
   assert.equal(game.phase, 'return');
   assert.equal(game.seat, 0);
   assert.equal(game.jars[0], 0, 'the supplier waits until the returns are done');
