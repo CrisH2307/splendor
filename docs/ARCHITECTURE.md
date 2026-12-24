@@ -64,10 +64,10 @@ between friends. It would not do for a tournament.
 
 ### One hidden number
 
-Every draw from the bag and the decks comes from a single number in the position, and that number is the
-only hidden thing in the game. A rival gets the position with another number in its place. It can then think
-as freely as it likes and never learns what comes next. The same number makes every game repeatable, which
-is what the tests build on.
+Every draw from the bag and the decks comes from a single number in the position, and that number is the only
+hidden thing in the game. Whatever a rival imagines starts with another number in its place. It can then think
+as freely as it likes and never learns what comes next. The same number makes every game repeatable, which is
+what the tests build on.
 
 ### The page never needs the town
 

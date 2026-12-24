@@ -118,8 +118,9 @@ With 41 numbers per seat, this seems to be about as much as a network can see.
 
 ## Nobody cheats
 
-A rival gets the open state with a new random number in place of the real one. Tests change the hidden
-number and check that the rivals, and every hint of the coach, still say the same.
+Whatever a rival imagines starts with a new random number in place of the hidden one, and it never reads the
+real one. Tests change the hidden number and check that the rivals, and every hint of the coach, still say the
+same.
 
 ## Papers
 
