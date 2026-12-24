@@ -187,7 +187,10 @@ export function HelpPlate({ onClose }: { onClose: () => void }) {
         <dt><Icon name="load" /> Load</dt>
         <dd>Pay for a sketch and put the pot in the kiln. Gold stands in for any glaze.</dd>
       </dl>
-      <p>After every turn new glaze is poured, until {READY} dabs stand ready again.</p>
+      <p>
+        After every turn new glaze is poured, until {READY} dabs stand ready again. When nothing else is possible, you rinse
+        your bench: all its glaze goes back, and you keep your gold.
+      </p>
       <p>The pot that fills the last spot opens the kiln, and every pot goes home to its potter:</p>
       <dl>
         <dt>Whole pots teach</dt>
