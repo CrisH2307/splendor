@@ -80,8 +80,8 @@ export interface Kiln {
   mouthAt(spot: number): THREE.Vector3;
   /** 0 is a cold dark mouth, 1 is a full fire. */
   setFlame(spot: number, level: number): void;
-  /** 0 is a shut door, 1 is one gone down into the floor. */
-  setDoor(spot: number, open: number): void;
+  /** `open` is 0 for a shut door and 1 for one gone down into the floor. `hot` is how red its iron is. */
+  setDoor(spot: number, open: number, hot: number): void;
   /** Moves the smoke on. */
   update(seconds: number): void;
   dispose(): void;
@@ -182,6 +182,41 @@ const doorTexture = () => drawn(192, 216, (ctx) => {
   ctx.fill();
 });
 
+/** Where a door gets hottest: around its middle, less at the straps. */
+const hotTexture = () => drawn(192, 216, (ctx) => {
+  const heat = ctx.createRadialGradient(96, 128, 8, 96, 128, 128);
+  for (const [at, colour] of [[0, '#ffb04a'], [0.25, '#ff6a1c'], [0.6, '#c42c08'], [1, '#5a0f04']] as const) heat.addColorStop(at, colour);
+  ctx.fillStyle = heat;
+  ctx.fillRect(0, 0, 192, 216);
+  ctx.fillStyle = 'rgba(30,6,2,0.55)';
+  for (const y of [82, 164]) ctx.fillRect(0, y, 192, 15);
+});
+
+const LEAK = { width: 2.7, height: 2.9, scale: 64 } as const;
+
+/** The light that gets out around a shut door and lies on the bricks. */
+const leakTexture = () => drawn(LEAK.width * LEAK.scale, LEAK.height * LEAK.scale, (ctx) => {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.translate(ctx.canvas.width / 2, ctx.canvas.height / 2);
+  const [r, half] = [(KILN.width / 2) * LEAK.scale, ((KILN.mouth - SILL) / 2) * LEAK.scale];
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [blur, width, colour] of [[42, 16, '#a83a0c'], [16, 7, '#d8601a'], [5, 3, '#ffb45e']] as const) {
+    ctx.shadowBlur = blur;
+    ctx.shadowColor = colour;
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(-r, half);
+    ctx.lineTo(-r, r - half);
+    ctx.arc(0, r - half, r, Math.PI, 0);
+    ctx.lineTo(r, half);
+    ctx.stroke();
+  }
+});
+
+const additive = { transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending } as const;
+
 export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
   const body = new THREE.Group();
   const live = new THREE.Group();
@@ -191,13 +226,14 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
   const stone = new THREE.MeshLambertMaterial({ color: STONE });
   const dark = new THREE.MeshBasicMaterial({ color: '#2a1c22' });
   const rimMaterial = new THREE.MeshBasicMaterial({ color: '#e6d3bd' });
-  const [doorMap, fire, glow] = [overMouth(doorTexture()), overMouth(fireTexture()), glowTexture()];
-  const iron = new THREE.MeshLambertMaterial({ map: doorMap, alphaTest: 0.5 });
-  disposables.push(brick, stone, dark, rimMaterial, iron, doorMap, fire, glow);
-  const doors: THREE.Mesh[] = [];
+  const [doorMap, hotMap, fire, glow, leak] = [overMouth(doorTexture()), overMouth(hotTexture()), overMouth(fireTexture()), glowTexture(), leakTexture()];
+  const leakGeometry = new THREE.PlaneGeometry(LEAK.width, LEAK.height);
+  disposables.push(brick, stone, dark, rimMaterial, doorMap, hotMap, fire, glow, leak, leakGeometry);
+  const doors: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshLambertMaterial>[] = [];
   const flames: THREE.MeshBasicMaterial[] = [];
   const glows: THREE.MeshBasicMaterial[] = [];
-  const levels = Array.from({ length: spots }, () => ({ flame: 0, open: 1 }));
+  const leaks: THREE.MeshBasicMaterial[] = [];
+  const levels = Array.from({ length: spots }, () => ({ flame: 0, open: 1, hot: 0 }));
 
   for (let spot = 0; spot < spots; spot++) {
     const x = chamberX(spot);
@@ -263,11 +299,18 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
     }
 
     const doorGeometry = new THREE.ShapeGeometry(mouthShape(0, KILN.width - 0.04, KILN.mouth - SILL - 0.02), 24);
+    const iron = new THREE.MeshLambertMaterial({ map: doorMap, alphaTest: 0.5, emissive: '#ffffff', emissiveMap: hotMap, emissiveIntensity: 0 });
     const door = new THREE.Mesh(doorGeometry, iron);
     door.position.set(x, y + SILL, KILN.z + 0.52);
     live.add(door);
     doors.push(door);
-    disposables.push(doorGeometry);
+
+    const seam = new THREE.MeshBasicMaterial({ ...additive, map: leak });
+    const light = new THREE.Mesh(leakGeometry, seam);
+    light.position.set(x, y + (SILL + KILN.mouth) / 2, KILN.z + 0.54);
+    live.add(light);
+    leaks.push(seam);
+    disposables.push(doorGeometry, iron, seam);
   }
 
   const chimneyX = chamberX(spots - 1) + KILN.gap * 0.95;
@@ -287,10 +330,14 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
   let time = 0;
   /** Fire is never still, and little of its light gets past a shut door. */
   const burn = (spot: number) => {
-    const { flame, open } = levels[spot]!;
+    const { flame, open, hot } = levels[spot]!;
     const flicker = 0.88 + 0.08 * Math.sin(time * 17 + spot * 2) + 0.04 * Math.sin(time * 41 + spot);
     flames[spot]!.opacity = flame * flicker;
     glows[spot]!.opacity = flame * flicker * (0.35 + 0.65 * open);
+    leaks[spot]!.opacity = flame * flicker * (1 - 0.6 * open);
+    // Glowing iron shows its own light and hardly any other.
+    doors[spot]!.material.emissiveIntensity = hot * flicker;
+    doors[spot]!.material.color.setScalar(1 - 0.8 * hot);
   };
 
   return {
@@ -302,10 +349,10 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
       levels[spot]!.flame = level;
       burn(spot);
     },
-    setDoor(spot, open) {
+    setDoor(spot, open, hot) {
       doors[spot]!.scale.y = Math.max(0.001, 1 - open);
       doors[spot]!.visible = open < 1;
-      levels[spot]!.open = open;
+      Object.assign(levels[spot]!, { open, hot });
       burn(spot);
     },
     update(seconds) {

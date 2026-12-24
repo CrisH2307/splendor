@@ -7,7 +7,7 @@ import { brickTexture, buildKiln, pennant, type Kiln } from './kiln.ts';
 import { chamberY, fireBox, KILN, kilnBox } from './layout.ts';
 import { buildPot, type Pot } from './pot.ts';
 import { Painter } from './paint.ts';
-import { closeAt, doorAt, firingOf, flameAt, FLIGHT_SECONDS, flightAt, glintAt, heatAt, LOAD_SECONDS, nightAt, openSeconds, rawAt, seamsAt } from './timeline.ts';
+import { closeAt, doorAt, firingOf, flameAt, FLIGHT_SECONDS, flightAt, glintAt, heatAt, ironAt, LOAD_SECONDS, nightAt, openSeconds, rawAt, seamsAt } from './timeline.ts';
 import { CRACK, heightAt } from './world.ts';
 
 const FOV = 32;
@@ -305,7 +305,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
         disposeSlot(spot);
         placeSlot(spot, sketch, game.kilnSeats[spot]!, game.kilnSeams[spot]!);
       }
-      kiln!.setDoor(spot, 1);
+      kiln!.setDoor(spot, 1, 0);
       kiln!.setFlame(spot, 0);
     }
     draw();
@@ -349,7 +349,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
         for (let spot = 0; spot < spots; spot++) {
           const f = firingOf(spot, spots);
           kiln!.setFlame(spot, flameAt(f, t));
-          kiln!.setDoor(spot, doorAt(f, t));
+          kiln!.setDoor(spot, doorAt(f, t), ironAt(f, t));
           const slot = taken[spot];
           if (!slot) continue;
           slot.pot.set(rawAt(f, t), heatAt(f, t));
@@ -368,7 +368,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
           if (slot) releaseSlot(slot);
           slots[spot] = null;
           kiln!.setFlame(spot, 0);
-          kiln!.setDoor(spot, 1);
+          kiln!.setDoor(spot, 1, 0);
         }
       },
     };
