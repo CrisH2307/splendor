@@ -52,7 +52,7 @@ const HEADS = {
 
 function Head({ kind, skin, tilt = 0, children }: { kind: keyof typeof HEADS; skin: string; tilt?: number; children: JSX.Element | JSX.Element[] }) {
   return (
-    <g transform={tilt ? `rotate(${tilt} 48 54)` : undefined}>
+    <g transform={`translate(48 54) rotate(${tilt}) scale(1.18) translate(-48 -54)`}>
       <Shape d={HEADS[kind]} fill={skin} hi="M39 32Q38 38 39.5 43" />
       {children}
     </g>
@@ -402,7 +402,7 @@ export function CollectorPortrait({ id, size = 64 }: { id: number; size?: number
   const Person = PEOPLE[id] ?? PEOPLE[0]!;
   return (
     <svg width={size} height={size} viewBox="0 0 96 96" data-collector={id} aria-hidden="true">
-      <Person />
+      <g transform="translate(0 4)"><Person /></g>
     </svg>
   );
 }
