@@ -7,12 +7,14 @@ import { audio } from '../audio/index.ts';
 import { newGame, type Game } from '../engine/game.ts';
 import type { Stage } from '../scene/api.ts';
 import { createStage } from '../scene/index.ts';
+import { cabinetOf, wordOf } from '../session/cabinet.ts';
 import { decode, encode } from '../session/code.ts';
 import { tipFor } from '../session/guide.ts';
 import { PUZZLES } from '../session/puzzles.data.ts';
 import { answerTo, idOf, judged, nextPuzzle, puzzleSession } from '../session/puzzles.ts';
 import { review, type Lapse } from '../session/review.ts';
 import { fromRecord, loadSession, newSession, toRecord, todaySeed, type KeyValue, type Seat, type Session } from '../session/session.ts';
+import { CabinetPlate } from './Cabinet.tsx';
 import { EndPlate, HelpPlate, MenuPlate, OpeningPlate, PotPlate } from './Plates.tsx';
 import type { Finished } from './parts.tsx';
 import { ReplayBar } from './Replay.tsx';
@@ -52,7 +54,7 @@ function useWords(key: string): [words: ReadonlySet<string>, add: (...more: stri
 
 export function App() {
   const [screen, setScreen] = useState<'start' | 'play' | 'replay' | 'puzzle'>('start');
-  const [plate, setPlate] = useState<'menu' | 'help' | null>(null);
+  const [plate, setPlate] = useState<'menu' | 'help' | 'pots' | null>(null);
   const [pot, setPot] = useState<Finished | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   /** The 3D town takes a moment to load, and some browsers cannot draw it at all. */
@@ -76,6 +78,9 @@ export function App() {
   const [lapse, setLapse] = useState<Lapse | null>(null);
   const [puzzleAt, setPuzzleAt] = useState(0);
   const [solved, solve] = useWords('goldseam.solved');
+  /** Every pot that ever came home to somebody at this screen. */
+  const [made, collect] = useWords('goldseam.pots');
+  const pots = useMemo(() => cabinetOf(made), [made]);
   /** What the move is worth that somebody tried in a puzzle. */
   const [tried, setTried] = useState<ReturnType<typeof judged> | null>(null);
   const right = tried !== null && tried.mine > tried.other;
@@ -184,6 +189,11 @@ export function App() {
     review(finished, frames, thinker, stop.signal).then((lapses) => setVerdict({ session: finished, lapses }), () => { /* they left */ });
     return () => stop.abort();
   }, [finished]);
+
+  useEffect(() => {
+    if (screen !== 'play' || !session || !play.settled) return;
+    collect(...play.settled.players.flatMap((p, seat) => (session.seats[seat]!.kind === 'person' ? p.pots.map((sketch, i) => wordOf(sketch, p.seams[i]!)) : [])));
+  }, [play.settled]);
 
   const judgedNow = tried !== null && !play.firing && !play.opening;
   useEffect(() => {
@@ -399,6 +409,7 @@ export function App() {
         <EndPlate session={session} frames={frames} lapses={verdict?.session === session ? verdict.lapses : null}
           onAgain={() => begin(session.seats, randomSeed())} onWatch={watch} onCopy={() => void copyLink()} onLeave={leave} onPot={setPot} />
       ) : null}
+      {plate === 'pots' ? <CabinetPlate pots={pots} onPot={setPot} onClose={() => setPlate(null)} /> : null}
       {pot ? <PotPlate pot={pot} onClose={() => setPot(null)} /> : null}
 
       {plate === 'help' ? <HelpPlate onClose={() => setPlate(null)} /> : null}
