@@ -1,73 +1,89 @@
-import { CollectorPortrait, Dab, FormIcon, GlazeMark, PotDrawing } from '../art/index.tsx';
+import { CollectorPortrait, Dab, FormIcon, Icon, Landscape, Lettering, PotDrawing, SeamMark, Square } from '../art/index.tsx';
+import { SEAT_COLORS } from '../art/palette.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
-import { SKETCHES } from '../engine/content.ts';
-import { isPleased, type Player } from '../engine/game.ts';
-import { FORM_NAME, GLAZE_NAME, TIER_NAME } from './text.ts';
+import { GOLD, SKETCHES } from '../engine/content.ts';
+import { isPleased, shortfall, type Player } from '../engine/game.ts';
+import { GLAZE_NAME, FORM_NAME, TIER_NAME, amounts, listOf, plural, potName } from './text.ts';
 
-/** Dabs still to find for one sketch: filled for what the potter holds, empty for what is missing. */
-export function Chips({ player, sketch }: { player: Player; sketch: number }) {
-  const { cost } = SKETCHES[sketch]!;
-  const chips = [];
-  for (let g = 0; g < 5; g++) {
-    const need = Math.max(0, cost[g]! - player.mastery[g]!);
-    if (need === 0) continue;
-    const have = Math.min(need, player.dabs[g]!);
-    chips.push(
-      <span class="chip" key={g}>
-        {Array.from({ length: have }, (_, i) => <Dab key={`h${i}`} glaze={g} size={15} />)}
-        {Array.from({ length: need - have }, (_, i) => <Dab key={`m${i}`} glaze={g} size={15} empty />)}
-      </span>,
-    );
-  }
-  return chips.length ? <span class="chips">{chips}</span> : <span class="free">Nothing to pay</span>;
+export const range = (n: number): number[] => Array.from({ length: Math.max(0, n) }, (_, i) => i);
+
+export function Pennant({ seat }: { seat: number }) {
+  return <span class="pennant" style={{ '--seat': SEAT_COLORS[seat] }} aria-hidden="true" />;
 }
 
-export function SketchCard({ sketch, player, selected, ready, onPick, small = false }: {
-  sketch: number; player: Player; selected: boolean; ready: boolean; onPick: () => void; small?: boolean;
-}) {
-  const sk = SKETCHES[sketch]!;
+/** What this potter still pays for a sketch, glaze by glaze, after what whole pots have taught them. */
+export const needs = (player: Player, sketch: number): number[] =>
+  SKETCHES[sketch]!.cost.map((n, g) => Math.max(0, n - player.mastery[g]!));
+
+/** Could this potter load it now, and would it come out whole or mended? */
+export function readiness(player: Player, sketch: number): 'whole' | 'mended' | null {
+  const short = shortfall(player, sketch);
+  return short === 0 ? 'whole' : short <= player.dabs[GOLD]! ? 'mended' : null;
+}
+
+/** The price. Each disc fills like a cup with what the potter already holds. */
+export function Price({ player, sketch }: { player: Player; sketch: number }) {
+  const open = needs(player, sketch).flatMap((need, g) => (need > 0 ? [{ g, need, have: Math.min(need, player.dabs[g]!) }] : []));
+  if (open.length === 0) return <span class="price">Free</span>;
   return (
-    <button
-      type="button"
-      class={`card${selected ? ' is-selected' : ''}${small ? ' is-small' : ''}${ready ? ' is-ready' : ''}`}
-      aria-pressed={selected}
-      aria-label={`${TIER_NAME(sk.tier)} sketch. ${GLAZE_NAME(sk.glaze)}, ${FORM_NAME(sk.form)}, ${sk.renown} renown.`}
-      onClick={onPick}
-    >
-      {ready ? <span class="ready-tag">Load now</span> : null}
-      <span class="card-art"><PotDrawing id={sketch} size={small ? 46 : 64} /></span>
-      <span class="card-head">
-        <b class="renown">{sk.renown}</b>
-        <span class="card-form"><FormIcon form={sk.form} size={18} />{FORM_NAME(sk.form)}</span>
-      </span>
-      <span class="card-glaze"><GlazeMark glaze={sk.glaze} size={13} />{GLAZE_NAME(sk.glaze)}</span>
-      {small ? null : <Chips player={player} sketch={sketch} />}
+    <span class="price">
+      {open.map(({ g, need, have }) => (
+        <span class="cost" key={g}>
+          <span class="cup"><Dab glaze={g} empty /><span style={{ clipPath: `inset(${100 - (100 * have) / need}% 0 0 0)` }}><Dab glaze={g} /></span></span>
+          {need}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function SketchCard({ sketch, player, rivals = [], selected = false, onPick }: {
+  sketch: number; player: Player; rivals?: readonly { seat: number; name: string }[]; selected?: boolean; onPick: () => void;
+}) {
+  const { tier, renown } = SKETCHES[sketch]!;
+  const ready = readiness(player, sketch);
+  const label = [
+    `${potName(sketch)}, ${TIER_NAME(tier).toLowerCase()}, ${renown} renown.`,
+    `Costs ${amounts(needs(player, sketch)) || 'nothing'}.`,
+    ready === 'whole' ? 'You can pay it.' : ready === 'mended' ? 'You can pay it with gold.' : '',
+    rivals.length > 0 ? `${listOf(rivals.map((r) => r.name))} can load it too.` : '',
+  ].filter(Boolean).join(' ');
+  return (
+    <button type="button" class={`sketch${selected ? ' is-selected' : ''}`} aria-pressed={selected} aria-label={label} onClick={onPick}>
+      <span class="scene"><Landscape tier={tier} /><PotDrawing id={sketch} /></span>
+      {renown > 0 ? <span class="shield"><Lettering text={`${renown}`} weight={11} /></span> : null}
+      {ready ? <span class={`ready is-${ready}`}>{ready === 'whole' ? <Icon name="kiln" /> : <SeamMark size={18} />}</span> : null}
+      {rivals.length > 0 ? <span class="threats">{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)}</span> : null}
+      <span class="caption">{potName(sketch)}</span>
+      <Price player={player} sketch={sketch} />
     </button>
   );
 }
 
-export function CollectorCard({ id, player }: { id: number; player: Player }) {
+/** A collector at their window. Each wish is one mark, filled once the potter has it. */
+export function CollectorCard({ id, player, rivals }: { id: number; player: Player; rivals: readonly { seat: number; name: string }[] }) {
   const c = COLLECTORS[id]!;
-  const lines: string[] = [];
-  c.glazes.forEach((want, g) => {
-    if (want > 0) lines.push(`${GLAZE_NAME(g)} ${Math.min(want, player.mastery[g]!)}/${want}`);
-  });
-  c.forms.forEach((want, f) => {
-    if (want > 0) lines.push(`${FORM_NAME(f)} ${Math.min(want, player.forms[f]!)}/${want}`);
-  });
-  if (c.mended > 0) lines.push(`Mended ${Math.min(c.mended, player.mended)}/${c.mended}`);
-  const ready = isPleased(c, player);
+  const wishes = [
+    ...c.glazes.flatMap((want, g) => range(want).map((i) => ({ key: `g${g}${i}`, done: i < player.mastery[g]!, mark: (done: boolean) => <Dab glaze={g} empty={!done} /> }))),
+    ...c.forms.flatMap((want, f) => range(want).map((i) => ({ key: `f${f}${i}`, done: i < player.forms[f]!, mark: () => <FormIcon form={f} /> }))),
+    ...range(c.mended).map((i) => ({ key: `m${i}`, done: i < player.mended, mark: (done: boolean) => <SeamMark empty={!done} /> })),
+  ];
+  const wants = listOf([
+    ...c.glazes.flatMap((want, g) => (want > 0 ? [`${plural(want, `whole ${GLAZE_NAME(g).toLowerCase()} pot`)}`] : [])),
+    ...c.forms.flatMap((want, f) => (want > 0 ? [plural(want, FORM_NAME(f).toLowerCase())] : [])),
+    ...(c.mended > 0 ? [plural(c.mended, 'mended pot')] : []),
+  ]);
+  const pleased = isPleased(c, player);
   return (
-    <div class={`collector${ready ? ' is-ready' : ''}`} aria-label={`${c.name}, ${c.renown} renown. ${ready ? 'Visits you now.' : `Wants ${lines.join(', ')}.`}`}>
-      <CollectorPortrait id={id} size={48} />
-      <span class="collector-text">
-        <b>{c.name}</b>
-        <span class="collector-need"><b class="renown">{c.renown}</b>{ready ? 'Visits you' : lines.join(' · ')}</span>
+    <li class={`collector${pleased ? ' is-pleased' : ''}`} data-collector={id} title={`${c.name} wants ${wants}`}>
+      <span class="sr-only">{`${c.name} brings ${c.renown} renown for ${wants}. ${pleased ? 'Will visit you at the next opening.' : ''}`}</span>
+      <span class="window" aria-hidden="true"><Square /><CollectorPortrait id={id} size={96} /></span>
+      <span class="shield" aria-hidden="true"><Lettering text={`${c.renown}`} weight={11} /></span>
+      {rivals.length > 0 ? <span class="threats" aria-hidden="true">{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)}</span> : null}
+      <span class="caption" aria-hidden="true">{c.name.replace(/^The /, '')}</span>
+      <span class="wishes" aria-hidden="true">
+        {pleased ? 'Will visit you' : wishes.map(({ key, done, mark }) => <span key={key} class={done ? 'is-done' : ''}>{mark(done)}</span>)}
       </span>
-    </div>
+    </li>
   );
-}
-
-export function Gold({ count }: { count: number }) {
-  return <span class="count">{count}<Dab glaze={5} size={20} /></span>;
 }

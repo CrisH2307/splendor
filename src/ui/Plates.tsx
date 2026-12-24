@@ -1,118 +1,151 @@
-import { CollectorPortrait, PotDrawing } from '../art/index.tsx';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
+import { CollectorPortrait, Icon, Lettering, PotDrawing, SeamMark, Square, type IconName } from '../art/index.tsx';
+import { SEAT_COLORS } from '../art/palette.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
 import { SKETCHES } from '../engine/content.ts';
-import { READY, RULES, kilnSize, newGame, type Game, type GameEvent } from '../engine/game.ts';
-import { SEAT_COLORS } from '../art/palette.ts';
+import { READY, RULES, type Game } from '../engine/game.ts';
 import type { Session } from '../session/session.ts';
-import { GLAZE_NAME, cap, seatName } from './text.ts';
+import { Pennant } from './parts.tsx';
+import { GLAZE_NAME, potName, seatName, winsText } from './text.ts';
+import type { Opening } from './useGame.ts';
 
-type Open = Extract<GameEvent, { t: 'open' }>;
-type Visit = Extract<GameEvent, { t: 'visit' }>;
-
-export function ResultPlate({ events, after, session, onDone }: {
-  events: readonly GameEvent[]; after: Game; session: Session; onDone: () => void;
-}) {
-  const opened = events.find((e): e is Open => e.t === 'open');
-  const visits = events.filter((e): e is Visit => e.t === 'visit');
-  if (!opened) return null;
+/** A plate above everything else. The browser keeps the focus inside, and closes it with Escape. */
+export function Dialog({ title, kind, onClose, children }: { title: string; kind: string; onClose?: () => void; children: ComponentChildren }) {
+  const el = useRef<HTMLDialogElement>(null);
+  useEffect(() => el.current!.showModal(), []);
   return (
-    <section class="result plate" aria-labelledby="result-title">
-      <h2 id="result-title">The kiln opens</h2>
-      <ul class="result-pots">
-        {opened.pots.map((pot, i) => {
-          const sk = SKETCHES[pot.sketch]!;
-          return (
-            <li class="result-pot" key={i} style={{ '--seat': SEAT_COLORS[pot.seat] }}>
-              <PotDrawing id={pot.sketch} seams={pot.seams} size={80} />
-              <span class="result-text">
-                <b>{seatName(session.seats, pot.seat)}</b>
-                <span>{sk.renown} renown{pot.seams > 0 ? `, mended, +${RULES.mend}` : ''}</span>
-                <span class="muted">{cap(GLAZE_NAME(sk.glaze).toLowerCase())} mastery {after.players[pot.seat]!.mastery[sk.glaze]}</span>
-              </span>
-            </li>
-          );
-        })}
+    <dialog ref={el} class={`plate ${kind}`} aria-label={title} onClose={onClose}
+      onCancel={(e) => { if (!onClose) e.preventDefault(); }} onClick={(e) => { if (onClose && e.target === el.current) onClose(); }}>
+      <div class="dialog-body">
+        <h2><Lettering text={title} /></h2>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+const Gain = ({ renown }: { renown: number }) =>
+  renown > 0 ? <span class="gain"><Lettering text={`+${renown}`} weight={10} /> renown</span> : null;
+
+/** What came out of the kiln, and who came to look. It lies beside the kiln, so the town stays in view. */
+export function OpeningPlate({ opening: { events, after }, session: { seats }, onDone }: { opening: Opening; session: Session; onDone: () => void }) {
+  const pots = events.flatMap((e) => (e.t === 'open' ? e.pots : []));
+  const visits = events.flatMap((e) => (e.t === 'visit' ? [e] : []));
+  const over = after.phase === 'over';
+  const go = useRef<HTMLButtonElement>(null);
+  useEffect(() => go.current!.focus({ preventScroll: true }), []);
+  return (
+    <section class="opening plate" aria-label="The kiln is open">
+      <h2><Lettering text="Fresh from the kiln" /></h2>
+      <ul class="opening-pots">
+        {pots.map(({ sketch, seat, seams }, i) => (
+          <li key={i} style={{ '--i': i }}>
+            <PotDrawing id={sketch} seams={seams} size={124} />
+            <b><Pennant seat={seat} />{seatName(seats, seat)}</b>
+            <span>{potName(sketch)}</span>
+            {seams > 0
+              ? <span class="lore"><SeamMark size={16} /> Mended</span>
+              : <span class="lore">Teaches {GLAZE_NAME(SKETCHES[sketch]!.glaze).toLowerCase()}</span>}
+            <Gain renown={SKETCHES[sketch]!.renown + (seams > 0 ? RULES.mend : 0)} />
+          </li>
+        ))}
       </ul>
-      <div class="result-visits">
-        {visits.length === 0 ? <p class="muted">No collectors came.</p> : visits.map((v, i) => (
-          <div class="result-visit" key={i} style={{ '--seat': SEAT_COLORS[v.seat] }}>
-            <CollectorPortrait id={v.collector} size={44} />
-            <span><b>{COLLECTORS[v.collector]!.name}</b> visits {seatName(session.seats, v.seat)}, {COLLECTORS[v.collector]!.renown} renown</span>
-          </div>
-        ))}
-      </div>
-      <div class="totals">
-        {after.players.map((p, i) => (
-          <span class="total" key={i} style={{ '--seat': SEAT_COLORS[i] }}>
-            <span class="pennant" aria-hidden="true" />{seatName(session.seats, i)} <b class="renown">{p.renown}</b>
-          </span>
-        ))}
-      </div>
-      <button type="button" class="primary" ref={(el) => el?.focus()} onClick={onDone}>Continue</button>
+      {visits.length > 0 ? (
+        <ul class="opening-visits">
+          {visits.map(({ seat, collector }, i) => (
+            <li key={i} style={{ '--i': pots.length + i }}>
+              <span class="window"><Square /><CollectorPortrait id={collector} size={64} /></span>
+              <span><b>{COLLECTORS[collector]!.name}</b><br />{`visits ${seatName(seats, seat).replace('You', 'you')}`}</span>
+              <Gain renown={COLLECTORS[collector]!.renown} />
+            </li>
+          ))}
+        </ul>
+      ) : <p class="muted">No collector found what they were looking for.</p>}
+      <button type="button" class="primary" ref={go} onClick={onDone}>{over ? 'See the result' : 'Go on'}</button>
     </section>
   );
 }
 
-export function EndPlate({ session, game, onAgain, onReplay, onCopy }: {
-  session: Session; game: Game; onAgain: () => void; onReplay: () => void; onCopy: () => void;
+/** Where the renown came from, best potter first. */
+export function EndPlate({ session, frames, onAgain, onWatch, onCopy, onLeave }: {
+  session: Session; frames: readonly Game[]; onAgain: () => void; onWatch: (at: number) => void; onCopy: () => void; onLeave: () => void;
 }) {
-  const order = game.players.map((_, i) => i).sort((a, b) => (a === game.winner ? -1 : b === game.winner ? 1 : game.players[b]!.renown - game.players[a]!.renown));
+  const game = frames.at(-1)!;
+  const order = game.players.map((_, seat) => seat).sort((a, b) =>
+    Number(b === game.winner) - Number(a === game.winner) || game.players[b]!.renown - game.players[a]!.renown);
   return (
-    <section class="end plate" aria-labelledby="end-title">
-      <h2 id="end-title">{seatName(session.seats, game.winner)} wins</h2>
+    <Dialog title={winsText(session.seats, game.winner)} kind="end">
       <ol class="standings">
         {order.map((seat) => {
           const p = game.players[seat]!;
-          const fromPots = p.pots.reduce((sum, sketch) => sum + SKETCHES[sketch]!.renown, 0);
-          const fromSeams = p.mended * game.rules.mend;
-          const fromVisits = p.visits.reduce((sum, c) => sum + COLLECTORS[c]!.renown, 0);
+          const parts = [
+            ['pots', p.pots.reduce((sum, id) => sum + SKETCHES[id]!.renown, 0)],
+            ['seams', p.mended * game.rules.mend],
+            ['visits', p.visits.reduce((sum, id) => sum + COLLECTORS[id]!.renown, 0)],
+          ] as const;
           return (
-            <li class="standing" key={seat} style={{ '--seat': SEAT_COLORS[seat] }}>
-              <span class="standing-head">
-                <span class="pennant" aria-hidden="true" />
-                <b>{seatName(session.seats, seat)}</b>
-                <b class="renown big">{p.renown}</b>
-              </span>
-              <span class="standing-parts muted">
-                {p.pots.length} pots, {fromPots} renown · seams {fromSeams} · collectors {fromVisits}
-              </span>
-              <span class="shelf-row">
-                {p.pots.map((sketch, i) => <PotDrawing key={i} id={sketch} seams={p.seams[i]} size={40} />)}
-              </span>
+            <li key={seat} style={{ '--seat': SEAT_COLORS[seat] }}>
+              <span class="standing-renown"><Lettering text={`${p.renown}`} weight={10.5} /></span>
+              <b><Pennant seat={seat} />{seatName(session.seats, seat)}</b>
+              <span class="standing-parts">{parts.map(([name, n]) => <span key={name}><b>{n}</b> {name}</span>)}</span>
+              <span class="standing-shelf">{p.pots.map((id, i) => <PotDrawing key={i} id={id} seams={p.seams[i]} size={52} />)}</span>
             </li>
           );
         })}
       </ol>
-      <div class="end-actions">
+      <div class="buttons">
         <button type="button" class="primary" onClick={onAgain}>Play again</button>
-        <button type="button" onClick={onReplay}>Watch the replay</button>
-        <button type="button" onClick={onCopy}>Copy link</button>
+        <button type="button" onClick={() => onWatch(0)}><Icon name="play" /> Watch it again</button>
+        <button type="button" onClick={onCopy}><Icon name="copy" /> Copy link</button>
+        <button type="button" class="quiet" onClick={onLeave}>Back to start</button>
       </div>
-    </section>
+    </Dialog>
+  );
+}
+
+export function MenuPlate(p: {
+  musicOn: boolean; onMusic: () => void; onHelp: () => void; onWatch: (() => void) | null; onCopy: () => void; onLeave: () => void; onClose: () => void;
+}) {
+  const row = (icon: IconName, text: string, act: () => void, on?: boolean) => (
+    <button type="button" onClick={act} aria-pressed={on}><Icon name={icon} />{text}</button>
+  );
+  return (
+    <Dialog title="Goldseam" kind="menu" onClose={p.onClose}>
+      {row('music', p.musicOn ? 'Music is on' : 'Music is off', p.onMusic, p.musicOn)}
+      {row('help', 'How to play', p.onHelp)}
+      {p.onWatch ? row('play', 'Watch this game from the start', p.onWatch) : null}
+      {row('copy', 'Copy a link to this game', p.onCopy)}
+      {row('back', 'Back to start', p.onLeave)}
+      <button type="button" class="primary" onClick={p.onClose}>Go on</button>
+    </Dialog>
   );
 }
 
 export function HelpPlate({ onClose }: { onClose: () => void }) {
-  const spots = [2, 3, 4].map((seats) => kilnSize(newGame(seats, 0)));
   return (
-    <section class="help plate" aria-labelledby="help-title">
-      <h2 id="help-title">How to play</h2>
-      <p>Two to four potters share one kiln. On your turn, do one thing.</p>
-      <ul>
-        <li><b>Gather.</b> Take all the dabs of one glaze from its jar. The jars hold up to {READY} dabs.</li>
-        <li><b>Pin.</b> Save a sketch on your board, up to {RULES.pins}, and take a gold.</li>
-        <li><b>Load.</b> Pay a sketch and put its pot in the kiln. Gold covers missing glaze.</li>
-      </ul>
-      <p>
-        The pot that fills the kiln opens it, and every pot goes home to its potter. A pot paid with any gold is mended and adds {RULES.mend} renown. Each pot on your shelf makes that glaze
-        cheaper for you. Then collectors visit, one each at most.
-      </p>
-      <p>
-        The kiln has {Math.min(...spots)} to {Math.max(...spots)} spots. Your bench holds {RULES.bench} dabs. When a kiln
-        opens and someone has {RULES.target} renown, the game ends.
-      </p>
-      <p class="muted">There are no secrets between potters, so friends can share one screen.</p>
-      <button type="button" class="primary" onClick={onClose} ref={(el) => el?.focus()}>Close</button>
-    </section>
+    <Dialog title="How to play" kind="help" onClose={onClose}>
+      <p>Everyone shares one kiln. When it opens and somebody has {RULES.target} renown, the most renown wins. On your turn, do one thing:</p>
+      <dl>
+        <dt><Icon name="gather" /> Gather</dt>
+        <dd>Empty one glaze jar onto your bench. The bench holds {RULES.bench} dabs, and what does not fit stays in the jar.</dd>
+        <dt><Icon name="pin" /> Pin</dt>
+        <dd>Keep a sketch on your board, where nobody else can make it, and take one gold. The board holds {RULES.pins}.</dd>
+        <dt><Icon name="load" /> Load</dt>
+        <dd>Pay for a sketch and put the pot in the kiln. Gold stands in for any glaze.</dd>
+      </dl>
+      <p>After every turn new glaze is poured, until {READY} dabs stand ready again.</p>
+      <p>The pot that fills the last spot opens the kiln, and every pot goes home to its potter:</p>
+      <dl>
+        <dt>Whole pots teach</dt>
+        <dd>Every sketch costs you one dab less of that glaze from then on.</dd>
+        <dt><SeamMark size={20} /> Mended pots shine</dt>
+        <dd>A pot you paid for with gold brings {RULES.mend} more renown, but it teaches nothing.</dd>
+        <dt>Collectors visit</dt>
+        <dd>Each potter gets one visit at most, from the most generous collector they can please.</dd>
+      </dl>
+      <button type="button" class="primary" onClick={onClose}>Close</button>
+    </Dialog>
   );
 }
+

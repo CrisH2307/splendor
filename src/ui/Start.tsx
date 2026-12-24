@@ -1,79 +1,72 @@
 import { useState } from 'preact/hooks';
-import { Wordmark } from '../art/index.tsx';
 import { LEVELS, type Level } from '../ai/client.ts';
+import { Icon, Lettering, Wordmark } from '../art/index.tsx';
 import { PERSON, type Seat } from '../session/session.ts';
-import { cap, RIVAL_NAMES } from './text.ts';
+import { Pennant } from './parts.tsx';
+import { Dialog } from './Plates.tsx';
+import { RIVAL_NAMES, cap } from './text.ts';
 
-type Choice = { readonly kind: 'computer'; readonly level: Level } | { readonly kind: 'friend' };
+/** Who sits in a rival's chair: a computer of some level, a friend at this screen, or nobody. */
+type Chair = Level | 'friend' | 'nobody';
 
-/** Seats for you plus the chosen rivals. The first potter is always the person at this screen. */
-function seatsFor(choices: readonly Choice[]): Seat[] {
-  return [PERSON, ...choices.map((c, i): Seat => (c.kind === 'friend' ? PERSON : { kind: 'computer', level: c.level, name: RIVAL_NAMES[i]! }))];
-}
+const QUICK: readonly Chair[] = ['journeyman', 'journeyman', 'nobody'];
 
-const QUICK_RIVALS: Choice[] = [{ kind: 'computer', level: 'journeyman' }, { kind: 'computer', level: 'journeyman' }];
+/** The first potter is always the person at this screen. */
+const seatsFor = (chairs: readonly Chair[]): Seat[] => [
+  PERSON,
+  ...chairs.flatMap((chair, i): Seat[] =>
+    chair === 'nobody' ? [] : chair === 'friend' ? [PERSON] : [{ kind: 'computer', level: chair, name: RIVAL_NAMES[i]! }]),
+];
 
-export function Start(props: {
+export function Start({ saved, viewRef, soundOn, onSound, onBegin, onContinue, onHelp }: {
   saved: boolean;
+  viewRef: { current: HTMLElement | null };
   soundOn: boolean;
-  onQuick(seats: Seat[]): void;
-  onToday(seats: Seat[]): void;
-  onNew(seats: Seat[]): void;
+  onSound(): void;
+  onBegin(seats: readonly Seat[], daily: boolean): void;
   onContinue(): void;
   onHelp(): void;
-  onSound(): void;
 }) {
   const [setup, setSetup] = useState(false);
-  const [count, setCount] = useState(2);
-  const [choices, setChoices] = useState<Choice[]>([
-    { kind: 'computer', level: 'journeyman' },
-    { kind: 'computer', level: 'journeyman' },
-    { kind: 'computer', level: 'journeyman' },
-  ]);
-  const rivals = choices.slice(0, count);
-
+  const [chairs, setChairs] = useState<readonly Chair[]>(QUICK);
+  const sign = (text: string, act: () => void, main = false) => (
+    <button type="button" class={`sign${main ? ' is-main' : ''}`} onClick={act}><Lettering text={text} /></button>
+  );
   return (
     <main class="start">
-      <section class="start-plate plate" aria-labelledby="start-title">
-        <h1 id="start-title" class="wordmark"><Wordmark height={64} /></h1>
-        <p class="lede">Two to four potters share one kiln.</p>
-        <div class="start-actions">
-          <button type="button" class="primary big" onClick={() => props.onQuick(seatsFor(QUICK_RIVALS))}>Quick game</button>
-          {props.saved ? <button type="button" class="big" onClick={props.onContinue}>Continue</button> : null}
-          <button type="button" class="big" onClick={() => setSetup(!setup)} aria-expanded={setup}>New game</button>
-          <button type="button" class="big" onClick={() => props.onToday(seatsFor(QUICK_RIVALS))}>Today's kiln</button>
-          <button type="button" onClick={props.onHelp}>How to play</button>
-          <button type="button" aria-pressed={props.soundOn} onClick={props.onSound}>Sound {props.soundOn ? 'on' : 'off'}</button>
-        </div>
-        {setup ? (
-          <form class="setup" onSubmit={(e) => { e.preventDefault(); props.onNew(seatsFor(rivals)); }}>
-            <label>
-              Rivals
-              <select value={count} onChange={(e) => setCount(Number((e.target as HTMLSelectElement).value))}>
-                {[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </label>
-            {rivals.map((choice, i) => (
+      <div class="start-view" ref={(el) => { viewRef.current = el; }} />
+      <header>
+        <h1><Wordmark height={132} /></h1>
+        <p class="lede"><Lettering text="Two to four potters share one kiln." edge="#16336b" /></p>
+      </header>
+      <nav class="signpost" aria-label="Start">
+        {saved ? sign('Continue', onContinue, true) : null}
+        {sign('Quick game', () => onBegin(seatsFor(QUICK), false), !saved)}
+        {sign('New game', () => setSetup(true))}
+        {sign("Today's kiln", () => onBegin(seatsFor(QUICK), true))}
+        {sign('How to play', onHelp)}
+      </nav>
+      <button type="button" class="start-sound plate" aria-label="Sound" title="Sound" aria-pressed={soundOn} onClick={onSound}>
+        <Icon name={soundOn ? 'sound' : 'mute'} />
+      </button>
+      {setup ? (
+        <Dialog title="New game" kind="setup" onClose={() => setSetup(false)}>
+          <form onSubmit={(e) => { e.preventDefault(); onBegin(seatsFor(chairs), false); }}>
+            {chairs.map((chair, i) => (
               <label key={i}>
-                Rival {i + 1}
-                <select
-                  value={choice.kind === 'friend' ? 'friend' : choice.level}
-                  onChange={(e) => {
-                    const value = (e.target as HTMLSelectElement).value;
-                    const next = choices.slice();
-                    next[i] = value === 'friend' ? { kind: 'friend' } : { kind: 'computer', level: value as Level };
-                    setChoices(next);
-                  }}
-                >
-                  {LEVELS.map((level) => <option key={level} value={level}>Computer, {cap(level)}</option>)}
-                  <option value="friend">A friend on this screen</option>
+                <Pennant seat={i + 1} />
+                <span>{chair === 'friend' || chair === 'nobody' ? `Chair ${i + 2}` : RIVAL_NAMES[i]}</span>
+                <select value={chair} onChange={(e) => setChairs(chairs.with(i, e.currentTarget.value as Chair))}>
+                  {LEVELS.map((level) => <option key={level} value={level}>{cap(level)}</option>)}
+                  <option value="friend">A friend at this screen</option>
+                  {i > 0 ? <option value="nobody">Nobody</option> : null}
                 </select>
               </label>
             ))}
             <button type="submit" class="primary">Start</button>
           </form>
-        ) : null}
-      </section>
+        </Dialog>
+      ) : null}
     </main>
   );
 }
