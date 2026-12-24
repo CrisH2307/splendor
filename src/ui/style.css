@@ -462,15 +462,19 @@ input[type='range'] { width: 100%; }
 @media (max-aspect-ratio: 1/1) and (min-width: 701px) {
   .table {
     --card-h: clamp(102px, calc((76dvh - 400px) / 3.9), 200px);
-    --card-w: calc(var(--card-h) * 0.76);
+    --card-w: min(calc((100vw - 62px) / 5), calc(var(--card-h) * 1.15));
   }
   .kiln { height: clamp(180px, calc(100dvh - 818px), 24dvh); }
   .kiln-view { inset: 44px 0 6px; }
   .jars { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .collector { width: max(106px, calc(var(--card-w) * 0.87)); height: max(112px, calc(var(--card-h) * 0.9)); }
+  .collector { width: max(106px, calc(var(--card-h) * 0.66)); height: max(112px, calc(var(--card-h) * 0.9)); }
   .board { --card-w: 72px; --card-h: 88px; }
   .learned { gap: 10px; }
   .lessons { gap: 8px; }
+}
+/* On the smaller ones the pot matters more than its name. */
+@media (max-aspect-ratio: 1/1) and (min-width: 701px) and (max-height: 1279px) {
+  .sketches .caption { display: none; }
 }
 
 /* Phones, either way up. */
