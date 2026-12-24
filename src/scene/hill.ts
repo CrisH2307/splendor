@@ -57,7 +57,7 @@ export function heightAt(x: number, z: number): number {
   const kiln = Math.exp(-((x - (KILN.x + 3.5)) ** 2) / (2 * 6 ** 2) - ((z - KILN.z) ** 2) / (2 * 2.6 ** 2));
   const crack = crackDistance(x, z);
   const river = riverDistance(x, z);
-  return rolling + (bench - rolling) * kiln - 0.2 * Math.exp(-(crack * crack) / (2 * 0.6 * 0.6))
+  return rolling + (bench - rolling) * kiln - 0.7 * Math.exp(-(crack * crack) / (2 * 0.5 * 0.5))
     - 0.5 * Math.exp(-(river * river) / (2 * 0.7 * 0.7));
 }
 
@@ -123,9 +123,9 @@ function terrain(): THREE.Mesh {
   const x0 = -44;
   const z0 = -58;
   const cols = 120;
-  const rows = 100;
+  const rows = 200;
   const sx = 84 / (cols - 1);
-  const sz = 80 / (rows - 1);
+  const sz = 158 / (rows - 1);
   const height: number[][] = [];
   for (let j = 0; j < rows; j++) {
     height.push([]);
@@ -204,27 +204,6 @@ function ridge(z: number, base: number, amp: number, seed: number, colour: THREE
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setIndex(indices);
   return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide, fog: false }));
-}
-
-/** Soft white clouds, each three overlapping flat ovals. */
-function clouds(): THREE.Group {
-  const group = new THREE.Group();
-  const material = new THREE.MeshBasicMaterial({ color: SCENE.snow, transparent: true, opacity: 0.9, fog: false, depthWrite: false });
-  let seed = 3;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 7; i++) {
-    const cloud = new THREE.Group();
-    const size = 6 + rnd() * 6;
-    for (let k = 0; k < 3; k++) {
-      const oval = new THREE.Mesh(new THREE.CircleGeometry(1, 20), material);
-      oval.scale.set(size * (0.6 + rnd() * 0.5), size * 0.32, 1);
-      oval.position.set((k - 1) * size * 0.45, rnd() * size * 0.15, 0);
-      cloud.add(oval);
-    }
-    cloud.position.set(-150 + rnd() * 300, 22 + rnd() * 10, -150);
-    group.add(cloud);
-  }
-  return group;
 }
 
 /** The sky, a gradient on a dome that follows the camera. */
@@ -328,7 +307,7 @@ export interface Hill {
 /** The whole panorama behind the kiln. Built once per stage. */
 export function buildHill(): Hill {
   const group = new THREE.Group();
-  const parts: THREE.Object3D[] = [sky(), clouds(), ranges(), terrain(), ribbon(TRACK, 0.5, 0.03, SCENE.road), ribbon(CRACK, 0.42, 0.2, GOLD_TONES.body), houses(), pines()];
+  const parts: THREE.Object3D[] = [sky(), ranges(), terrain(), ribbon(TRACK, 0.5, 0.03, SCENE.road), ribbon(CRACK, 0.42, 0.2, GOLD_TONES.body), houses(), pines()];
   group.add(...parts);
   return {
     group,
@@ -337,8 +316,11 @@ export function buildHill(): Hill {
         const mesh = o as THREE.Mesh;
         mesh.geometry?.dispose();
         const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
-        if (Array.isArray(material)) material.forEach((m) => m.dispose());
-        else material?.dispose();
+        const list = Array.isArray(material) ? material : material ? [material] : [];
+        for (const m of list) {
+          if ('map' in m && m.map instanceof THREE.Texture) m.map.dispose();
+          m.dispose();
+        }
       });
     },
   };
