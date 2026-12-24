@@ -29,7 +29,9 @@ Then open the address it prints.
 - After a game, a chart shows how everybody's chances moved, and a coach points at the turns that cost you
   the most.
 - Go back to any turn and play on from there, or send the whole game as a link.
-- Pick up a finished pot and turn it around.
+- Puzzles put you in the middle of a game where one move is clearly the best. Play another one, and the
+  strongest rivals show you what is wrong with it.
+- Every kind of pot you bring home gets a place in your cabinet. Take one down and turn it around.
 
 <img src="docs/pictures/table.webp" alt="The table in the middle of a game: twelve sketches, five glaze jars, five collectors, a bench, and the kiln on its hill.">
 
@@ -79,6 +81,6 @@ All of it is in [the rules](docs/RULES.md).
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the page and reloads it when you change something |
-| `npm test` | Checks the rules, the rivals, the pots and the music in about a second |
+| `npm test` | Checks the rules, the rivals, the puzzles, the pots and the music in about a second |
 | `npm run playtest` | Builds the page and plays it in a real Chrome |
 | `npm run build` | Writes the finished page to `dist`. Any web server can show it |
