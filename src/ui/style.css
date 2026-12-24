@@ -301,6 +301,13 @@ dialog.plate::before { display: none; }
 .help p, .help dd { max-width: 62ch; }
 .help dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 9px 18px; }
 .help dt { display: flex; align-items: center; gap: 8px; align-self: start; font-weight: 750; }
+.help h3 { font-weight: 750; }
+.marks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 18px; }
+.marks li { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 10px; }
+.marks li > :first-child { justify-self: center; }
+.marks .shield { position: static; width: 24px; padding-bottom: 5px; font-size: 17px; }
+.marks .ready { position: static; width: 25px; }
+.marks .cup { --cup: 22px; }
 
 .setup form { display: grid; gap: 12px; }
 .setup label { display: grid; grid-template-columns: 11px 84px minmax(0, 1fr); align-items: center; gap: 11px; font-weight: 700; }
@@ -519,6 +526,7 @@ input[type='range'] { width: 100%; }
   .dialog-body { padding: 20px 20px 22px; }
   .help dl { grid-template-columns: minmax(0, 1fr); gap: 3px; }
   .help dd { margin-bottom: 8px; }
+  .marks { grid-template-columns: minmax(0, 1fr); }
   .standings > li { grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; }
   .standing-renown { grid-row: span 3; font-size: 38px; }
   .opening { padding: 18px 18px 20px; gap: 12px; }

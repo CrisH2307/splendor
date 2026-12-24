@@ -28,13 +28,23 @@ export function Price({ player, sketch }: { player: Player; sketch: number }) {
   return (
     <span class="price">
       {open.map(({ g, need, have }) => (
-        <span class="cost" key={g}>
-          <span class="cup"><Dab glaze={g} empty /><span style={{ clipPath: `inset(${100 - (100 * have) / need}% 0 0 0)` }}><Dab glaze={g} /></span></span>
-          {need}
-        </span>
+        <span class="cost" key={g}><Cup glaze={g} share={have / need} />{need}</span>
       ))}
     </span>
   );
+}
+
+/** A disc of the price, filled up to this share. */
+export function Cup({ glaze, share }: { glaze: number; share: number }) {
+  return <span class="cup"><Dab glaze={glaze} empty /><span style={{ clipPath: `inset(${100 - 100 * share}% 0 0 0)` }}><Dab glaze={glaze} /></span></span>;
+}
+
+export function Ready({ how }: { how: 'whole' | 'mended' }) {
+  return <span class={`ready is-${how}`}>{how === 'whole' ? <Icon name="kiln" /> : <SeamMark size={18} />}</span>;
+}
+
+export function Shield({ renown }: { renown: number }) {
+  return <span class="shield" aria-hidden="true"><Lettering text={`${renown}`} weight={11} /></span>;
 }
 
 export function SketchCard({ sketch, player, rivals = [], selected = false, onPick }: {
@@ -52,8 +62,8 @@ export function SketchCard({ sketch, player, rivals = [], selected = false, onPi
     <div class="card-box">
     <button type="button" class={`sketch${selected ? ' is-selected' : ''}`} aria-pressed={selected} aria-label={label} onClick={onPick}>
       <span class="scene"><Landscape tier={tier} /><PotDrawing id={sketch} /></span>
-      {renown > 0 ? <span class="shield"><Lettering text={`${renown}`} weight={11} /></span> : null}
-      {ready ? <span class={`ready is-${ready}`}>{ready === 'whole' ? <Icon name="kiln" /> : <SeamMark size={18} />}</span> : null}
+      {renown > 0 ? <Shield renown={renown} /> : null}
+      {ready ? <Ready how={ready} /> : null}
       {rivals.length > 0 ? <span class="threats">{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)}</span> : null}
       <span class="caption">{potName(sketch)}</span>
       <Price player={player} sketch={sketch} />
@@ -105,7 +115,7 @@ export function CollectorCard({ id, player, rivals, pointed }: {
       <div class={`arch${pleased ? ' is-pleased' : ''}${pointed ? ' is-advised' : ''}`}>
       <span class="sr-only">{`${c.name} brings ${c.renown} renown for ${wants}. ${pleased ? 'Will visit you at the next opening.' : ''}`}</span>
       <span class="window" aria-hidden="true"><Square /><CollectorPortrait id={id} size={96} /></span>
-      <span class="shield" aria-hidden="true"><Lettering text={`${c.renown}`} weight={11} /></span>
+      <Shield renown={c.renown} />
       {rivals.length > 0 ? <span class="threats" aria-hidden="true">{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)}</span> : null}
       <span class="caption" aria-hidden="true">{c.name.replace(/^The /, '')}</span>
       <span class="wishes" aria-hidden="true">

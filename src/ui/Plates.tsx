@@ -9,7 +9,7 @@ import type { Turntable } from '../scene/api.ts';
 import { createTurntable } from '../scene/index.ts';
 import type { Lapse } from '../session/review.ts';
 import type { Session } from '../session/session.ts';
-import { Pennant, PotShelf, type Finished } from './parts.tsx';
+import { Cup, Pennant, PotShelf, Ready, Shield, type Finished } from './parts.tsx';
 import { Story } from './Story.tsx';
 import { GLAZE_NAME, TIER_NAME, potName, seatName, winsText } from './text.ts';
 import type { Opening } from './useGame.ts';
@@ -192,8 +192,16 @@ export function HelpPlate({ onClose }: { onClose: () => void }) {
         <dt><SeamMark size={20} /> Mended pots shine</dt>
         <dd>A pot you paid for with gold brings {RULES.mend} more renown, but it teaches nothing.</dd>
         <dt>Collectors visit</dt>
-        <dd>Each potter gets one visit at most, from the most generous collector they can please.</dd>
+        <dd>The marks below a collector are the pots they want. Each potter gets one visit at most, from the most generous collector they can please.</dd>
       </dl>
+      <h3>Marks on a sketch</h3>
+      <ul class="marks">
+        <li><Shield renown={2} /> Its renown</li>
+        <li><Cup glaze={1} share={0.5} /> How much of its price you hold</li>
+        <li><Ready how="whole" /> You can pay for it</li>
+        <li><Ready how="mended" /> You can pay for it with gold</li>
+        <li><Pennant seat={1} /> This potter can load it too</li>
+      </ul>
       <button type="button" class="primary" onClick={onClose}>Close</button>
     </Dialog>
   );
