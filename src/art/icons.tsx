@@ -47,11 +47,11 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
 
 /** The five pot shapes in outline, one for each form in FORMS. */
 const FORM_PATHS = [
-  'M3 10h18c0 5-4 8-9 8s-9-3-9-8z M9 21h6',
-  'M9.5 3h5 M10 3v3c-3 2-5 4-5 8s3 7 7 7s7-3 7-7s-2-6-5-8V3',
-  'M6 6h12 M7 6v2c-2 1-3 3-3 6s1 7 8 7s8-4 8-7s-1-5-3-6V6',
-  'M4 11h12c0 5-3 8-6 8s-6-3-6-8z M16 13l4-6 M9 11V7h4v4 M7 7h6',
-  'M2 12c4-2 16-2 20 0c-4 2-16 2-20 0z M7 12c1.5 1 8.5 1 10 0',
+  'M3 9.5h18c0 5.5-4 9-9 9s-9-3.5-9-9z M8.5 21h7',
+  'M9 3h6 M10 3c0 3-.3 4.6-2.2 6.6C6 11.4 5.5 13 5.5 14.5c0 3.7 2.7 6.5 6.5 6.5s6.5-2.8 6.5-6.5c0-1.5-.500-3.1-2.3-4.9C14.3 7.6 14 6 14 3',
+  'M7 7.5h10 M12 7.5V4.5 M7.5 7.5C5.5 9 4.5 11 4.5 13.7C4.5 18.5 7 21 12 21s7.5-2.5 7.5-7.3c0-2.7-1-4.7-3-6.2',
+  'M7 11h9.5c.6 1 .9 2.1.9 3.3c0 3-2.2 5.2-5.7 5.2s-5.7-2.2-5.7-5.2c0-1.2.4-2.3 1-3.3z M9 11c.4-1.6 1.5-2.4 2.8-2.4s2.4.8 2.8 2.4 M11.8 8.5v-1.5 M17.3 15.5c2 0 2.2-3.3 4.2-5 M6.2 12.5C3.5 11 2 12.5 2.5 14.5s2 3 4 2.5',
+  'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9z',
 ];
 
 /** An outline of a form, in the current text colour. */
@@ -88,13 +88,23 @@ export function Dab({ glaze, size = 24, empty = false }: { glaze: number; size?:
   }
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="10.5" fill={empty ? 'none' : tones.body} stroke={tones.pool} stroke-width="1.5" />
-      <path d={MARKS[glaze]} transform="translate(4 4)" fill={empty ? 'none' : tones.light} stroke={empty ? tones.pool : 'none'}
-        stroke-width={empty ? 1.2 : 0} fill-rule="evenodd" />
+      <circle cx="12" cy="12" r="10.5" fill={empty ? 'none' : tones.body} stroke={tones.line} stroke-width="1.6" />
+      <path d={MARKS[glaze]} transform="translate(4 4)" fill={empty ? tones.line : glaze === 4 ? tones.line : tones.light} fill-rule="evenodd" />
     </svg>
   );
 }
 
 export function GlazeMark({ glaze, size = 16 }: { glaze: number; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true"><path d={MARKS[glaze]} fill="currentColor" fill-rule="evenodd" /></svg>;
+}
+
+/** A crack that has been mended: how the page says "gold seam" without a word. */
+export function SeamMark({ size = 16, empty = false }: { size?: number; empty?: boolean }) {
+  const crack = 'M3 2.5L6.5 5.5L5 8.5L9.5 10.5L8.5 14 M9.5 10.5L13.5 8.5';
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      {empty ? null : <path d={crack} stroke={GOLD_TONES.line} stroke-width="3.8" />}
+      <path d={crack} stroke={empty ? GOLD_TONES.line : GOLD_TONES.body} stroke-width={empty ? 1.4 : 2.2} />
+    </svg>
+  );
 }
