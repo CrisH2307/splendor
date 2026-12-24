@@ -6,6 +6,8 @@ export interface Tones {
   /** Where it gathers, low on the pot and in grooves. */
   readonly pool: string;
   readonly light: string;
+  /** For outlines and marks on white. */
+  readonly line: string;
 }
 
 /**
@@ -13,15 +15,15 @@ export interface Tones {
  * (shino, celadon, cobalt, oxblood, tenmoku), so they stay apart without any hue.
  */
 export const GLAZE_TONES: readonly Tones[] = [
-  { thin: '#c9dccf', body: '#8db5a0', pool: '#4c7f6e', light: '#e8f5ee' },
-  { thin: '#93b5e6', body: '#2f60b4', pool: '#16336b', light: '#d6e5fb' },
-  { thin: '#cd6a5b', body: '#8f1f2b', pool: '#4a0a12', light: '#f2ada0' },
-  { thin: '#a8622f', body: '#3b251c', pool: '#170e0b', light: '#cf8f5a' },
-  { thin: '#eec39d', body: '#f3ecdf', pool: '#d8cbb4', light: '#ffffff' },
+  { thin: '#c9dccf', body: '#8db5a0', pool: '#4c7f6e', light: '#e8f5ee', line: '#3f7362' },
+  { thin: '#93b5e6', body: '#2f60b4', pool: '#16336b', light: '#d6e5fb', line: '#1d4488' },
+  { thin: '#cd6a5b', body: '#8f1f2b', pool: '#4a0a12', light: '#f2ada0', line: '#7a1420' },
+  { thin: '#a8622f', body: '#3b251c', pool: '#170e0b', light: '#cf8f5a', line: '#2a1912' },
+  { thin: '#eec39d', body: '#f3ecdf', pool: '#d8cbb4', light: '#ffffff', line: '#8f7a55' },
 ];
 
 /** Gold is for repair and for nothing else on screen. */
-export const GOLD_TONES: Tones = { thin: '#f0bd4c', body: '#d99a1c', pool: '#8f5e08', light: '#fbe3a2' };
+export const GOLD_TONES: Tones = { thin: '#f0bd4c', body: '#d99a1c', pool: '#8f5e08', light: '#fbe3a2', line: '#8f5e08' };
 
 /** Same order as TIERS. */
 export const CLAY: readonly string[] = ['#c0673f', '#a38b70', '#f4f2ec'];

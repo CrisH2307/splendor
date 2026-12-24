@@ -1,7 +1,7 @@
 import type { JSX } from 'preact';
 import { useId } from 'preact/compat';
 import { Rng } from '../engine/rng.ts';
-import { CLAY, GLAZE_TONES, GOLD_TONES } from './palette.ts';
+import { CLAY, GLAZE_TONES, GOLD_TONES, type Tones } from './palette.ts';
 import { recipeOf, type Point, type PotRecipe } from './recipe.ts';
 
 const K = 80;
@@ -96,7 +96,7 @@ function Turned({ pot, seams }: { pot: PotRecipe; seams: number }) {
         <path d={`M${edge.join(' L')}`} stroke={tone.pool} stroke-width="2.4" opacity="0.6" />
         {shine ? <path d={`M${shine}`} stroke={tone.light} stroke-width="3.4" opacity="0.6" /> : null}
       </g>
-      <use href={`#body${uid}`} stroke={tone.pool} stroke-width="1.8" />
+      <use href={`#body${uid}`} stroke={tone.line} stroke-width="1.8" />
       <ellipse cy={f(-yLip * K)} rx={f(rLip * K)} ry={f(ry(rLip))} fill={tone.pool} stroke={tone.thin} stroke-width="1.5" />
       {pot.lid.length > 0 && <Lid pot={pot} tilt={tilt} />}
       {seams > 0 && (
@@ -110,11 +110,11 @@ function Turned({ pot, seams }: { pot: PotRecipe; seams: number }) {
   );
 }
 
-function Limb({ href, limb, tone }: { href: string; limb: PotRecipe['limbs'][number]; tone: { body: string; pool: string; light: string } }) {
+function Limb({ href, limb, tone }: { href: string; limb: PotRecipe['limbs'][number]; tone: Tones }) {
   const w = Math.max(limb.from, limb.to) * K * 2;
   return (
     <g>
-      <use href={href} stroke={tone.pool} stroke-width={f(w + 2.4)} />
+      <use href={href} stroke={tone.line} stroke-width={f(w + 2.8)} />
       <use href={href} stroke={tone.body} stroke-width={f(w)} />
       <use href={href} stroke={tone.light} stroke-width={f(w * 0.22)} opacity="0.55" transform={`translate(${f(-w * 0.18)} ${f(-w * 0.1)})`} />
     </g>
@@ -154,7 +154,7 @@ function Plate({ pot, seams }: { pot: PotRecipe; seams: number }) {
     <>
       <ellipse cy="1.5" rx={f(R * 0.8)} ry="6" fill="#5b5c8c" opacity="0.3" />
       <path d={`M${f(-R * 0.55)} 1L${f(-R * 0.38)} -15M${f(R * 0.55)} 1L${f(R * 0.38)} -15M${f(-R * 0.6)} 1H${f(R * 0.6)}`} stroke="#5a4334" stroke-width="4.4" />
-      <circle cy={f(cy)} r={f(R)} fill={CLAY[pot.tier]} stroke={tone.pool} stroke-width="1.8" />
+      <circle cy={f(cy)} r={f(R)} fill={CLAY[pot.tier]} stroke={tone.line} stroke-width="1.8" />
       <circle cy={f(cy)} r={f(R * 0.93)} fill={tone.body} />
       <circle cy={f(cy)} r={f(R * 0.9)} stroke={tone.thin} stroke-width="1.8" />
       <circle cy={f(cy)} r={f(R * 0.62)} fill={tone.pool} opacity="0.42" />
@@ -192,7 +192,7 @@ function Lid({ pot, tilt }: { pot: PotRecipe; tilt: number }) {
   return (
     <g>
       <ellipse cy={f(-y0 * K)} rx={f(r0 * K)} ry={f(r0 * K * tilt)} fill={tone.pool} />
-      <path d={d} fill={tone.body} stroke={tone.pool} stroke-width="1.2" />
+      <path d={d} fill={tone.body} stroke={tone.line} stroke-width="1.6" />
       <path d={shadeOf(lid)} fill={tone.pool} opacity="0.34" />
       <ellipse cx={f(-r0 * K * 0.35)} cy={f(-y0 * K - (lid.at(-1)![1] - y0) * K * 0.5)} rx={f(r0 * K * 0.14)} ry={f(r0 * K * 0.08)} fill={tone.light} opacity="0.8" />
     </g>
