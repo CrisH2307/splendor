@@ -356,7 +356,7 @@ select:hover { border-color: var(--ink); }
 .opening-visits .window { flex: none; width: 64px; height: 70px; border-radius: 50% 50% 8px 8px / 30% 30% 6px 6px; }
 .opening-visits .window > :last-child { position: absolute; inset: auto 0 -1px; width: 100%; height: auto; }
 .opening-visits .gain { margin-left: 8px; }
-.opening .primary { min-width: 160px; }
+.opening .primary { min-width: 160px; position: sticky; bottom: 6px; }
 /* Things on their way from one place to another. */
 .flight { position: fixed; z-index: 30; pointer-events: none; filter: drop-shadow(0 6px 5px rgb(20 50 59 / 0.35)); }
 .flight > svg { width: 100%; height: auto; }
