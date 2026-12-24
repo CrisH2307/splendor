@@ -214,6 +214,7 @@ describe('playtest', { concurrency: 3 }, () => {
         select.value = value;
         select.dispatchEvent(new Event('change', { bubbles: true }));
       }
+      await until('the name they have in the game', () => first.closest('label').textContent.startsWith('Potter 2'));
       await press('Start');
       for (const potter of [1, 2]) {
         await until('potter ' + potter, () => document.querySelector('.potter.is-active')?.textContent.includes('Potter ' + potter) && button('Take'));

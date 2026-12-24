@@ -47,6 +47,8 @@ export function Start({ saved, fresh, pots, flat, viewRef, soundOn, onSound, onB
   const [chairs, setChairs] = useState<readonly Chair[]>(QUICK);
   const newest = [...pots.keys()].at(-1);
   const seat = (i: number, chair: Chair) => setChairs((all) => all.with(i, chair));
+  /** The seat in the game, which gives a potter their name and colour. Empty chairs do not count. */
+  const seatOf = (i: number) => 1 + chairs.slice(0, i).filter((chair) => chair !== 'nobody').length;
   const sign = (text: string, act: () => void, main = false) => (
     <button type="button" class={`sign${main ? ' is-main' : ''}`} onClick={act}><Lettering text={text} /></button>
   );
@@ -80,8 +82,8 @@ export function Start({ saved, fresh, pots, flat, viewRef, soundOn, onSound, onB
           <form onSubmit={(e) => { e.preventDefault(); onBegin(seatsFor(chairs), false); }}>
             {chairs.map((chair, i) => (
               <label key={i}>
-                <Pennant seat={i + 1} />
-                <span>{chair === 'friend' || chair === 'nobody' ? `Chair ${i + 2}` : RIVAL_NAMES[i]}</span>
+                {chair === 'nobody' ? <span /> : <Pennant seat={seatOf(i)} />}
+                <span>{chair === 'nobody' ? `Chair ${i + 2}` : chair === 'friend' ? `Potter ${seatOf(i) + 1}` : RIVAL_NAMES[i]}</span>
                 <select value={chair} onChange={(e) => seat(i, e.currentTarget.value as Chair)}>
                   {LEVELS.map((level) => <option key={level} value={level}>{cap(level)}, {HOW_HARD[level]}</option>)}
                   <option value="friend">A friend at this screen</option>
