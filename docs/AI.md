@@ -6,7 +6,7 @@ game by playing against itself. What it looks at was chosen by hand. What to mak
 ## The game as a problem
 
 - 2 to 4 potters, and everybody wants to win alone.
-- A turn offers 16 choices on average and never more than 33. A game for two takes about 41 turns.
+- A turn offers 16 choices on average and never more than 33. A game for two takes about 42 turns.
 - The table is open. Only the next draws from the bag and from the decks are hidden.
 
 ## The network
@@ -18,7 +18,7 @@ what was learned on one deck still held after the deck got new prices.
 
 One hidden layer of 40 units turns each row into a score. The same weights are used for every seat, and
 the scores then compete in a softmax. The result is a chance to win for each seat, adding up to one. That
-is why one network can play with two, three and four potters. It has 1,721 weights, 8 KB of text in the page.
+is why one network can play with two, three and four potters. It has 1,721 weights, 9 KB of text in the page.
 
 ## Learning
 
