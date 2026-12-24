@@ -58,6 +58,12 @@ function pleases(game: Game, seat: number, sketch: number): number | undefined {
   return guest === undefined || isPleased(COLLECTORS[guest]!, later(game, seat)) ? undefined : guest;
 }
 
+/** "the shino plate or the oxblood jar", and "one of the shino plates" when two go by the same name. */
+function choice(ids: readonly number[]): string {
+  const names = ids.map(nameOf);
+  return listed([...new Set(names)].map((name) => (names.indexOf(name) === names.lastIndexOf(name) ? `the ${name}` : `one of the ${name}s`)), 'or');
+}
+
 /** What else happens when this potter loads this sketch next. */
 function loading(game: Game, seat: number, sketch: number): { deeds: readonly string[]; guest: number | undefined; opens: boolean; wins: boolean } {
   const slot = game.table.indexOf(sketch);
@@ -114,7 +120,7 @@ export function facts(game: Game, move: number, names: readonly string[]): { fir
   if (ready.length > 1) {
     const end = ready.every(({ wins }) => wins) ? ['win', 'wins'] : ready.every(({ opens }) => opens) ? ['open the kiln', 'opens the kiln'] : undefined;
     reasons.push({
-      text: ready.length < 4 ? `Then you can load ${listed(ready.map(({ id }) => `the ${nameOf(id)}`), 'or')}${end ? ` and ${end[0]}` : ''}.`
+      text: ready.length < 4 ? `Then you can load ${choice(ready.map(({ id }) => id))}${end ? ` and ${end[0]}` : ''}.`
         : `Then you can load ${ready.length} more sketches than now${end ? `, and any of them ${end[1]}` : ''}.`,
       cause: { sketches: ready.map(({ id }) => id) },
       vague: end?.[0] !== 'win',
