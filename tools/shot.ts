@@ -110,12 +110,12 @@ try {
   let clip;
   if (values.clip) {
     const { result } = await send('Runtime.evaluate', {
-      expression: `(() => { const r = document.querySelector(${JSON.stringify(values.clip)}).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, scale: 1 }; })()`,
+      expression: `(() => { const r = document.querySelector(${JSON.stringify(values.clip)}).getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height, scale: 1 }; })()`,
       returnByValue: true,
     });
     clip = result.value;
   }
-  const { data } = await send('Page.captureScreenshot', { format: 'png', clip });
+  const { data } = await send('Page.captureScreenshot', { format: 'png', clip, captureBeyondViewport: true });
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, Buffer.from(data, 'base64'));
   socket.close();
