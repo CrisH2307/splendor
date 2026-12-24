@@ -7,7 +7,6 @@ import { PERSON, newSession, positions, present, withMove, type Session } from '
 
 /** A coach with one opinion: the first legal move is best, and each one after it is worse by `gap`. */
 const coach = (gap: number, asked: string[] = []): Thinker => ({
-  dispose() {},
   async think(game, level) {
     asked.push(level);
     const ranked = legalMoves(game).map((move, i) => ({ move, win: 0.9 - gap * i }));

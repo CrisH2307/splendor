@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { Thinker } from '../ai/client.ts';
+import { thinker } from '../ai/client.ts';
 import { cuesAfter, cuesDuring, type Cue } from '../audio/cues.ts';
 import { audio } from '../audio/index.ts';
 import { kilnSize, legalMoves, type Game, type GameEvent } from '../engine/game.ts';
@@ -44,7 +44,7 @@ function playCues(cues: readonly Cue[]): () => void {
 }
 
 /** One game at this screen: whose turn it is, the moves of people and computers, and acting them out one at a time. */
-export function useGame(stage: { readonly current: Stage | null }, thinker: Thinker, store: KeyValue, running: boolean) {
+export function useGame(stage: { readonly current: Stage | null }, store: KeyValue, running: boolean) {
   const [state, setState] = useState<State>(CLOSED);
   // Moves arrive from timers and workers, so they look here for the newest state, not at the last drawing.
   const now = useRef(state);

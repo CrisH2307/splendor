@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { explain } from '../ai/coach.ts';
-import { createThinker } from '../ai/client.ts';
+import { thinker } from '../ai/client.ts';
 import { Icon } from '../art/index.tsx';
 import { audio } from '../audio/index.ts';
 import { newGame, type Game } from '../engine/game.ts';
@@ -67,8 +67,7 @@ export function App() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<HTMLElement | null>(null);
   const stage = useRef<Stage | null>(null);
-  const [thinker] = useState(createThinker);
-  const play = useGame(stage, thinker, store, screen === 'play');
+  const play = useGame(stage, store, screen === 'play');
   const { session, frames, game } = play;
   const latest = useRef(game);
   latest.current = game;
@@ -88,7 +87,6 @@ export function App() {
       closed = true;
       stage.current?.dispose();
       stage.current = null;
-      thinker.dispose();
     };
   }, []);
 

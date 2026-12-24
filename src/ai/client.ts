@@ -11,7 +11,6 @@ export type { Thought } from './search.ts';
 export interface Thinker {
   /** Never looks at the hidden draws. Rejects with an AbortError when cancelled. */
   think(game: Game, mind: Mind, signal?: AbortSignal): Promise<Thought>;
-  dispose(): void;
 }
 
 const w = loadWeights();
@@ -24,28 +23,27 @@ export function chances(game: Game): number[] {
 }
 
 /** Every thought gets its own worker: the page never stutters, and a thought can be dropped at any moment. */
-export function createThinker(): Thinker {
-  const closing = new AbortController();
-  return {
-    async think(game, mind, signal) {
-      const stop = signal ? AbortSignal.any([signal, closing.signal]) : closing.signal;
-      stop.throwIfAborted();
-      const seed = Math.floor(Math.random() * 4294967296);
-      const here = () => consider(game, mind, w, new Rng(seed));
-      if (typeof Worker === 'undefined') return here();
-      const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-      try {
-        return await new Promise<Thought>((done, fail) => {
-          stop.addEventListener('abort', () => fail(stop.reason), { once: true });
-          worker.onmessage = ({ data }: MessageEvent<Thought>) => done(data);
-          // Some browsers refuse workers. A short stutter is better than a rival who never moves.
-          worker.onerror = () => done(here());
-          worker.postMessage({ game, mind, seed });
-        });
-      } finally {
-        worker.terminate();
-      }
-    },
-    dispose: () => closing.abort(new DOMException('The game was closed', 'AbortError')),
-  };
-}
+export const thinker: Thinker = {
+  async think(game, mind, signal) {
+    signal?.throwIfAborted();
+    const seed = Math.floor(Math.random() * 4294967296);
+    // Some browsers refuse workers. A short stutter is better than a rival who never moves.
+    const here = () => consider(game, mind, w, new Rng(seed));
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    } catch {
+      return here();
+    }
+    try {
+      return await new Promise<Thought>((done, fail) => {
+        signal?.addEventListener('abort', () => fail(signal.reason), { once: true });
+        worker.onmessage = ({ data }: MessageEvent<Thought>) => done(data);
+        worker.onerror = () => done(here());
+        worker.postMessage({ game, mind, seed });
+      });
+    } finally {
+      worker.terminate();
+    }
+  },
+};

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LOAD } from '../engine/moves.ts';
 import { kilnSize, legalMoves } from '../engine/game.ts';
-import { createThinker } from '../ai/client.ts';
+import { thinker } from '../ai/client.ts';
 import { scheduleComputer } from './driver.ts';
 import {
   PERSON, canUndo, clearSession, eventsOf, fromRecord, loadSession, newSession, present, saveSession, todaySeed, toRecord,
@@ -69,7 +69,6 @@ test("today's kiln is the same deal for everyone on one day", () => {
 });
 
 test('a computer seat moves once after its pause, and a cancelled one never moves', async () => {
-  const thinker = createThinker();
   const session = newSession([bot, PERSON], 5);
   const game = present(session);
   const moves: number[] = [];
