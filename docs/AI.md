@@ -25,7 +25,8 @@ is why one network can play with two, three and four potters. It has 1,721 weigh
 `tools/train.ts` uses temporal difference learning, as TD-Gammon did for backgammon [1]. After a game,
 every position is pulled toward a mix of what the network thought one turn later and who really won.
 
-- The mix is lambda = 0.75, the optimiser is Adam, and 6 percent of the moves are random.
+- The mix is lambda = 0.75 and the optimiser is Adam. In 6 percent of the turns, one of the six best moves is
+  picked at random.
 - All threads change one shared set of weights without locks [2]. The paper proves this for sparse
   updates. Here they are not sparse, but the steps are tiny and it works.
 - Two seats are played as often as three and four together.
