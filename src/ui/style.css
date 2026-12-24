@@ -346,7 +346,7 @@ select:hover { border-color: var(--ink); }
 .opening { position: fixed; z-index: 8; left: 16px; top: 84px; max-width: min(860px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow: auto; padding: 24px 28px 26px; display: grid; gap: 18px; justify-items: start; }
 .opening h2 { font-size: 34px; line-height: 1.05; }
 .opening-pots { display: flex; flex-wrap: wrap; gap: 12px 22px; }
-.opening-pots li { display: grid; justify-items: center; gap: 2px; min-width: 122px; animation: arrive 460ms var(--ease) backwards; animation-delay: calc(var(--i) * 90ms); }
+.opening-pots li { display: grid; align-content: start; justify-items: center; gap: 2px; min-width: 122px; animation: arrive 460ms var(--ease) backwards; animation-delay: calc(var(--i) * 90ms); }
 .opening-pots b, .opening-visits b { display: inline-flex; align-items: center; gap: 7px; font-weight: 750; }
 .gain { font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
 .gain .lettering { font-size: 26px; line-height: 1.2; color: var(--ink); }
