@@ -154,6 +154,9 @@ ones. It only speaks up when another move was at least 6 points better. The reas
 sets this move apart from the one that was played. To check it, both moves of 11 flagged turns were played out
 200 times each: 9 times the coach was right, once the moves were equal, and once it was wrong.
 
+When the game is lost, the coach also looks for a habit that loses games again and again. Which habits do that
+was measured, for beginners and for masters: [Playing well](PLAY.md).
+
 ## Puzzles
 
 A puzzle is a turn with one clearly best move that is not the obvious one. Nobody made them up.

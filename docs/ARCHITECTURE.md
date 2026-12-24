@@ -136,13 +136,15 @@ puts a full table into windows of ten sizes and checks that nothing covers anyth
 | `node tools/train.ts --minutes 10` | Trains the network by playing against itself, and replaces the one in the game |
 | `node tools/arena.ts elder master --games 200` | Lets two rivals play a match |
 | `node tools/ladder.ts` | Lets players climb from quick game to quick game, and counts how often they win |
+| `node tools/habits.ts` | Measures what a habit costs, for a master or with `--simple` for a beginner |
 | `node tools/balance.ts --seats 3` | Measures how fair the rules are |
 | `node tools/forge.ts` | Looks for better prices |
 | `node tools/puzzles.ts check` | Proves every puzzle in the game again |
 | `node tools/reasons.ts` | Checks the reasons of the coach with a longer look |
 | `node tools/shot.ts <url> <picture.png>` | Takes a picture of a page |
 
-How the rivals think is in [AI.md](AI.md), and how the rules were tuned is in [BALANCE.md](BALANCE.md).
+How the rivals think is in [AI.md](AI.md), how the rules were tuned is in [BALANCE.md](BALANCE.md), and what a habit
+costs is in [PLAY.md](PLAY.md).
 
 ## Papers
 
