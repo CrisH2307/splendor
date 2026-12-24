@@ -40,10 +40,11 @@ function useSwitch(key: string): [on: boolean, flip: () => void] {
 }
 
 /** Words the browser remembers. */
-function useWords(key: string): [words: ReadonlySet<string>, add: (word: string) => void] {
+function useWords(key: string): [words: ReadonlySet<string>, add: (...more: string[]) => void] {
   const [words, setWords] = useState<ReadonlySet<string>>(() => new Set((store.getItem(key) ?? '').split(' ').filter(Boolean)));
-  return [words, (word) => {
-    const all = new Set(words).add(word);
+  return [words, (...more) => {
+    const all = new Set([...words, ...more]);
+    if (all.size === words.size) return;
     setWords(all);
     store.setItem(key, [...all].join(' '));
   }];
