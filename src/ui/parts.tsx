@@ -21,6 +21,13 @@ export function readiness(player: Player, sketch: number): 'whole' | 'mended' | 
   return short === 0 ? 'whole' : short <= player.dabs[GOLD]! ? 'mended' : null;
 }
 
+export interface Rival {
+  readonly seat: number;
+  readonly name: string;
+}
+
+export const alsoLoad = (rivals: readonly Rival[]): string => `${listOf(rivals.map((r) => r.name))} can load it too.`;
+
 /** The price. Each disc fills like a cup with what the potter already holds. */
 export function Price({ player, sketch }: { player: Player; sketch: number }) {
   const open = needs(player, sketch).flatMap((need, g) => (need > 0 ? [{ g, need, have: Math.min(need, player.dabs[g]!) }] : []));
@@ -48,7 +55,7 @@ export function Shield({ renown }: { renown: number }) {
 }
 
 export function SketchCard({ sketch, player, rivals = [], selected = false, onPick }: {
-  sketch: number; player: Player; rivals?: readonly { seat: number; name: string }[]; selected?: boolean; onPick: () => void;
+  sketch: number; player: Player; rivals?: readonly Rival[]; selected?: boolean; onPick: () => void;
 }) {
   const { tier, renown } = SKETCHES[sketch]!;
   const ready = readiness(player, sketch);
@@ -56,7 +63,7 @@ export function SketchCard({ sketch, player, rivals = [], selected = false, onPi
     `${potName(sketch)}, ${TIER_NAME(tier).toLowerCase()}, ${renown} renown.`,
     `Costs ${amounts(needs(player, sketch)) || 'nothing'}.`,
     ready === 'whole' ? 'You can pay it.' : ready === 'mended' ? 'You can pay it with gold.' : '',
-    rivals.length > 0 ? `${listOf(rivals.map((r) => r.name))} can load it too.` : '',
+    rivals.length > 0 ? alsoLoad(rivals) : '',
   ].filter(Boolean).join(' ');
   return (
     <div class="card-box">
@@ -96,7 +103,7 @@ export function PotShelf({ pots, seams, onPot }: { pots: readonly number[]; seam
 
 /** A collector at their window. Each wish is one mark, filled once the potter has it. */
 export function CollectorCard({ id, player, rivals, pointed }: {
-  id: number; player: Player; rivals: readonly { seat: number; name: string }[]; pointed: boolean;
+  id: number; player: Player; rivals: readonly Rival[]; pointed: boolean;
 }) {
   const c = COLLECTORS[id]!;
   const wishes = [

@@ -8,7 +8,7 @@ import { EMPTY, SLOT_TIER, canLoad, fits, held, isPleased, kilnSize, price, shor
 import { LOAD, LOAD_PINNED, PIN, RINSE } from '../engine/moves.ts';
 import { LOAD_SECONDS } from '../scene/timeline.ts';
 import type { Session } from '../session/session.ts';
-import { CollectorCard, Pennant, PotShelf, SketchCard, needs, range, type Finished } from './parts.tsx';
+import { CollectorCard, Pennant, PotShelf, SketchCard, alsoLoad, needs, range, type Finished, type Rival } from './parts.tsx';
 import { GLAZE_NAME, TIER_NAME, amounts, cap, isYou, plural, potName, seatName } from './text.ts';
 import type { Mark } from './traces.ts';
 
@@ -108,11 +108,12 @@ export function Table(p: TableProps) {
                 if (sketch === EMPTY) return <span class="gap" key={slot} />;
                 const selected = p.picked === sketch;
                 const mark = markOf('slot', slot);
+                const rivals = others((other) => canLoad(other, sketch));
                 return (
                   <div class={`slot${mark ? ' is-marked' : ''}${pointed(`slot:${slot}`)}`} key={sketch} data-slot={slot} style={{ '--i': slot, ...(mark && seatStyle(mark.seat)) }}>
-                    <SketchCard sketch={sketch} player={me} rivals={others((other) => canLoad(other, sketch))} selected={selected}
+                    <SketchCard sketch={sketch} player={me} rivals={rivals} selected={selected}
                       onPick={() => p.pick(selected ? null : sketch)} />
-                    {selected ? <Deal {...p} sketch={sketch} load={LOAD + slot} pin={PIN + slot} /> : null}
+                    {selected ? <Deal {...p} sketch={sketch} rivals={rivals} load={LOAD + slot} pin={PIN + slot} /> : null}
                   </div>
                 );
               })}
@@ -163,7 +164,9 @@ function PotterPlate({ seat, session, game, deeds, viewSeat, look, point }: Tabl
 }
 
 /** What a selected sketch costs, what it brings, and the two things to do with it. */
-function Deal({ game, viewSeat, session, legal, sketch, load, pin, act, pick }: TableProps & { sketch: number; load: number; pin: number | null }) {
+function Deal({ game, viewSeat, session, legal, sketch, rivals = [], load, pin, act, pick }: TableProps & {
+  sketch: number; rivals?: readonly Rival[]; load: number; pin: number | null;
+}) {
   const me = game.players[viewSeat]!;
   const { glaze, tier, renown } = SKETCHES[sketch]!;
   const short = shortfall(me, sketch);
@@ -188,6 +191,7 @@ function Deal({ game, viewSeat, session, legal, sketch, load, pin, act, pick }: 
       ) : (
         <p>Still missing {amounts(missing)}{gold > 0 ? `. Your ${gold} gold covers part of it` : ''}.</p>
       )}
+      {rivals.length > 0 ? <p>{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)} {alsoLoad(rivals)}</p> : null}
       <div class="deal-buttons">
         <button type="button" class="primary" disabled={!legal.has(load)} onClick={() => act(load)}><Icon name="load" /> Load</button>
         {pin === null ? null : <button type="button" disabled={!legal.has(pin)} onClick={() => act(pin)}><Icon name="pin" /> Pin</button>}
