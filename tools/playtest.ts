@@ -141,10 +141,12 @@ describe('playtest', { concurrency: 3 }, () => {
     assert.equal(pots, mine);
   }, nearlyWon());
 
-  visit('a link to a game: the saved game stays, and a damaged link says so', DESK, async (page) => {
+  visit('a link to a game: the saved game stays, even after an undo, and a damaged link says so', DESK, async (page) => {
     const [mine, link] = [nearlyWon(), encode(toRecord(nearlyWon()))];
     await page.run(`location.hash = 'game=${link}'; await until('the second move', () => document.querySelector('.replay input')?.value === '2');`);
     assert.deepEqual(await page.run('return saved()'), mine);
+    await page.run(`await press('Done'); await press('Undo'); await until('the turn before', () => button('Hint'));`);
+    assert.deepEqual(await page.run('return saved()'), mine, 'a shared game can be tried out without losing your own');
     await page.run(`location.hash = 'game=${link.slice(0, 5)}'; await until('the notice', () => document.querySelector('.notice')?.textContent.includes('damaged'));`);
   }, nearlyWon());
 

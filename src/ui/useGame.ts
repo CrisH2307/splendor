@@ -118,7 +118,7 @@ export function useGame(stage: { readonly current: Stage | null }, store: KeyVal
     canUndo: !!session && !acting && canUndo(session),
     open,
     act: (move: number) => void act(move),
-    undo: () => { if (session && !acting && canUndo(session)) open(undo(session)); },
+    undo: () => { if (session && !acting && canUndo(session)) open(undo(session), now.current.guest); },
     /** Everybody has seen what came out of the kiln. */
     goOn: () => change({ opening: null }),
   };
