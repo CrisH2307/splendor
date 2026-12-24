@@ -132,7 +132,7 @@ of ten sizes and checks that nothing covers anything else.
 
 | Command | What it does |
 |---|---|
-| `node tools/train.ts --minutes 10` | Trains the network by playing against itself |
+| `node tools/train.ts --minutes 10` | Trains the network by playing against itself, and replaces the one in the game |
 | `node tools/arena.ts elder master --games 200` | Lets two rivals play a match |
 | `node tools/balance.ts --seats 3` | Measures how fair the rules are |
 | `node tools/forge.ts` | Looks for better prices |
