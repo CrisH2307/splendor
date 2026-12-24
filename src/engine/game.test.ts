@@ -219,28 +219,28 @@ test('a pot in the kiln is worth nothing until the kiln opens', () => {
   game = play(game, load(0), log);
   assert.equal(game.players[0]!.pots.length, 0);
   assert.equal(total(game.players[0]!.mastery), 0);
-  assert.equal(game.players[0]!.dabs[GOLD], 1, 'the first pot in an empty kiln earns a gold');
   assert.deepEqual(log.map((e) => e.t), ['load', 'deal']);
 });
 
 test('filling the kiln sends every pot home to its own potter', () => {
   const game = newGame(2, 9);
   const id = game.table[0]!;
-  const waiting = [game.decks[2]!.pop()!, game.decks[1]!.pop()!, game.decks[0]!.pop()!];
+  const waiting = [game.decks[2]!.pop()!, game.decks[1]!.pop()!];
+  assert.equal(kilnSize(game), 3);
   game.kiln = [...waiting];
-  game.kilnSeats = [1, 0, 1];
-  game.kilnSeams = [2, 0, 0];
+  game.kilnSeats = [1, 1];
+  game.kilnSeams = [2, 0];
   give(game, 0, [...SKETCHES[id]!.cost, 0]);
   const log: GameEvent[] = [];
   const next = play(game, load(0), log);
   assert.equal(next.kiln.length, 0);
-  assert.deepEqual(next.players[0]!.pots, [waiting[1], id]);
-  assert.deepEqual(next.players[1]!.pots, [waiting[0], waiting[2]]);
+  assert.deepEqual(next.players[0]!.pots, [id]);
+  assert.deepEqual(next.players[1]!.pots, waiting);
   assert.deepEqual(next.players[1]!.seams, [2, 0]);
   assert.equal(next.players[1]!.mended, 1);
-  const plain = SKETCHES[waiting[0]!]!.renown + SKETCHES[waiting[2]!]!.renown;
+  const plain = SKETCHES[waiting[0]!]!.renown + SKETCHES[waiting[1]!]!.renown;
   assert.equal(next.players[1]!.renown, plain + RULES.mend, 'two seams on one pot still count once');
-  assert.ok(log.some((e) => e.t === 'open' && e.seat === 0 && e.pots.length === 4));
+  assert.ok(log.some((e) => e.t === 'open' && e.seat === 0 && e.pots.length === 3));
   checkInvariants(next);
 });
 

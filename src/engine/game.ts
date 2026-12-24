@@ -12,8 +12,6 @@ export interface Rules {
   readonly gold: number;
   /** Extra renown for a pot mended with gold. */
   readonly mend: number;
-  /** Spots in the shared kiln, by number of seats. */
-  readonly kiln: readonly number[];
   /**
    * Dabs of each glaze, by number of seats. Five times this number always covers full
    * benches plus full dishes, so the bag can never leave a dish short.
@@ -27,7 +25,6 @@ export const RULES: Rules = {
   pins: 3,
   gold: 6,
   mend: 1,
-  kiln: [0, 0, 4, 5, 6],
   dabs: [0, 0, 7, 9, 11],
 };
 
@@ -86,7 +83,7 @@ export type GameEvent =
   | { t: 'fill'; dish: number; dabs: number[] }
   | { t: 'pin'; seat: number; sketch: number; slot: number; gold: boolean }
   | { t: 'deal'; slot: number; sketch: number }
-  | { t: 'load'; seat: number; sketch: number; spot: number; paid: number[]; gold: boolean }
+  | { t: 'load'; seat: number; sketch: number; spot: number; paid: number[] }
   | { t: 'open'; seat: number; pots: { sketch: number; seat: number; seams: number }[] }
   | { t: 'return'; seat: number; glaze: number }
   | { t: 'visit'; seat: number; collector: number }
@@ -99,7 +96,12 @@ const sum = (values: readonly number[]): number => {
 };
 
 export const held = (player: Player): number => sum(player.dabs);
-export const kilnSize = (game: Game): number => game.rules.kiln[game.players.length]!;
+
+/**
+ * One spot more than there are potters, so the extra spot goes to someone else each time.
+ * An even split per potter let one early lead decide the game (see docs/BALANCE.md).
+ */
+export const kilnSize = (game: Game): number => game.players.length + 1;
 
 export function newGame(seats: number, seed: number, rules: Rules = RULES): Game {
   if (!Number.isInteger(seats) || seats < 2 || seats > 4) throw new Error('Goldseam seats 2 to 4 potters');
@@ -316,13 +318,10 @@ function loadPot(game: Game, player: Player, sketch: number, log?: GameEvent[]):
   }
   player.dabs[GOLD]! -= paid[GOLD]!;
   game.gold += paid[GOLD]!;
-  const spot = game.kiln.length;
+  log?.push({ t: 'load', seat: game.seat, sketch, spot: game.kiln.length, paid });
   game.kiln.push(sketch);
   game.kilnSeats.push(game.seat);
   game.kilnSeams.push(paid[GOLD]!);
-  // The first potter to load an empty kiln waits longest, and is paid for it.
-  const gold = spot === 0 && takeGold(game, player);
-  log?.push({ t: 'load', seat: game.seat, sketch, spot, paid, gold });
 }
 
 function endTurn(game: Game, log?: GameEvent[]): void {
