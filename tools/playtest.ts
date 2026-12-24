@@ -74,7 +74,8 @@ const CROWDED = `
     .map((b) => name(a.el) + ' and ' + name(b.el)));
   const outside = parts.filter(({ el, box }) => box.bottom > innerHeight || (box.right > innerWidth && !el.closest('.people'))).map(({ el }) => name(el) + ' leaves the window');
   const cut = [...document.querySelectorAll('.potter b')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => name(b.parentElement) + ' is cut');
-  return [...covered, ...outside, ...cut];
+  const high = [...document.querySelectorAll('.potter-renown')].filter((n) => n.getBoundingClientRect().top < n.parentElement.getBoundingClientRect().top + 4).map((n) => name(n.parentElement) + ' has its renown on the frame');
+  return [...covered, ...outside, ...cut, ...high];
 `;
 
 describe('playtest', { concurrency: 3 }, () => {
