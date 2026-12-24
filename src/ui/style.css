@@ -608,6 +608,9 @@ input[type='range'] { width: 100%; }
   .bench h3 em { margin: 0; }
   .tray { padding: 5px 6px; }
   .hole.is-spent { translate: 0 -4px; }
+  .learned { display: grid; align-content: center; gap: 3px; }
+  .workshop .learned > h3 { display: block; min-height: 0; font-size: 12px; }
+  .learned.is-advised { outline-offset: 3px; }
   .lessons { gap: 4px; }
   .lesson { gap: 2px; font-size: 14px; }
   .lesson svg { width: 18px; height: 18px; }
