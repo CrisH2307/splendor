@@ -666,6 +666,9 @@ input[type='range'] { width: 100%; }
   .opening .primary { grid-area: 1 / 2; }
   .opening-news { grid-area: 2 / 1 / 3 / -1; }
   .opening-visits { grid-template-columns: repeat(2, auto); }
+  .pot .dialog-body { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.4fr); column-gap: 24px; }
+  .pot-view { grid-area: 1 / 2 / -1 / 3; height: calc(100dvh - 76px); }
+  .end .buttons { grid-template-columns: repeat(4, auto); }
   .kiln-drawing { inset: 0 0 0 30%; width: 70%; height: 100%; }
   .board { --card-w: clamp(40px, 6vw, 50px); }
   .start { padding-top: 12px; }
