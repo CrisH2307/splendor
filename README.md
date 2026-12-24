@@ -24,6 +24,7 @@ npm run dev
 Then open the address it prints.
 
 - Play against one to three rivals, with friends at the same screen, or both.
+- A quick game finds rivals of your strength. After a win stronger ones come, after a loss weaker ones.
 - Today's kiln deals the same game to everybody.
 - Tips explain your first game while you play it. Whenever it is your turn, you can ask the coach for a hint,
   and it says what the move is good for.
