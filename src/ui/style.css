@@ -317,7 +317,7 @@ select:hover { border-color: var(--ink); }
 
 .end { width: min(860px, calc(100vw - 32px)); }
 .standings { display: grid; gap: 6px; }
-.standings > li { display: grid; grid-template-columns: 66px 104px 296px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 60px; }
+.standings > li { display: grid; grid-template-columns: 66px 98px 314px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 60px; }
 .standings > li + li { border-top: 1px solid rgb(20 50 59 / 0.18); }
 .standing-renown { font-size: 46px; line-height: 1; text-align: right; }
 .standings b { display: flex; align-items: center; gap: 8px; }

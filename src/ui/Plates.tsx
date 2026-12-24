@@ -129,7 +129,7 @@ export function EndPlate({ session, frames, lapses, onAgain, onWatch, onCopy, on
           const p = game.players[seat]!;
           const parts = [
             ['pots', p.pots.reduce((sum, id) => sum + SKETCHES[id]!.renown, 0)],
-            ['seams', p.mended * game.rules.mend],
+            ['mending', p.mended * game.rules.mend],
             ['visits', p.visits.reduce((sum, id) => sum + COLLECTORS[id]!.renown, 0)],
           ] as const;
           return (
