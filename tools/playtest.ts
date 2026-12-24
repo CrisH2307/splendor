@@ -128,6 +128,19 @@ describe('playtest', { concurrency: 3 }, () => {
     `);
   }, nearlyWon());
 
+  visit('your pots: those of a game, and one of them taken down', PHONE, async (page) => {
+    const mine = new Set(present(nearlyWon()).players[0]!.pots).size;
+    const pots = await page.run(`
+      await press('Continue'); await press('Menu'); await press('Back to start');
+      await press('Your pots, ${mine} of ');
+      const pots = document.querySelectorAll('.cabinet li button');
+      pots[0].click();
+      await until('the pot', () => document.querySelector('.pot-view'));
+      return pots.length;
+    `);
+    assert.equal(pots, mine);
+  }, nearlyWon());
+
   visit('a link to a game: the saved game stays, and a damaged link says so', DESK, async (page) => {
     const [mine, link] = [nearlyWon(), encode(toRecord(nearlyWon()))];
     await page.run(`location.hash = 'game=${link}'; await until('the second move', () => document.querySelector('.replay input')?.value === '2');`);
@@ -154,6 +167,7 @@ describe('playtest', { concurrency: 3 }, () => {
     `);
     assert.deepEqual(new Set((await page.run(`return localStorage.getItem('goldseam.solved')`)).split(' ')), new Set(PUZZLES.map(idOf)));
     assert.deepEqual(await page.run('return saved()'), mine);
+    assert.equal(await page.run(`return localStorage.getItem('goldseam.pots')`), null, 'the pots of a puzzle are not yours');
   }, nearlyWon(), PUZZLES.filter((_, at) => at !== byJar).map(idOf));
 
   visit('only keys: start a game, look at a sketch, read the rules, take a jar', { width: 1280, height: 720 }, async (page) => {
