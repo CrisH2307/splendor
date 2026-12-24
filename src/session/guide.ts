@@ -58,6 +58,13 @@ const LESSONS: readonly (readonly [id: string, lesson: Lesson])[] = [
     const slot = slotWith(game, (id) => shortfall(me, id) === 0, (id) => -SKETCHES[id]!.renown);
     return slot < 0 ? null : { text: `The red kiln means that you can pay for this ${nameOf(game.table[slot]!)}. Pick it, then load it.`, point: `slot:${slot}` };
   }],
+  ['save', (game, seat) => {
+    const me = game.players[seat]!;
+    const now = [...game.table, ...me.pins].filter((id) => id !== EMPTY && canLoad(me, id));
+    const slot = slotWith(game, (id) => SKETCHES[id]!.renown > 1, (id) => shortfall(me, id));
+    return slot < 0 || now.length === 0 || now.some((id) => SKETCHES[id]!.renown > 0) || held(me) > game.rules.bench - 3 ? null
+      : { text: `The ${nameOf(now[0]!)} you can pay for brings no renown. While your bench has room, save for a bigger pot, such as this ${nameOf(game.table[slot]!)}.`, point: `slot:${slot}` };
+  }],
   ['waiting', (game, seat) => {
     const left = kilnSize(game) - game.kiln.length;
     return game.kilnSeats.includes(seat) && game.players[seat]!.pots.length === 0 && left > 0
