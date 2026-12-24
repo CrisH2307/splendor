@@ -64,8 +64,11 @@ export function FormIcon({ form, size = 24 }: { form: number; size?: number }) {
   );
 }
 
-/** A small folded leaf of gold, not a coin. */
-const LEAF = 'M3 9l8-5 10 3-1 9-9 4-8-5z M11 4l-1 6 9 5 M10 10l-1 6';
+/** A round sheet of gold leaf with one fold: a lighter flap and its crease. Same footprint as a glaze dab. */
+const LEAF_SHEET = 'M12 1.5C17.5 1.5 22.5 5 22.5 11C22.5 17.5 17.5 22.5 11.5 22.5C6 22.5 1.5 18 1.5 12.5C1.5 6.5 6 1.5 12 1.5Z';
+const LEAF_FLAP = 'M6.8 15.8C10 12.4 14 10.2 19.6 9.2C19.9 13.2 17.4 18.4 12.2 19.6C9.6 20.1 7.2 18.6 6.8 15.8Z';
+const LEAF_CREASE = 'M6.8 15.8C10 12.4 14 10.2 19.6 9.2';
+const LEAF_SHEEN = 'M5.6 8.6C6.6 6 9 4.6 12 4.6';
 
 /** One dab of glaze, or of gold when `glaze` is past the five glazes. An empty dab is only an outline. */
 export function Dab({ glaze, size = 24, empty = false }: { glaze: number; size?: number; empty?: boolean }) {
@@ -73,10 +76,13 @@ export function Dab({ glaze, size = 24, empty = false }: { glaze: number; size?:
   const tones = GLAZE_TONES[glaze] ?? GOLD_TONES;
   if (gold) {
     return (
-      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-linejoin="round">
-        {!empty && <path d="M3 9l8-5 10 3-1 9-9 4-8-5z" fill={tones.body} />}
-        <path d={LEAF} stroke={tones.pool} stroke-width="1.5" stroke-linecap="round" />
-        {!empty && <path d="M4.5 9.2l7.5-4.3 8.5 2.8" stroke={tones.light} stroke-width="1.4" stroke-linecap="round" />}
+      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">
+        {!empty && <path d={LEAF_SHEET} fill={tones.body} />}
+        {!empty && <path d={LEAF_FLAP} fill={tones.light} />}
+        {!empty && <path d={LEAF_SHEEN} stroke={tones.light} stroke-width="1.4" />}
+        <path d={LEAF_SHEET} stroke={tones.pool} stroke-width="1.5" />
+        <path d={LEAF_FLAP} stroke={tones.pool} stroke-width="1.2" />
+        <path d={LEAF_CREASE} stroke={tones.pool} stroke-width="1.2" />
       </svg>
     );
   }
