@@ -111,6 +111,9 @@ export function OpeningPlate({ opening: { events }, session: { seats }, done, on
   );
 }
 
+/** Told in the help, and once more when it has decided a game. */
+const TIE = 'In a tie the potter with fewer pots wins, and after that the later seat.';
+
 /** Where the renown came from, best potter first. */
 export function EndPlate({ session, frames, lapses, onAgain, onWatch, onCopy, onLeave, onPot }: {
   session: Session; frames: readonly Game[];
@@ -193,6 +196,7 @@ export function HelpPlate({ onClose }: { onClose: () => void }) {
         <dt>Collectors visit</dt>
         <dd>The marks below a collector are the pots they want. Each potter gets one visit at most, from the most generous collector they can please.</dd>
       </dl>
+      <p>{TIE}</p>
       <h3>Marks on a sketch</h3>
       <ul class="marks">
         <li><Shield renown={2} /> Its renown</li>
