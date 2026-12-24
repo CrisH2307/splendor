@@ -135,9 +135,9 @@ shared by the drawings, the 3D pots and the page. Import them, do not copy them.
 - **Four seats**: pink, teal, violet, orange. All are far from every glaze and from gold. A seat colour fills the plate
   of the potter whose turn it is, darkened to 82 percent so that white text stays readable. It also marks what a
   rival just did, until you act.
-- **Land colours** belong to the painting, and to the plain hillside that stands in where 3D cannot be drawn. They follow
-  the calendar: white orchards in spring, deep green in summer, rust in autumn, snow in winter. The sky, the walls, the
-  kiln and the road of gold are the same all year.
+- **Land colours** live in `src/scene/seasons.ts`. They belong to the painting, and to the plain hillside that stands in
+  where 3D cannot be drawn. They follow the calendar: white orchards in spring, deep green in summer, rust in autumn,
+  snow in winter. The sky, the walls, the kiln and the road of gold are the same all year.
 
 There is no dark mode. Night is a part of the story, and it only falls when the kiln burns.
 
@@ -230,7 +230,7 @@ recipe. Never draw a pot by hand.
   leans in to the kiln. The fire climbs from chamber to chamber, the iron doors glow, and the grass in front lights up.
   The doors open from the bottom up. Pots come out white hot and cool to their glaze while morning comes, and gold
   runs into the cracks and sets. They stand there finished for a moment, all of them, and then fly home.
-- Sparks, smoke and light come from the fire and end with it. Now and then a glint runs along the gold road.
+- A little smoke always rises from the chimney, and the fire colours it. Sparks and light come and go with the fire. Now and then a glint runs along the gold road.
 - In winter snow falls with the dusk. On the quiet table nothing moves in front of the town.
 - With less motion asked for, everything changes place at once and the kiln opens without the scene.
 
