@@ -1,0 +1,140 @@
+import * as THREE from 'three';
+import { GLAZE_TONES, GOLD_TONES } from '../art/palette.ts';
+import { recipeOf } from '../art/recipe.ts';
+import { SKETCHES } from '../engine/content.ts';
+import { paintGlaze } from './glaze.ts';
+import { bodyProfile, buildPotShape, type Range } from './potShape.ts';
+
+/** One pot in 3D. Raw is chalk before the fire, heat is the glow, and both fade to its own glaze. */
+export interface Pot {
+  readonly group: THREE.Group;
+  /** The height of the pot, to stand a pennant on. */
+  readonly top: number;
+  /** `raw` from 1 (chalky) to 0 (glazed). `heat` from 1 (white hot) to 0 (cold). */
+  set(raw: number, heat: number): void;
+  /** Gold seams from none (0) to all of them (1). */
+  grow(amount: number): void;
+  dispose(): void;
+}
+
+interface Uniforms {
+  readonly uRaw: { value: number };
+  readonly uHeat: { value: number };
+}
+
+const GLOW_GLSL = `
+uniform float uRaw;
+uniform float uHeat;
+vec3 heatGlow(float h) {
+  vec3 white = vec3(1.0, 0.96, 0.85) * 1.7;
+  vec3 orange = vec3(1.0, 0.42, 0.1) * 1.1;
+  vec3 red = vec3(0.5, 0.07, 0.03) * 0.8;
+  vec3 c = mix(red, orange, smoothstep(0.1, 0.5, h));
+  c = mix(c, white, smoothstep(0.6, 1.0, h));
+  return c * smoothstep(0.0, 0.12, h);
+}`;
+
+/**
+ * A standard material that also knows about heat and chalk. The same uniforms drive every
+ * piece of one pot, so one `set` call changes the whole pot at once.
+ */
+function ceramic(u: Uniforms, props: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, metalness: 0, ...props });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uRaw = u.uRaw;
+    shader.uniforms.uHeat = u.uHeat;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${GLOW_GLSL}`)
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.89, 0.83), uRaw * 0.6);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.98, 0.92), smoothstep(0.35, 1.0, uHeat));`,
+      )
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.92, uRaw);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += heatGlow(uHeat);`);
+  };
+  return material;
+}
+
+/** A canvas picture as a texture, one value per pixel. */
+function texture(pixels: Uint8ClampedArray, size: number, colour: boolean): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(pixels), size, size), 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  if (colour) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Writes the crack prefixes into the index buffer, so a crack can grow without new geometry. */
+function growSeams(geometry: THREE.BufferGeometry, full: Uint32Array, ranges: readonly Range[], cracks: number, amount: number): void {
+  const index = geometry.index!;
+  let n = 0;
+  for (const range of ranges) {
+    const local = Math.min(1, Math.max(0, amount * cracks - range.order));
+    const len = Math.floor((local * range.count) / 6) * 6;
+    index.array.set(full.subarray(range.start, range.start + len), n);
+    n += len;
+  }
+  geometry.setDrawRange(0, n);
+  index.needsUpdate = true;
+}
+
+/** A pot for a sketch. `seams` is how many gold seams it has; four is the most drawn. */
+export function buildPot(sketchId: number, seams: number): Pot {
+  const recipe = recipeOf(sketchId);
+  const { glaze } = SKETCHES[sketchId]!;
+  const cracks = Math.min(4, seams);
+  const shape = buildPotShape(recipe, cracks);
+  const uniforms: Uniforms = { uRaw: { value: 1 }, uHeat: { value: 0 } };
+  const disposables: { dispose(): void }[] = [];
+  const group = new THREE.Group();
+
+  const painted = paintGlaze(recipe, bodyProfile(recipe));
+  const colour = texture(painted.colour, 256, true);
+  const rough = texture(painted.rough, 256, false);
+  const bodyMaterial = ceramic(uniforms, { map: colour, roughnessMap: rough });
+  const body = new THREE.Mesh(shape.body, bodyMaterial);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  group.add(body);
+  disposables.push(shape.body, colour, rough, bodyMaterial);
+
+  if (shape.plain) {
+    const plainMaterial = ceramic(uniforms, { color: GLAZE_TONES[glaze]!.body, roughness: 0.2 });
+    const plain = new THREE.Mesh(shape.plain, plainMaterial);
+    plain.castShadow = true;
+    group.add(plain);
+    disposables.push(shape.plain, plainMaterial);
+  }
+
+  let grow = (_amount: number) => {};
+  if (shape.seams) {
+    const seamGeometry = shape.seams;
+    const full = Uint32Array.from(seamGeometry.index!.array);
+    const seamMaterial = new THREE.MeshStandardMaterial({
+      color: GOLD_TONES.body, metalness: 1, roughness: 0.22, side: THREE.DoubleSide,
+    });
+    group.add(new THREE.Mesh(seamGeometry, seamMaterial));
+    disposables.push(seamGeometry, seamMaterial);
+    grow = (amount) => growSeams(seamGeometry, full, shape.seamRanges, cracks, amount);
+    grow(0);
+  }
+
+  return {
+    group,
+    top: recipe.height,
+    set(raw, heat) {
+      uniforms.uRaw.value = raw;
+      uniforms.uHeat.value = heat;
+    },
+    grow,
+    dispose() {
+      group.removeFromParent();
+      for (const d of disposables) d.dispose();
+    },
+  };
+}
