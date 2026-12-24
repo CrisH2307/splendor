@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CollectorPortrait, Icon, Lettering, PotDrawing, SeamMark, Square, type IconName } from '../art/index.tsx';
 import { SEAT_COLORS } from '../art/palette.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
@@ -14,12 +14,19 @@ import { Story } from './Story.tsx';
 import { GLAZE_NAME, TIER_NAME, potName, seatName, winsText } from './text.ts';
 import type { Opening } from './useGame.ts';
 
-/** A plate above everything else. The browser keeps the focus inside, and closes it with Escape. */
+/** A plate above everything else. The browser keeps the focus inside, closes it with Escape and gives the focus back. */
 export function Dialog({ title, kind, onClose, children }: { title: string; kind: string; onClose?: () => void; children: ComponentChildren }) {
   const el = useRef<HTMLDialogElement>(null);
-  useEffect(() => el.current!.showModal(), []);
+  // An ordinary effect is cleaned up after the plate has left the page, too late to give anything back.
+  useLayoutEffect(() => {
+    const plate = el.current!;
+    plate.showModal();
+    return () => plate.close();
+  }, []);
   return (
-    <dialog ref={el} class={`plate ${kind}`} aria-label={title} onClose={onClose}
+    <dialog ref={el} class={`plate ${kind}`} aria-label={title}
+      // A plate that is already gone still says that it was closed.
+      onClose={() => { if (el.current) onClose?.(); }}
       onCancel={(e) => { if (!onClose) e.preventDefault(); }} onClick={(e) => { if (onClose && e.target === el.current) onClose(); }}>
       <div class="dialog-body">
         <h2><Lettering text={title} /></h2>
