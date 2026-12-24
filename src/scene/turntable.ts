@@ -218,6 +218,8 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
       iron.dispose();
       scene.environment?.dispose();
       renderer.dispose();
+      // Gives the graphics memory back now, not when the browser gets around to it.
+      renderer.forceContextLoss();
     },
   };
 }

@@ -5,7 +5,10 @@ export type { Stage, StageOptions, Turntable } from './api.ts';
 /** True when the browser can draw 3D. Checked before three.js is loaded at all. */
 function canDraw3D(): boolean {
   try {
-    return document.createElement('canvas').getContext('webgl2') !== null;
+    const gl = document.createElement('canvas').getContext('webgl2');
+    // A browser keeps only a few of these alive, so this one is given back at once.
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return gl !== null;
   } catch {
     return false;
   }
