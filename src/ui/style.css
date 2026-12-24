@@ -121,7 +121,10 @@ button.quiet { border-color: transparent; background: transparent; }
 .potter-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .potter-text b { font-size: 16px; font-weight: 750; }
 .potter-text span { font-size: 13px; min-height: 1.25em; }
-.potter-renown { font-size: 30px; line-height: 1; }
+.potter-renown { font-size: 30px; }
+/* Digits have no tails, so they do without the room for them. */
+.potter-renown :is(.lettering, svg) { display: block; }
+.potter-renown svg { margin: -0.05em 0 -0.25em; }
 /* A narrow one gives up the pennant for the name, and its frame takes the colour of the seat. */
 @container (max-width: 128px) {
   .potter .pennant { display: none; }
@@ -552,7 +555,7 @@ input[type='range'] { width: 100%; }
   .is-close :is(.field, .jars, .workshop) { visibility: hidden; }
   .is-close .kiln { position: fixed; inset: 50px 10px 10px; height: auto; }
   .is-close .kiln-view { inset: 50px 0 20px; }
-  .potter { padding: 0 11px 5px; gap: 7px; min-height: 0; }
+  .potter { padding: 4px 11px 12px; gap: 7px; min-height: 0; }
   .start .wordmark svg, .start h1 svg { width: min(780px, 88vw, 120vh); }
   .potter::before { inset: 3px; }
   .potter-text span { display: none; }
@@ -626,10 +629,11 @@ input[type='range'] { width: 100%; }
   .notice { inset: 100px auto auto 50%; }
   .table:has(:is(.bench, .learned).is-advised) .message { inset: 52px 8px auto; }
   .is-advised { scroll-margin-top: 58px; }
-  .potter { padding: 0 9px 5px; gap: 5px; }
+  .potter { min-height: 36px; padding: 4px 9px 8px; gap: 5px; }
+  .potter::after { inset: auto 7px 5px; height: 3px; }
   .potter-text b { font-size: 14px; }
-  .potters:has(> :nth-child(4)) .potter { min-height: 36px; padding: 0 6px 8px 7px; gap: 3px; }
-  .potters:has(> :nth-child(4)) .potter::after { inset: auto 7px 5px; height: 3px; }
+  .potter-renown { font-size: 22px; }
+  .potters:has(> :nth-child(4)) .potter { padding: 4px 6px 8px 7px; gap: 3px; }
   .board { --card-w: clamp(42px, 12.4vw, 50px); }
   .setup label { grid-template-columns: 11px 62px minmax(0, 1fr); gap: 9px; }
   .replay-buttons { gap: 6px; }
