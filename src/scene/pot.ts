@@ -132,7 +132,11 @@ export function buildPot(sketchId: number, seams: number, close = false): Pot {
     });
     tilt.add(new THREE.Mesh(seamGeometry, seamMaterial));
     disposables.push(seamGeometry, seamMaterial);
-    grow = (amount) => growSeams(seamGeometry, full, shape.seamRanges, amount);
+    grow = (amount) => {
+      growSeams(seamGeometry, full, shape.seamRanges, amount);
+      // Gold runs in molten and shining, then it sets.
+      seamMaterial.emissiveIntensity = 0.18 + 2.6 * (1 - amount ** 4);
+    };
     grow(0);
   }
 
