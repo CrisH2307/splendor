@@ -104,24 +104,87 @@ export function pennant(seat: number, top: number): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   mesh.position.set(0, top, 0);
   return mesh;
 }
 
-/** A soft round light, drawn once, for the glow on the ground and the smoke. */
-function glowTexture(inner: string): THREE.CanvasTexture {
+/** A picture drawn once on a canvas. */
+function drawn(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext('2d')!;
-  const grd = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, inner);
-  grd.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = grd;
-  ctx.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(canvas);
+  canvas.width = width;
+  canvas.height = height;
+  draw(canvas.getContext('2d')!);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return map;
 }
+
+/** The firelight on the ground in front of a chamber. */
+const glowTexture = () => drawn(64, 64, (ctx) => {
+  const light = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  light.addColorStop(0, '#ff9440');
+  light.addColorStop(0.5, '#7a3410');
+  light.addColorStop(1, '#000000');
+  ctx.fillStyle = light;
+  ctx.fillRect(0, 0, 64, 64);
+});
+
+/** Stretches a texture over the mouth, whose corners are its size in the world. */
+function overMouth(map: THREE.Texture): THREE.Texture {
+  map.repeat.set(1 / KILN.width, 1 / KILN.mouth);
+  map.offset.set(0.5, 0);
+  return map;
+}
+
+/** The fire: white at the coals, orange tongues above, dark at the roof. */
+const fireTexture = () => drawn(96, 108, (ctx) => {
+  const heat = ctx.createLinearGradient(0, 108, 0, 0);
+  for (const [at, colour] of [[0, '#fff3c4'], [0.22, '#ffd25e'], [0.5, '#ff8a24'], [0.8, '#c23a10'], [1, '#6b1a08']] as const) heat.addColorStop(at, colour);
+  ctx.fillStyle = heat;
+  ctx.fillRect(0, 0, 96, 108);
+  for (let i = 0; i < 70; i++) {
+    const [x, y, size] = [hash(i, 61) * 96, 24 + hash(i, 62) * 84, 5 + hash(i, 63) * 9];
+    ctx.fillStyle = `rgba(255,${Math.round(150 + 90 * (y / 108))},${Math.round(50 + 110 * (y / 108) ** 3)},0.4)`;
+    ctx.beginPath();
+    ctx.moveTo(x - size * 0.4, y);
+    ctx.quadraticCurveTo(x - size * 0.5, y - size * 1.4, x + (hash(i, 64) - 0.5) * size, y - size * 2.6);
+    ctx.quadraticCurveTo(x + size * 0.5, y - size * 1.2, x + size * 0.4, y);
+    ctx.fill();
+  }
+});
+
+/** An iron door with brushed streaks, two riveted straps and a spy hole, which is where the fire shows through. */
+const doorTexture = () => drawn(192, 216, (ctx) => {
+  ctx.fillStyle = SCENE.iron;
+  ctx.fillRect(0, 0, 192, 216);
+  for (let i = 0; i < 260; i++) {
+    ctx.fillStyle = mixHex('#2f444d', '#7a949c', hash(i, 71));
+    ctx.globalAlpha = 0.35;
+    ctx.fillRect(hash(i, 72) * 192, hash(i, 73) * 216, 2 + hash(i, 74) * 3, 14 + hash(i, 75) * 34);
+  }
+  ctx.globalAlpha = 1;
+  for (const y of [82, 164]) {
+    ctx.fillStyle = '#263840';
+    ctx.fillRect(0, y, 192, 15);
+    ctx.fillStyle = '#5f7a83';
+    ctx.fillRect(0, y, 192, 3);
+    for (let x = 14; x < 192; x += 23) {
+      ctx.fillStyle = '#9db3b9';
+      ctx.beginPath();
+      ctx.arc(x, y + 8, 3, 0, 7);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = '#263840';
+  ctx.beginPath();
+  ctx.arc(96, 126, 19, 0, 7);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  ctx.arc(96, 126, 12, 0, 7);
+  ctx.fill();
+});
 
 export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
   const body = new THREE.Group();
@@ -132,13 +195,13 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
   const stone = new THREE.MeshLambertMaterial({ color: STONE });
   const dark = new THREE.MeshBasicMaterial({ color: '#2a1c22' });
   const rimMaterial = new THREE.MeshBasicMaterial({ color: '#e6d3bd' });
-  const iron = new THREE.MeshLambertMaterial({ color: SCENE.iron, side: THREE.DoubleSide });
-  disposables.push(brick, stone, dark, rimMaterial, iron);
+  const [doorMap, fire, glow] = [overMouth(doorTexture()), overMouth(fireTexture()), glowTexture()];
+  const iron = new THREE.MeshLambertMaterial({ map: doorMap, alphaTest: 0.5 });
+  disposables.push(brick, stone, dark, rimMaterial, iron, doorMap, fire, glow);
   const doors: THREE.Mesh[] = [];
   const flames: THREE.MeshBasicMaterial[] = [];
   const glows: THREE.MeshBasicMaterial[] = [];
-  const glow = glowTexture('rgba(255,200,120,0.9)');
-  disposables.push(glow);
+  const levels = Array.from({ length: spots }, () => ({ flame: 0, open: 1 }));
 
   for (let spot = 0; spot < spots; spot++) {
     const x = chamberX(spot);
@@ -175,15 +238,17 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
     body.add(rimMesh);
     disposables.push(rimGeometry);
 
-    const flameMat = new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    const flameMat = new THREE.MeshBasicMaterial({ map: fire, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
     const flame = new THREE.Mesh(back, flameMat);
     flame.position.set(x, y, KILN.z - DEPTH / 2 + 0.08);
     live.add(flame);
     flames.push(flameMat);
 
-    const groundGlow = new THREE.MeshBasicMaterial({ map: glow, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    // The light lies on uneven ground, so it is laid over the picture and not cut off by it.
+    const groundGlow = new THREE.MeshBasicMaterial({ map: glow, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
     const plane = new THREE.PlaneGeometry(4.2, 3.2).rotateX(-Math.PI / 2);
     const lit = new THREE.Mesh(plane, groundGlow);
+    lit.renderOrder = -1;
     lit.position.set(x, heightAt(x, KILN.z + 1.4) + 0.06, KILN.z + 1.4);
     live.add(lit);
     glows.push(groundGlow);
@@ -223,20 +288,34 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
   live.add(puffs.points);
   disposables.push(puffs.points.geometry, puffs.points.material as THREE.Material, puffs.map);
 
+  let time = 0;
+  /** Fire is never still, and little of its light gets past a shut door. */
+  const burn = (spot: number) => {
+    const { flame, open } = levels[spot]!;
+    const flicker = 0.88 + 0.08 * Math.sin(time * 17 + spot * 2) + 0.04 * Math.sin(time * 41 + spot);
+    flames[spot]!.opacity = flame * flicker;
+    glows[spot]!.opacity = flame * flicker * (0.35 + 0.65 * open);
+  };
+
   return {
     body,
     live,
     standAt: (spot) => new THREE.Vector3(chamberX(spot), chamberY(spot) + SILL, KILN.z - 0.2),
     mouthAt: (spot) => new THREE.Vector3(chamberX(spot), chamberY(spot) + KILN.mouth * 0.45, KILN.z),
     setFlame(spot, level) {
-      flames[spot]!.opacity = level;
-      glows[spot]!.opacity = level * 0.85;
+      levels[spot]!.flame = level;
+      burn(spot);
     },
     setDoor(spot, open) {
       doors[spot]!.scale.y = Math.max(0.001, 1 - open);
+      doors[spot]!.visible = open < 1;
+      levels[spot]!.open = open;
+      burn(spot);
     },
     update(seconds) {
       puffs.step(seconds);
+      time += seconds;
+      for (let spot = 0; spot < spots; spot++) if (levels[spot]!.flame > 0) burn(spot);
     },
     dispose() {
       body.traverse((o) => {
