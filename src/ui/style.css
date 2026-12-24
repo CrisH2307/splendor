@@ -545,6 +545,8 @@ input[type='range'] { width: 100%; }
   .message { position: fixed; inset: auto 8px 8px; padding: 12px 16px; }
   .kiln:has(.message) { z-index: 12; }
   .table:has(:is(.bench, .learned).is-advised) .message { inset: 52px 8px auto; }
+  .potter { padding: 0 9px 5px; gap: 5px; }
+  .potter-text b { font-size: 14px; }
   .potters:has(> :nth-child(4)) .potter { padding: 0 8px 4px; }
   .potters:has(> :nth-child(4)) .pennant { display: none; }
   .potters:has(> :nth-child(4)) b { font-size: 13px; line-height: 1.05; white-space: normal; }
