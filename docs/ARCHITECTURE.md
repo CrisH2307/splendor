@@ -4,7 +4,7 @@ Goldseam is a web page and nothing else. There is no server and no account. Ther
 sound file: every picture, letter and note is made by code in the browser. It uses two libraries, Preact for
 the page and three.js for 3D.
 
-The page is about 76 KB compressed. The painted town is another 169 KB and loads after the page.
+The page is about 77 KB compressed. The painted town is another 169 KB and loads after the page.
 
 ## Folders
 

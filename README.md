@@ -60,7 +60,7 @@ All of it is in [the rules](docs/RULES.md).
 
 - **Everything is made by code.** The game has no image, font or sound file. The town, the pots, the people,
   the letters, the sounds and the music are all drawn and played in the browser. The page is a download of
-  76 KB, and the painted town adds 169 KB.
+  77 KB, and the painted town adds 169 KB.
 - **A hundred sketches.** Each has one recipe. The drawing on the card and the 3D pot in the kiln both come
   from it.
 - **Rivals that taught themselves.** A small neural network learned the game by playing against itself. Rivals
