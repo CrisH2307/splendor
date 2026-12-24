@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { explain } from '../ai/coach.ts';
 import { createThinker } from '../ai/client.ts';
 import { Icon } from '../art/index.tsx';
@@ -123,8 +123,8 @@ export function App() {
     return () => removeEventListener('hashchange', read);
   }, []);
 
-  // The town keeps the kiln inside the part of the window that no plate covers.
-  useEffect(() => {
+  // The town keeps the kiln inside the part of the window that no plate covers. Set before anything is painted.
+  useLayoutEffect(() => {
     const el = view.current;
     if (!stageOn || !el) return;
     const fit = () => {
@@ -144,7 +144,7 @@ export function App() {
   // On the start screen the town shows today's deal, before anybody has moved.
   const today = useMemo(() => newGame(3, todaySeed(new Date())), []);
   const picture = screen === 'start' ? today : screen === 'play' ? play.settled : null;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (picture) stage.current?.show(picture);
   }, [picture, stageOn]);
 
