@@ -11,8 +11,8 @@ export interface Tones {
 }
 
 /**
- * Same order as GLAZES. The five bodies also step evenly from light to dark
- * (shino, celadon, cobalt, oxblood, tenmoku), so they stay apart without any hue.
+ * Same order as GLAZES. The five bodies also go from light to dark (shino, celadon,
+ * cobalt, oxblood, tenmoku), so they stay apart without any hue.
  */
 export const GLAZE_TONES: readonly Tones[] = [
   { thin: '#c9dccf', body: '#8db5a0', pool: '#4c7f6e', light: '#e8f5ee', line: '#3f7362' },
