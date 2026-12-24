@@ -183,7 +183,7 @@ export function HelpPlate({ onClose }: { onClose: () => void }) {
         <dt><Icon name="gather" /> Gather</dt>
         <dd>Empty one glaze jar onto your bench. The bench holds {RULES.bench} dabs, and what does not fit stays in the jar.</dd>
         <dt><Icon name="pin" /> Pin</dt>
-        <dd>Keep a sketch on your board, where nobody else can make it, and take one gold. The board holds {RULES.pins}.</dd>
+        <dd>Keep a sketch on your board, where nobody else can make it, and take one gold, if there is any left and it fits. The board holds {RULES.pins}.</dd>
         <dt><Icon name="load" /> Load</dt>
         <dd>Pay for a sketch and put the pot in the kiln. Gold stands in for any glaze.</dd>
       </dl>

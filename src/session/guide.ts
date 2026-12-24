@@ -75,7 +75,7 @@ const LESSONS: readonly (readonly [id: string, lesson: Lesson])[] = [
     const rival = (id: number) => game.players.findIndex((p, s) => s !== seat && canLoad(p, id));
     const slot = slotWith(game, (id) => rival(id) >= 0 && shortfall(me, id) > 0 && shortfall(me, id) <= 3, (id) => shortfall(me, id));
     return slot < 0 || me.pins.length === game.rules.pins ? null
-      : { text: `The little flag says ${names[rival(game.table[slot]!)]!} can pay for this one. Pin it, and it is yours alone. You also get one gold.`, point: `slot:${slot}` };
+      : { text: `The little flag says ${names[rival(game.table[slot]!)]!} can pay for this one. Pin it, and it is yours alone.${game.gold > 0 && held(me) < game.rules.bench ? ' You also get one gold.' : ''}`, point: `slot:${slot}` };
   }],
   ['price', (game, seat) => {
     const me = game.players[seat]!;
