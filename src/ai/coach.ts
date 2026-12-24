@@ -143,7 +143,7 @@ export function facts(game: Game, move: number, names: readonly string[]): { fir
     for (const { player, other, name } of rivals) {
       if (!canLoad(player, sketch!)) continue;
       const { deeds, wins } = loading(game, other, sketch!);
-      reasons.push({ text: `${name} could ${listed(['load it next turn', ...deeds])}.`, cause: { sketches: [sketch!] }, only: 'others', urgent: wins && !opening });
+      reasons.push({ text: `Otherwise ${name} could ${listed(['load it next turn', ...deeds])}.`, cause: { sketches: [sketch!] }, only: 'others', urgent: wins && !opening });
     }
   }
   if (info.kind === 'pin') {

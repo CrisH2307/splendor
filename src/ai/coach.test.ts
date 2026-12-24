@@ -66,9 +66,9 @@ test('the coach says what a move does', () => {
 test('a rival who could win with a sketch is named before anything else', () => {
   const game = ready();
   [game.players[0]!.dabs, game.players[1]!.dabs] = [[0, 0, 0, 0, 0, 0], game.players[0]!.dabs];
-  assert.ok(texts(game, pin(0)).includes('Rook could load it next turn and open the kiln.'));
+  assert.ok(texts(game, pin(0)).includes('Otherwise Rook could load it next turn and open the kiln.'));
   game.players[1]!.renown = 40;
-  assert.ok(explain(game, pin(0), NAMES, w).endsWith('Rook could load it next turn, open the kiln and win.'));
+  assert.ok(explain(game, pin(0), NAMES, w).endsWith('Otherwise Rook could load it next turn, open the kiln and win.'));
 });
 
 test('what the coach promises comes true when the rivals only take glaze', () => {
@@ -126,7 +126,7 @@ test('the coach never tells what will be dealt next', () => {
 test('the coach finds the reason that decides a puzzle', () => {
   const reasons: Record<string, string> = {
     XDgCUcAR: 'Rook needs it for the shino jar, worth 5.',
-    EEDeeAAB: 'Rook could load it next turn, open the kiln and win.',
+    EEDeeAAB: 'Otherwise Rook could load it next turn, open the kiln and win.',
     adOAPDWa: 'Then you can load 4 more sketches than now, and any of them wins.',
     YbDPCLAO: 'It clears 5 places on your bench, and you need the room.',
     YffRBXUD: 'The Archivist comes to you with 4 renown, and not to Rook.',
