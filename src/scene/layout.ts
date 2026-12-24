@@ -32,6 +32,7 @@ export function chamberY(spot: number): number {
 export function kilnBox(spots: number): { min: [number, number, number]; max: [number, number, number] } {
   return {
     min: [chamberX(0) - KILN.width, chamberY(0) - 0.3, KILN.z - 1.2],
-    max: [chamberX(spots - 1) + KILN.width, chamberY(spots - 1) + KILN.mouth + 0.9, KILN.z + 1.4],
+    // The chimney stands past the last chamber, so the box takes it in too.
+    max: [chamberX(spots - 1) + KILN.gap + 0.6, chamberY(spots - 1) + KILN.mouth + 3.4, KILN.z + 1.4],
   };
 }
