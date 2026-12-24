@@ -5,14 +5,21 @@ import { chamberX, chamberY, KILN } from './layout.ts';
 import { hash } from './noise.ts';
 import { heightAt } from './world.ts';
 
-/** Brick courses laid by hand: uneven bricks, soft mortar, some dark ones. Painted once. */
+/** A colour part way between two hex colours, as a CSS string. */
+function mixHex(a: string, b: string, t: number): string {
+  const from = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const to = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return `rgb(${from.map((v, i) => Math.round(v + (to[i]! - v) * t)).join(',')})`;
+}
+
+/** Brick courses laid by hand: uneven bricks in the body red, lighter top edges, dark mortar. Painted once. */
 export function brickTexture(): THREE.CanvasTexture {
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#6e2619';
+  ctx.fillStyle = '#9c3b2a';
   ctx.fillRect(0, 0, size, size);
   const rows = 12;
   const rowH = size / rows;
@@ -23,13 +30,17 @@ export function brickTexture(): THREE.CanvasTexture {
     for (let col = -1; col <= cols; col++) {
       const seed = row * 31 + col * 7;
       const jitter = (hash(seed, 1) - 0.5) * 10;
-      const shade = 0.82 + hash(seed, 2) * 0.3;
+      const tone = 0.3 + hash(seed, 2) * 0.4;
       const x = col * colW + offset + 4 + jitter;
       const y = row * rowH + 4;
-      ctx.fillStyle = `rgb(${Math.round(200 * shade)},${Math.round(69 * shade)},${Math.round(46 * shade)})`;
+      const w = colW - 10 + (hash(seed, 3) - 0.5) * 6;
+      const h = rowH - 9;
+      ctx.fillStyle = mixHex('#9c3b2a', '#cf6a48', tone);
       ctx.beginPath();
-      ctx.roundRect(x, y, colW - 10 + (hash(seed, 3) - 0.5) * 6, rowH - 9, 3);
+      ctx.roundRect(x, y, w, h, 3);
       ctx.fill();
+      ctx.fillStyle = '#e08a63';
+      ctx.fillRect(x + 3, y + 1, w - 6, 3);
       if (hash(seed, 4) < 0.2) {
         ctx.fillStyle = 'rgba(40,20,16,0.35)';
         ctx.fillRect(x + 6, y + 5, colW * 0.4, rowH * 0.5);
@@ -119,9 +130,10 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
   // The brick texture is darker than the painted kiln wants, so the light is pushed up for brick only.
   const brick = new THREE.MeshLambertMaterial({ map: bricks, color: new THREE.Color(BRICK_LIGHT, BRICK_LIGHT, BRICK_LIGHT) });
   const stone = new THREE.MeshLambertMaterial({ color: STONE });
-  const dark = new THREE.MeshBasicMaterial({ color: SCENE.ink });
+  const dark = new THREE.MeshBasicMaterial({ color: '#2a1c22' });
+  const rimMaterial = new THREE.MeshBasicMaterial({ color: '#e6d3bd' });
   const iron = new THREE.MeshLambertMaterial({ color: SCENE.iron, side: THREE.DoubleSide });
-  disposables.push(brick, stone, dark, iron);
+  disposables.push(brick, stone, dark, rimMaterial, iron);
   const doors: THREE.Mesh[] = [];
   const flames: THREE.MeshBasicMaterial[] = [];
   const glows: THREE.MeshBasicMaterial[] = [];
@@ -154,6 +166,14 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
     mouth.position.set(x, y, KILN.z - DEPTH / 2 + 0.05);
     body.add(mouth);
     disposables.push(back);
+
+    const rimShape = mouthShape(SILL - 0.05, KILN.width + 0.12, KILN.mouth + 0.06);
+    rimShape.holes.push(mouthShape(SILL, KILN.width, KILN.mouth));
+    const rimGeometry = new THREE.ShapeGeometry(rimShape, 24);
+    const rimMesh = new THREE.Mesh(rimGeometry, rimMaterial);
+    rimMesh.position.set(x, y, KILN.z - 0.15 + DEPTH / 2 + 0.01);
+    body.add(rimMesh);
+    disposables.push(rimGeometry);
 
     const flameMat = new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
     const flame = new THREE.Mesh(back, flameMat);
