@@ -101,10 +101,34 @@ For two it is right to within one point. For four it is a little too careful wit
 
 ## The coach
 
+Ask for a hint, and the coach searches 150 rounds, names the best move and says what it is good for:
+
+> Load the tenmoku vase. It is worth 3 renown when the kiln opens. It clears 5 places on your bench, and you
+> need the room.
+
+Everything it says is read off the rules, so it is true. Choosing is the hard part, because one move often does
+ten good things and only one of them decides. So the coach takes each cause out of the game in turn: a sketch,
+a collector, the gold, or the limit of the bench. Each time it searches again, once with this move and once
+with all the others. What it tells is the cause without which the move loses most of its lead. If nothing
+decides, it names the best thing you get.
+
+In the example the move is 37 points ahead of the next best. Without the collector who likes this vase it
+is 42 points ahead. Without a limit to the bench it is 1 point ahead. So the move is about room.
+
+To ask what helps this move and not the others comes from work on explaining chess programs [9]. Taking
+things off the board to see what each one is worth has been tried in chess as well [10].
+
+In 300 positions from whole games a reason decided 176 times. When the coach looked ten times as long, 151 of
+these 176 reasons still counted, and 169 were the heaviest one or within 5 points of it.
+
+```bash
+node tools/reasons.ts
+```
+
 After a game the coach takes a quick look at every turn a person played, then a long look at the worst
-ones. It only speaks up when another move was at least 6 points better. To check it, both moves of 11
-flagged turns were played out 200 times each: 9 times the coach was right, once the moves were equal, and
-once it was wrong.
+ones. It only speaks up when another move was at least 6 points better, and says what that move had over the
+one that was played. To check it, both moves of 11 flagged turns were played out 200 times each: 9 times the
+coach was right, once the moves were equal, and once it was wrong.
 
 ## Puzzles
 
@@ -154,3 +178,5 @@ same.
 6. [Accelerating Self-Play Learning in Go](https://arxiv.org/abs/1902.10565), 2019
 7. [Thinking Fast and Slow with Deep Learning and Tree Search](https://arxiv.org/abs/1705.08439), NIPS 2017
 8. [Generating Creative Chess Puzzles](https://arxiv.org/abs/2510.23881), NeurIPS 2025
+9. [Explain Your Move: Understanding Agent Actions Using Specific and Relevant Feature Attribution](https://arxiv.org/abs/1912.12191), ICLR 2020
+10. [Towards Piece-by-Piece Explanations for Chess Positions with SHAP](https://arxiv.org/abs/2510.25775), 2025
