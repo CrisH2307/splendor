@@ -272,10 +272,10 @@ function Tea() {
       <path d="M76 81Q82 81 81 86Q80 89 76 88" {...THIN} stroke-width="2" />
       <path d="M63 74Q60 70 63 66M69 74Q66 70 69 66" {...THIN} stroke="#466069" stroke-width="1.6" />
       <Head kind="pear" skin={S.dark}>
-        <circle cx="48" cy="16" r="6.2" fill={C.black} {...LINE} stroke-width="1.8" />
         <Hair kind="crop" color={C.black} />
+        <circle cx="48" cy="19" r="5.8" fill={C.black} {...LINE} stroke-width="1.8" />
         <Face mouth="smile" brow="up" />
-        <path d="M34 21L64 6" stroke={C.brown} stroke-width="2.6" stroke-linecap="round" />
+        <path d="M41 22L55 16" stroke={C.brown} stroke-width="2.6" stroke-linecap="round" />
       </Head>
     </>
   );
