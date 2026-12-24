@@ -46,6 +46,17 @@ test('a hint says when the kiln opens, who comes and who wins', () => {
   assert.equal(explain(game, load(0)), 'It opens the kiln and wins the game.');
 });
 
+test('a hint never tells what will be dealt next', () => {
+  for (let seed = 0; seed < 40; seed++) {
+    const game = newGame(2 + (seed % 3), seed);
+    game.players[0]!.dabs = [2, 2, 2, 2, 2, 1];
+    for (const move of legalMoves(game)) {
+      const texts = new Set([1, 2, 3, 4, 5].map((rng) => explain({ ...game, rng }, move)));
+      assert.equal(texts.size, 1, [...texts].join(' or '));
+    }
+  }
+});
+
 test('every legal move of whole games can be explained in clean text', () => {
   const rng = new Rng(8);
   for (let seed = 0; seed < 12; seed++) {
