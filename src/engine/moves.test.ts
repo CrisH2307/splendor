@@ -16,7 +16,7 @@ test('every move code has exactly one meaning', () => {
 });
 
 test('reading a code gives back its parts', () => {
-  assert.deepEqual(m.readMove(m.gather(4)), { kind: 'gather', dish: 4 });
+  assert.deepEqual(m.readMove(m.gather(4)), { kind: 'gather', glaze: 4 });
   assert.deepEqual(m.readMove(m.pin(11)), { kind: 'pin', slot: 11 });
   assert.deepEqual(m.readMove(m.load(0)), { kind: 'load', slot: 0 });
   assert.deepEqual(m.readMove(m.loadPinned(2)), { kind: 'loadPinned', index: 2 });
