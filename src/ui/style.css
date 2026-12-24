@@ -611,9 +611,9 @@ input[type='range'] { width: 100%; }
   .learned { display: grid; align-content: center; gap: 3px; }
   .workshop .learned > h3 { display: block; min-height: 0; font-size: 12px; }
   .learned.is-advised { outline-offset: 3px; }
-  .lessons { gap: 4px; }
-  .lesson { gap: 2px; font-size: 14px; }
-  .lesson svg { width: 18px; height: 18px; }
+  .lessons { gap: 4px 3px; }
+  .lesson { gap: 1px; font-size: 13px; }
+  .lesson svg { width: 17px; height: 17px; }
   .board { --card-w: 50px; --card-h: 62px; }
   .pins { gap: 5px; }
   .pins .price { display: none; }
