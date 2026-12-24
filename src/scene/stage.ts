@@ -79,7 +79,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   const sunLight = (scene: THREE.Scene) => {
     const hemi = new THREE.HemisphereLight(MORNING.hemiSky, MORNING.hemiGround, MORNING.hemi);
     const sun = new THREE.DirectionalLight(MORNING.sunColour, MORNING.sun);
-    sun.position.set(-14, 22, 18);
+    sun.position.set(-18, 14, 16);
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.left = -40;
     sun.shadow.camera.right = 40;

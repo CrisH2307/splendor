@@ -90,9 +90,9 @@ function terrain(): THREE.Mesh {
       const patch = fbm(x * 0.06 + 11, z * 0.06, 9);
       // Mown meadows are stripes on a patch of lighter grass; the rest is deeper grass.
       // Mown stripes are thin and follow the contours, so they bend with the slope.
-      const mown = Math.sin((h * 2.6 + x * 0.09 + z * 0.06) * 3.4) > 0.45 ? light : meadow;
-      c.copy(meadow).lerp(light, fbm(x * 0.2, z * 0.2, 4) * 0.6);
-      if (patch > 0.42) c.lerp(mown, 0.7);
+      const mown = Math.sin((x * 0.2 + z * 0.09 + h * 0.5) * 2.4) > 0.1 ? light : meadow;
+      c.copy(meadow).lerp(light, fbm(x * 0.2, z * 0.2, 4) * 0.4);
+      if (patch > 0.3) c.lerp(mown, 0.85);
       if (h > 3.2 && fbm(x * 0.2 + 5, z * 0.2, 6) > 0.45) c.lerp(pine, 0.85);
       if (slope > 0.9) c.lerp(rock, clamp01((slope - 0.9) * 0.9));
       if (h > 9) c.lerp(new THREE.Color(SCENE.rockLight), clamp01((h - 9) * 0.1));
@@ -420,11 +420,11 @@ function haystacks(count: number): THREE.InstancedMesh {
 }
 
 /** Hedges and bushes along the meadows in front of the kiln, so the lower picture has things in it. */
-function bushes(count: number): THREE.InstancedMesh {
+function bushes(count: number, band = { z0: -12, z1: 6 }): THREE.InstancedMesh {
   const spots: { x: number; y: number; z: number; s: number }[] = [];
   for (let i = 0; i < count * 10 && spots.length < count; i++) {
     const x = -30 + pick(i, 51) * 46;
-    const z = -12 + pick(i, 52) * 18;
+    const z = band.z0 + pick(i, 52) * (band.z1 - band.z0);
     const g = ground();
     const k = Math.round((z - GRID.z0) / GRID.step) * GRID.cols + Math.round((x - GRID.x0) / GRID.step);
     if (g.track[k]! < 1.6 || g.crack[k]! < 1.8 || g.river[k]! < 1.6 || g.lake[k]! < 0.8 || inKiln(x, z)) continue;
@@ -539,6 +539,7 @@ export function buildHill(quality: 'low' | 'high'): Hill {
     ribbon(CRACK, (t) => 0.45 * (1 - t) ** 1.1 + 0.08, 0.26, GOLD_TONES.thin, true, true),
     ...SIDE_CRACKS.map((side) => ribbon(side, (t) => 0.5 * (1 - t) + 0.12, 0.24, GOLD_TONES.body, true, true)),
     fence([-22, -2], [-6, -5]),
+    fence([12, 9], [30, 7]),
     barn(-24, 2, 0.3),
     flowers(1400),
     haystacks(12),
@@ -551,6 +552,7 @@ export function buildHill(quality: 'low' | 'high'): Hill {
     forest(Math.round(70 * k), village_.placed, { x0: -46, x1: -18, z0: 8, z1: 18 }),
     forest(Math.round(50 * k), village_.placed, { x0: 18, x1: 34, z0: 6, z1: 16 }),
     bushes(Math.round(260 * k)),
+    bushes(Math.round(90 * k), { z0: 8, z1: 22 }),
   ];
   group.add(...parts);
   return {
