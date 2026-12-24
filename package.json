@@ -12,6 +12,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "check": "tsc",
+    "playtest": "vite build && node tools/playtest.ts",
     "test": "node --test \"src/**/*.test.ts\" \"tools/**/*.test.ts\""
   },
   "dependencies": {

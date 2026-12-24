@@ -17,6 +17,8 @@ export interface Look {
   readonly still?: boolean;
   /** A browser that cannot draw 3D. */
   readonly flat?: boolean;
+  /** Runs in the page before its own code does. */
+  readonly before?: string;
 }
 
 export interface Page {
@@ -33,7 +35,7 @@ export interface Page {
 
 const KEYS: Record<string, number> = { Tab: 9, Enter: 13, Escape: 27, ' ': 32, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
 
-export async function openPage(url: string, { width, height, dark, still, flat }: Look): Promise<Page> {
+export async function openPage(url: string, { width, height, dark, still, flat, before }: Look): Promise<Page> {
   const profile = mkdtempSync(join(tmpdir(), 'goldseam-chrome-'));
   const chrome = spawn(CHROME, [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${width},${height}`,
@@ -102,6 +104,7 @@ export async function openPage(url: string, { width, height, dark, still, flat }
         { name: 'prefers-reduced-motion', value: still ? 'reduce' : 'no-preference' },
       ],
     });
+    if (before) await send('Page.addScriptToEvaluateOnNewDocument', { source: before });
     const load = new Promise<void>((done) => { loaded = done; });
     await send('Page.navigate', { url });
     await load;
