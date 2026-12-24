@@ -7,11 +7,10 @@ import { brickTexture, buildKiln, pennant, type Kiln } from './kiln.ts';
 import { chamberY, KILN, kilnBox } from './layout.ts';
 import { buildPot, type Pot } from './pot.ts';
 import { Painter } from './paint.ts';
-import { doorAt, firingOf, flameAt, flightAt, glintAt, heatAt, nightAt, openSeconds, rawAt, seamsAt } from './timeline.ts';
+import { doorAt, firingOf, flameAt, FLIGHT_SECONDS, flightAt, glintAt, heatAt, LOAD_SECONDS, nightAt, openSeconds, rawAt, seamsAt } from './timeline.ts';
 import { CRACK, heightAt } from './world.ts';
 
 const FOV = 32;
-const LOAD_SECONDS = 0.7;
 const REPAINT_DELAY = 150;
 const FRAME_GAP = 1000 / 30;
 /** Which way each potter's pots fly: seat 0 down toward the viewer, the others to the right. */
@@ -30,6 +29,8 @@ const MORNING = {
   low: new THREE.Color(SCENE.skyLow),
   windows: new THREE.Color('#3a4a5c'),
 } as const;
+/** Glossy pots catch more light than painted land, so the live things get a little less of it. */
+const LIVE_LIGHT = 0.7;
 const DUSK = {
   hemiSky: new THREE.Color('#4a63a8'),
   hemiGround: new THREE.Color('#2a3358'),
@@ -63,8 +64,8 @@ type Area = { x: number; y: number; width: number; height: number };
 export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): Stage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.autoClear = false;
-  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  renderer.toneMapping = THREE.NoToneMapping;
+  // Only what is drawn straight to the screen is toned: the pots, not the painting.
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const world = new THREE.Scene();
@@ -77,7 +78,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   pmrem.dispose();
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 2000);
-  const sunLight = (scene: THREE.Scene) => {
+  const sunLight = (scene: THREE.Scene, share: number) => {
     const hemi = new THREE.HemisphereLight(MORNING.hemiSky, MORNING.hemiGround, MORNING.hemi);
     const sun = new THREE.DirectionalLight(MORNING.sunColour, MORNING.sun);
     sun.position.set(-18, 14, 16);
@@ -91,10 +92,10 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     sun.shadow.bias = -0.0015;
     sun.shadow.normalBias = 0.05;
     scene.add(hemi, sun, sun.target);
-    return { hemi, sun };
+    return { hemi, sun, share };
   };
-  const worldLights = sunLight(world);
-  const liveLights = sunLight(live);
+  const worldLights = sunLight(world, 1);
+  const liveLights = sunLight(live, LIVE_LIGHT);
   worldLights.sun.castShadow = options.quality === 'high';
   liveLights.sun.castShadow = false;
 
@@ -133,12 +134,12 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   /** The look at a night value: colours and strengths of the light, the sky, the fog and the windows. */
   function look(mix: number): void {
     const c = (from: THREE.Color, to: THREE.Color) => new THREE.Color().lerpColors(from, to, mix);
-    for (const { hemi, sun } of [worldLights, liveLights]) {
+    for (const { hemi, sun, share } of [worldLights, liveLights]) {
       hemi.color.copy(c(MORNING.hemiSky, DUSK.hemiSky));
       hemi.groundColor.copy(c(MORNING.hemiGround, DUSK.hemiGround));
-      hemi.intensity = MORNING.hemi + (DUSK.hemi - MORNING.hemi) * mix;
+      hemi.intensity = share * (MORNING.hemi + (DUSK.hemi - MORNING.hemi) * mix);
       sun.color.copy(c(MORNING.sunColour, DUSK.sunColour));
-      sun.intensity = MORNING.sun + (DUSK.sun - MORNING.sun) * mix;
+      sun.intensity = share * (MORNING.sun + (DUSK.sun - MORNING.sun) * mix);
     }
     hill.sky.uniforms.top!.value = c(MORNING.top, DUSK.top);
     hill.sky.uniforms.mid!.value = c(MORNING.mid, DUSK.mid);
@@ -280,10 +281,12 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
         slot = placeSlot(spot, sketch, seat, seams);
       },
       update(t) {
-        const p = Math.min(1, t / LOAD_SECONDS);
-        slot!.pot.group.position.y = kiln!.standAt(spot).y + 1.4 * (1 - p) * (1 - p);
+        const p = Math.min(1, Math.max(0, t - FLIGHT_SECONDS) / (LOAD_SECONDS - FLIGHT_SECONDS));
+        slot!.pot.group.visible = t >= FLIGHT_SECONDS;
+        slot!.pot.group.position.y = kiln!.standAt(spot).y + 0.35 * (1 - p * p);
       },
       finish() {
+        slot!.pot.group.visible = true;
         slot!.pot.group.position.copy(kiln!.standAt(spot));
       },
     };

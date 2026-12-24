@@ -264,7 +264,6 @@ export class Painter {
     const guide = this.guide!;
     const unit = Math.max(0.4, width / 1440);
     const prevAuto = renderer.autoClear;
-    renderer.toneMapping = THREE.NoToneMapping;
     const viewProjection = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.guideMaterial.uniforms.uVP!.value = viewProjection;
     this.guideMaterial.uniforms.size!.value = new THREE.Vector2(width, height);
