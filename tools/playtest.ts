@@ -170,7 +170,7 @@ describe('playtest', { concurrency: 3 }, () => {
     assert.equal(await page.run(`return localStorage.getItem('goldseam.pots')`), null, 'the pots of a puzzle are not yours');
   }, nearlyWon(), PUZZLES.filter((_, at) => at !== byJar).map(idOf));
 
-  visit('only keys: start a game, look at a sketch, read the rules, take a jar', { width: 1280, height: 720 }, async (page) => {
+  visit('only keys: start a game, put a tip away, look at a sketch, read the rules, take a jar', { width: 1280, height: 720 }, async (page) => {
     const tabTo = async (selector: string) => {
       for (let i = 0; i < 60; i++) {
         if (await page.run(`return document.activeElement.matches(${JSON.stringify(selector)})`)) return;
@@ -181,6 +181,9 @@ describe('playtest', { concurrency: 3 }, () => {
     await tabTo('.sign.is-main');
     await page.press('Enter');
     await page.run(`await until('a turn', () => button('Hint'));`);
+    await tabTo('.message button');
+    await page.press('Enter');
+    assert.ok(await page.run(`await until('no tip', () => !document.querySelector('.message')); return document.activeElement.matches('.kiln');`), 'the focus stays where the tip was');
     await tabTo('.sketch');
     await page.press('Enter');
     await tabTo('.deal button');
@@ -192,7 +195,7 @@ describe('playtest', { concurrency: 3 }, () => {
     assert.ok(await page.run(`await until('no plate', () => !document.querySelector('dialog')); return document.activeElement.ariaLabel === 'Menu';`), 'the focus goes back to the menu button');
     await tabTo('.jar');
     await page.press('Enter');
-    await page.run(`await until('the move', () => saved().moves.length > 0);`);
+    assert.ok(await page.run(`await until('the move', () => saved().moves.length > 0); return document.activeElement.matches('.jars');`), 'the focus stays with the jars');
   });
 
   visit('two friends on a tablet that cannot draw 3D', { width: 820, height: 1180, flat: true }, async (page) => {

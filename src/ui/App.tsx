@@ -15,6 +15,7 @@ import { answerTo, idOf, judged, nextPuzzle, puzzleSession } from '../session/pu
 import { review, type Lapse } from '../session/review.ts';
 import { fromRecord, loadSession, newSession, toRecord, todaySeed, type KeyValue, type Seat, type Session } from '../session/session.ts';
 import { CabinetPlate } from './Cabinet.tsx';
+import { useKeptFocus } from './focus.ts';
 import { EndPlate, HelpPlate, MenuPlate, OpeningPlate, PotPlate } from './Plates.tsx';
 import type { Finished } from './parts.tsx';
 import { ReplayBar } from './Replay.tsx';
@@ -86,6 +87,7 @@ export function App() {
   const [tried, setTried] = useState<ReturnType<typeof judged> & { turn: number } | null>(null);
   const right = tried !== null && tried.mine > tried.other;
 
+  useKeptFocus();
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<HTMLElement | null>(null);
   const stage = useRef<Stage | null>(null);

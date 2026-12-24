@@ -58,6 +58,7 @@ button.primary:not(:disabled) { background: var(--brick); border-color: var(--br
 button.primary:hover:not(:disabled) { background: var(--brick-deep); }
 button.quiet { border-color: transparent; background: transparent; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+[tabindex='-1'] { outline: none; }
 
 .pennant {
   display: inline-block; flex: none; width: 11px; height: 16px;
