@@ -419,6 +419,8 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   const onLost = (event: Event) => {
     event.preventDefault();
     stopLoop();
+    // Whoever waits for the scene would wait forever.
+    drain();
   };
   const onRestored = () => {
     lightRoom();
@@ -446,11 +448,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     },
     play(events, after) {
       drain();
-      if (options.still) {
-        reconcile(after);
-        return Promise.resolve();
-      }
-      queue = events.flatMap(stepsFor);
+      queue = options.still || renderer.getContext().isContextLost() ? [] : events.flatMap(stepsFor);
       if (!queue.length) {
         reconcile(after);
         return Promise.resolve();
