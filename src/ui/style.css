@@ -417,7 +417,7 @@ select:hover { border-color: var(--ink); }
 .replay-buttons .muted { min-width: 76px; text-align: center; }
 input[type='range'] { width: 100%; }
 
-.notice { position: fixed; z-index: 9; left: 50%; bottom: 24px; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); padding: 14px 22px; font-weight: 650; animation: arrive 300ms var(--ease); }
+.notice { position: fixed; z-index: 13; left: 50%; bottom: 24px; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); padding: 14px 22px; font-weight: 650; animation: arrive 300ms var(--ease); }
 
 /* The start screen: the town, its name, and a signpost. */
 .start { --foot: clamp(20px, 5vh, 52px); position: fixed; inset: 0; overflow: auto; display: flex; flex-direction: column; padding: var(--foot) clamp(20px, 4.2vw, 68px); }
@@ -655,11 +655,12 @@ input[type='range'] { width: 100%; }
   .opening-pots .gain { display: grid; justify-items: center; line-height: 1; }
   .field { gap: 6px; }
   .people { padding: 2px 10px 6px; }
-  .message { position: fixed; inset: auto 8px 8px; padding: 12px 16px; }
+  /* Messages stand in the town, where they hide nothing that matters, unless they talk about the kiln. */
+  .message { position: fixed; inset: 100px 8px auto; padding: 12px 16px; }
+  .table:not(:has(.replay)):has(.sign.is-advised) .message { inset: auto 8px 8px; }
   .kiln:has(.message) { z-index: 12; }
   .notice { inset: 100px auto auto 50%; }
-  :is(.message.is-puzzle, .table:has(.replay) .message) { inset: 100px 8px auto; }
-  .table:has(:is(.bench, .learned).is-advised) .message { inset: 52px 8px auto; }
+  .app:has(.message) .notice { inset: auto auto 24px 50%; }
   .is-advised { scroll-margin-top: 58px; }
   .potter { min-height: 36px; padding: 4px 9px 8px; gap: 5px; }
   .potter::after { inset: auto 7px 5px; height: 3px; }
@@ -671,6 +672,10 @@ input[type='range'] { width: 100%; }
   .setup label { grid-template-columns: 11px 62px minmax(0, 1fr); gap: 9px; }
   .replay-buttons { gap: 6px; }
   .replay-buttons button { padding: 0 8px; }
+}
+/* Here the town is too small for a message, so it goes down when it would hide the card it points at. */
+@media (max-aspect-ratio: 1/1) and (max-width: 700px) and (max-height: 799px) {
+  .table:not(:has(.replay)):has(.arch.is-advised, .terrace:not(:last-child) .is-advised) .message { inset: auto 8px 8px; }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   .table {
@@ -693,6 +698,7 @@ input[type='range'] { width: 100%; }
   .skip { top: 0; }
   .message { position: fixed; z-index: 12; inset: 7px 9px auto; max-width: none; min-height: 46px; padding: 5px 7px 5px 15px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; font-size: 15px; line-height: 1.25; }
   .message button { min-height: 36px; padding: 0 12px; }
+  .table:not(:has(.replay)):has(:is(.potter, .arch, .terrace:first-child .slot).is-advised) .message { inset: auto 9px 7px; }
   .message:not(:has(button)) { inset: 104px 14px auto auto; min-height: 0; padding: 9px 14px; }
   .opening { top: 8px; left: 8px; max-height: calc(100dvh - 16px); display: grid; grid-template: auto minmax(0, 1fr) / 1fr auto; }
   .opening .primary { grid-area: 1 / 2; }

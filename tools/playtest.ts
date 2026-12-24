@@ -9,8 +9,8 @@ import { after, before, describe, it } from 'node:test';
 import { preview, type PreviewServer } from 'vite';
 import { rank } from '../src/ai/policy.ts';
 import { loadWeights } from '../src/ai/weights.ts';
-import { legalMoves, newGame, play, type Game } from '../src/engine/game.ts';
-import { PIN } from '../src/engine/moves.ts';
+import { SLOT_TIER, legalMoves, newGame, play, type Game } from '../src/engine/game.ts';
+import { PIN, readMove } from '../src/engine/moves.ts';
 import { Rng } from '../src/engine/rng.ts';
 import { encode } from '../src/session/code.ts';
 import { PUZZLES } from '../src/session/puzzles.data.ts';
@@ -156,6 +156,7 @@ describe('playtest', { concurrency: 3 }, () => {
 
   const puzzle = (at: number) => present(puzzleSession(PUZZLES[at]!, ['Rook', 'Wren', 'Sable']));
   const solved = (at: number) => answerTo(PUZZLES[at]!, puzzle(at));
+  const hear = (verdict: string) => `await until('the verdict', () => { (button('Skip') ?? button('Go on'))?.click(); return document.querySelector('.message')?.textContent.includes('${verdict}'); });`;
   /** Solved by taking a jar, and the answer to the next one ends the game. */
   const byJar = PUZZLES.findIndex((_, at) => solved(at) < PIN && play(puzzle(at + 1), solved(at + 1)).phase === 'over');
   visit('puzzles: a wrong jar, the right one, an answer that ends the game, and the saved game stays', PHONE, async (page) => {
@@ -163,7 +164,6 @@ describe('playtest', { concurrency: 3 }, () => {
     const wrong = legalMoves(puzzle(byJar)).find((move) => move < PIN && move !== best)!;
     const mine = await page.run('return saved()');
     const take = (glaze: number, verdict: string) => `document.querySelectorAll('.jar')[${glaze}].click(); ${hear(verdict)}`;
-    const hear = (verdict: string) => `await until('the verdict', () => { (button('Skip') ?? button('Go on'))?.click(); return document.querySelector('.message')?.textContent.includes('${verdict}'); });`;
     await page.run(`
       await press('Puzzles');
       await until('the one that is left', () => button('Hint') && document.querySelector('.message')?.textContent.startsWith('Puzzle ${byJar + 1} of ${PUZZLES.length}.'));
@@ -177,6 +177,27 @@ describe('playtest', { concurrency: 3 }, () => {
     assert.deepEqual(await page.run('return saved()'), mine);
     assert.equal(await page.run(`return localStorage.getItem('goldseam.pots')`), null, 'the pots of a puzzle are not yours');
   }, nearlyWon(), PUZZLES.filter((_, at) => at !== byJar).map(idOf));
+
+  /** One puzzle for each kind of place a hint can point at: a jar, the three rows of sketches, the board. */
+  const kinds = new Map(PUZZLES.map((_, at) => {
+    const move = readMove(solved(at));
+    return ['slot' in move ? SLOT_TIER[move.slot] : move.kind, at] as const;
+  }));
+  visit('hints on a phone, either way up: none hides what it points at', { ...PHONE, still: true }, async (page) => {
+    await page.run(`await press('Puzzles');`);
+    for (let left = kinds.size; left > 0; left--) {
+      await page.run(`await press('Hint'); await until('the hint', () => button('Do it'));`);
+      for (const [width, height] of [[390, 844], [375, 667], [844, 390]] as const) {
+        await page.resize(width, height);
+        assert.equal(await page.run(`
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const message = document.querySelector('.message'), [m, a] = [message, document.querySelector('.is-advised')].map((el) => el.getBoundingClientRect());
+          return Math.min(a.right, m.right) - Math.max(a.left, m.left) > 1 && Math.min(a.bottom, m.bottom) - Math.max(a.top, m.top) > 1 ? message.textContent : null;
+        `), null, `${width} by ${height}`);
+      }
+      await page.run(`await press('Do it'); ${hear('No other move')} ${left > 1 ? "await press('Next puzzle');" : ''}`);
+    }
+  }, undefined, PUZZLES.filter((_, at) => ![...kinds.values()].includes(at)).map(idOf));
 
   visit('only keys: start a game, put a tip away, look at a sketch, read the rules, take a jar', { width: 1280, height: 720 }, async (page) => {
     const tabTo = async (selector: string) => {
