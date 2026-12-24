@@ -231,7 +231,7 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
   disposables.push(brick, stone, dark, rimMaterial, doorMap, hotMap, fire, glow, leak, leakGeometry);
   const doors: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshLambertMaterial>[] = [];
   const flames: THREE.MeshBasicMaterial[] = [];
-  const glows: THREE.MeshBasicMaterial[] = [];
+  const glows: THREE.SpriteMaterial[] = [];
   const leaks: THREE.MeshBasicMaterial[] = [];
   const levels = Array.from({ length: spots }, () => ({ flame: 0, open: 1, hot: 0 }));
 
@@ -276,15 +276,15 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
     live.add(flame);
     flames.push(flameMat);
 
-    // The light lies on uneven ground, so it is laid over the picture and not cut off by it.
-    const groundGlow = new THREE.MeshBasicMaterial({ map: glow, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
-    const plane = new THREE.PlaneGeometry(4.2, 3.2).rotateX(-Math.PI / 2);
-    const lit = new THREE.Mesh(plane, groundGlow);
+    // The view is almost level with the grass, so its light is a patch below the kiln, laid over the picture.
+    const groundGlow = new THREE.SpriteMaterial({ ...additive, map: glow, depthTest: false });
+    const lit = new THREE.Sprite(groundGlow);
     lit.renderOrder = -1;
-    lit.position.set(x, heightAt(x, KILN.z + 1.4) + 0.06, KILN.z + 1.4);
+    lit.position.set(x, y - 0.5, KILN.z + 1.4);
+    lit.scale.set(5.4, 3.6, 1);
     live.add(lit);
     glows.push(groundGlow);
-    disposables.push(plane, groundGlow);
+    disposables.push(groundGlow);
 
     // Logs stacked beside each chamber, on the right of its mouth.
     for (let row = 0; row < 3; row++) {
@@ -328,12 +328,12 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
   disposables.push(puffs.points.geometry, puffs.points.material as THREE.Material, puffs.map);
 
   let time = 0;
-  /** Fire is never still, and little of its light gets past a shut door. */
+  /** Fire is never still, and only some of its light gets past a shut door. */
   const burn = (spot: number) => {
     const { flame, open, hot } = levels[spot]!;
     const flicker = 0.88 + 0.08 * Math.sin(time * 17 + spot * 2) + 0.04 * Math.sin(time * 41 + spot);
     flames[spot]!.opacity = flame * flicker;
-    glows[spot]!.opacity = flame * flicker * (0.35 + 0.65 * open);
+    glows[spot]!.opacity = flame * flicker * (0.6 + 0.4 * open);
     leaks[spot]!.opacity = flame * flicker * (1 - 0.6 * open);
     // Glowing iron shows its own light and hardly any other.
     doors[spot]!.material.emissiveIntensity = hot * flicker;
