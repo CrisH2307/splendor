@@ -9,8 +9,9 @@ const f = (n: number) => n.toFixed(1);
 const P = (x: number, y: number) => `${f(x)} ${f(y)}`;
 /** Whole units, for decoration and seams: a pixel at 240px, and about a fifth of the markup. */
 const whole = (n: number) => Math.round(n).toString();
-/** How far the mouth is seen from above: plates tip toward the viewer so the well shows. */
-const tiltOf = (form: number) => (form === 4 ? 0.62 : 0.3);
+/** How far the mouth of a pot is seen from above. */
+const TILT = 0.3;
+const PLATE = 4;
 
 /** Radius of the outer wall at a height, read from the nearest segment. */
 function radiusAt(wall: readonly Point[], y: number): number {
@@ -28,11 +29,24 @@ function radiusAt(wall: readonly Point[], y: number): number {
 /** Every fifth point of a smooth outline: still smooth at 240px, and it keeps the markup small. */
 const thin = <T,>(pts: readonly T[], step = 5): T[] => pts.filter((_, i) => i % step === 0 || i === pts.length - 1);
 
+/** The shaded side of a turned form: from its right edge to the same edge pulled in toward the middle. */
+const shadeOf = (side: readonly Point[]): string =>
+  `M${[...side.map(([r, y]) => P(r * K, -y * K)), ...[...side].reverse().map(([r, y]) => P(r * K * 0.4, -y * K))].join(' L')}Z`;
+
 /** The painted drawing of a pot. `seams` is how many gold seams it has. */
 export function PotDrawing({ id, seams = 0, size = 96 }: { id: number; seams?: number; size?: number }) {
   const pot = recipeOf(id);
+  return (
+    <svg width={size} height={size} viewBox="-64 -104 128 120" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      {pot.form === PLATE ? <Plate pot={pot} seams={seams} /> : <Turned pot={pot} seams={seams} />}
+    </svg>
+  );
+}
+
+/** Everything thrown on the wheel and seen from the side. */
+function Turned({ pot, seams }: { pot: PotRecipe; seams: number }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const tilt = tiltOf(pot.form);
+  const tilt = TILT;
   const tone = GLAZE_TONES[pot.glaze]!;
   const [rLip, yLip] = pot.wall.at(-1)!;
   const r0 = pot.wall[0]![0];
@@ -57,11 +71,15 @@ export function PotDrawing({ id, seams = 0, size = 96 }: { id: number; seams?: n
   // Four cracks at most: more gold still mends the pot, but the drawing stays under 6 KB.
   const seamPaths = crackPaths(pot, Math.min(seams, 4));
 
+  // A line of light down the shoulder, on the side the sun comes from.
+  const shine = front.filter(([, y]) => y > yLip * 0.42 && y < yLip * 0.8).map(([r, y]) => P(-r * K * 0.66, -y * K)).join(' L');
+
   return (
-    <svg width={size} height={size} viewBox="-64 -104 128 120" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <>
       <defs>
         <path id={`body${uid}`} d={body} />
         <clipPath id={`b${uid}`}><use href={`#body${uid}`} /></clipPath>
+        {seams > 0 && <path id={`seam${uid}`} d={seamPaths.join(' ')} />}
         {pot.limbs.map((limb, i) => (
           <path key={i} id={`limb${uid}${i}`} d={`M${thin(limb.path, 3).map(([x, y]) => P(x * K, -y * K)).join(' L')}`} />
         ))}
@@ -73,21 +91,22 @@ export function PotDrawing({ id, seams = 0, size = 96 }: { id: number; seams?: n
       <use href={`#body${uid}`} fill={CLAY[pot.tier]} />
       <g clip-path={`url(#b${uid})`}>
         <path d={above} fill={tone.body} />
-        <rect x="0" y="-130" width="100" height="140" fill={tone.pool} opacity="0.32" />
         <Decoration pot={pot} seed={pot.seed} />
+        <path d={shadeOf(front)} fill={tone.pool} opacity="0.34" />
+        <path d={`M${edge.join(' L')}`} stroke={tone.pool} stroke-width="2.4" opacity="0.6" />
+        {shine ? <path d={`M${shine}`} stroke={tone.light} stroke-width="3.4" opacity="0.6" /> : null}
       </g>
-      <path d={`M${edge.join(' L')}`} stroke={tone.pool} stroke-width="2" opacity="0.55" />
+      <use href={`#body${uid}`} stroke={tone.pool} stroke-width="1.8" />
       <ellipse cy={f(-yLip * K)} rx={f(rLip * K)} ry={f(ry(rLip))} fill={tone.pool} stroke={tone.thin} stroke-width="1.5" />
-      {pot.form === 4 && <Well pot={pot} tilt={tilt} />}
       {pot.lid.length > 0 && <Lid pot={pot} tilt={tilt} />}
       {seams > 0 && (
         <g clip-path={`url(#b${uid})`}>
-          <path id={`seam${uid}`} d={seamPaths.join(' ')} stroke={GOLD_TONES.pool} stroke-width="2.6" />
-          <use href={`#seam${uid}`} stroke={GOLD_TONES.body} stroke-width="1.6" />
-          <use href={`#seam${uid}`} stroke={GOLD_TONES.light} stroke-width="0.6" />
+          <use href={`#seam${uid}`} stroke={GOLD_TONES.pool} stroke-width="3.2" />
+          <use href={`#seam${uid}`} stroke={GOLD_TONES.body} stroke-width="2.1" />
+          <use href={`#seam${uid}`} stroke={GOLD_TONES.light} stroke-width="0.8" />
         </g>
       )}
-    </svg>
+    </>
   );
 }
 
@@ -102,21 +121,63 @@ function Limb({ href, limb, tone }: { href: string; limb: PotRecipe['limbs'][num
   );
 }
 
-/** A plate's well: a shallow pool in the middle, with a ring of dots that carries the motif. */
-function Well({ pot, tilt }: { pot: PotRecipe; tilt: number }) {
+/** A plate stands up on a small stand and shows its face: a rim with the motif, and a well where the glaze pools. */
+function Plate({ pot, seams }: { pot: PotRecipe; seams: number }) {
   const tone = GLAZE_TONES[pot.glaze]!;
-  const [rLip, yLip] = pot.wall.at(-1)!;
-  const rw = rLip * K * 0.6;
-  const dots = Array.from({ length: 12 }, (_, i) => {
-    const a = (i / 12) * Math.PI * 2;
-    return [Math.sin(a) * rw * 0.82, -yLip * K + Math.cos(a) * rw * tilt * 0.82] as const;
+  const rng = new Rng(pot.seed ^ 0x91a7);
+  const R = pot.radius * K * 1.02;
+  const cy = -R - 5;
+  const at = (angle: number, r: number) => [Math.sin(angle) * r * R, cy - Math.cos(angle) * r * R] as const;
+  const ink = pot.glaze === 2 || pot.glaze === 3 ? tone.light : tone.pool;
+  const ring = (count: number, r: number) => Array.from({ length: count }, (_, i) => at((i / count) * Math.PI * 2, r));
+  const { kind, count } = pot.motif;
+  const marks = count + 6;
+
+  // The painter's marks in the well: a few brush strokes or patches, different for each glaze.
+  const strokes = Array.from({ length: 5 }, (_, i) => {
+    const y = 0.3 - i * 0.15;
+    const half = Math.sqrt(Math.max(0, 0.27 - y * y)) * (0.7 + rng.next() * 0.3);
+    const [x1, y1] = [-half * R, cy + y * R];
+    return `M${whole(x1)} ${whole(y1)}Q0 ${whole(y1 - 4 - rng.next() * 5)} ${whole(half * R)} ${whole(y1 + rng.next() * 3)}`;
   });
+  const patches = Array.from({ length: 4 }, () => at(rng.next() * Math.PI * 2, 0.25 + rng.next() * 0.5));
+
+  const cracks = Array.from({ length: Math.min(seams, 4) }, (_, n) => {
+    let angle = n * 1.9 + rng.next() * 1.2;
+    const line: (readonly [number, number])[] = [at(angle, 1)];
+    for (const r of [0.76, 0.52, 0.27, 0.08]) line.push(at((angle += (rng.next() - 0.5) * 0.7), r));
+    const side = [line[2]!, at(angle + 0.9, 0.72), at(angle + 1.05, 1)];
+    return [line, side].map((points) => `M${points.map(([x, y]) => `${whole(x)} ${whole(y)}`).join('L')}`).join('');
+  }).join('');
+
   return (
-    <g>
-      <ellipse cy={f(-yLip * K)} rx={f(rw)} ry={f(rw * tilt)} fill={tone.pool} opacity="0.8" stroke={tone.pool} stroke-width="1.8" />
-      <path d={`M${f(-rw * 0.85)} ${f(-yLip * K - rw * tilt * 0.3)} Q0 ${f(-yLip * K - rw * tilt * 1.9)} ${f(rw * 0.85)} ${f(-yLip * K - rw * tilt * 0.3)}`} stroke={tone.light} stroke-width="1.6" opacity="0.8" />
-      <path d={dotPath(dots)} stroke={tone.pool} stroke-width="3.2" opacity="0.55" />
-    </g>
+    <>
+      <ellipse cy="1.5" rx={f(R * 0.8)} ry="6" fill="#5b5c8c" opacity="0.3" />
+      <path d={`M${f(-R * 0.55)} 1L${f(-R * 0.38)} -15M${f(R * 0.55)} 1L${f(R * 0.38)} -15M${f(-R * 0.6)} 1H${f(R * 0.6)}`} stroke="#5a4334" stroke-width="4.4" />
+      <circle cy={f(cy)} r={f(R)} fill={CLAY[pot.tier]} stroke={tone.pool} stroke-width="1.8" />
+      <circle cy={f(cy)} r={f(R * 0.93)} fill={tone.body} />
+      <circle cy={f(cy)} r={f(R * 0.9)} stroke={tone.thin} stroke-width="1.8" />
+      <circle cy={f(cy)} r={f(R * 0.62)} fill={tone.pool} opacity="0.42" />
+      {pot.glaze === 4
+        ? patches.map(([x, y], i) => <ellipse key={i} cx={whole(x)} cy={whole(y)} rx={f(6 + (i % 3) * 2)} ry={f(4 + (i % 2) * 2)} fill={CLAY[0]} opacity="0.42" />)
+        : <path d={strokes.join('')} stroke={pot.glaze === 3 ? tone.thin : tone.light} stroke-width={pot.glaze === 1 ? 3 : 2} opacity="0.55" />}
+      <circle cy={f(cy)} r={f(R * 0.62)} stroke={tone.pool} stroke-width="1.8" opacity="0.8" />
+      {kind === 'dots' || kind === 'plain'
+        ? <path d={dotPath(ring(marks, 0.77))} stroke={ink} stroke-width={kind === 'dots' ? 3.6 : 1.8} opacity="0.7" />
+        : kind === 'bands'
+          ? <circle cy={f(cy)} r={f(R * 0.77)} stroke={ink} stroke-width="2" opacity="0.65" />
+          : <path d={ring(marks, 0.69).map(([x, y], i) => { const [x2, y2] = at((i / marks) * Math.PI * 2 + (kind === 'combed' ? 0 : 0.16), 0.86); return `M${whole(x)} ${whole(y)}L${whole(x2)} ${whole(y2)}`; }).join('')}
+              stroke={ink} stroke-width={kind === 'leaves' ? 3.6 : 1.8} opacity="0.65" />}
+      <path d={`M${at(0.7, 0.93).map(f).join(' ')}A${f(R * 0.93)} ${f(R * 0.93)} 0 0 1 ${at(3.6, 0.93).map(f).join(' ')}A${f(R * 1.2)} ${f(R * 1.2)} 0 0 0 ${at(0.7, 0.93).map(f).join(' ')}Z`} fill={tone.pool} opacity="0.3" />
+      <path d={`M${at(-1.25, 0.82).map(f).join(' ')}A${f(R * 0.82)} ${f(R * 0.82)} 0 0 1 ${at(-0.55, 0.82).map(f).join(' ')}`} stroke={tone.light} stroke-width="3.4" opacity="0.75" />
+      {cracks && (
+        <>
+          <path d={cracks} stroke={GOLD_TONES.pool} stroke-width="3" />
+          <path d={cracks} stroke={GOLD_TONES.body} stroke-width="1.9" />
+          <path d={cracks} stroke={GOLD_TONES.light} stroke-width="0.7" />
+        </>
+      )}
+    </>
   );
 }
 
@@ -132,7 +193,7 @@ function Lid({ pot, tilt }: { pot: PotRecipe; tilt: number }) {
     <g>
       <ellipse cy={f(-y0 * K)} rx={f(r0 * K)} ry={f(r0 * K * tilt)} fill={tone.pool} />
       <path d={d} fill={tone.body} stroke={tone.pool} stroke-width="1.2" />
-      <path d={`M${P(0, -lid.at(-1)![1] * K)} ${lid.slice().reverse().map(([r, y]) => `L${P(r * K, -y * K)}`).join(' ')} L${P(0, -y0 * K)} Z`} fill={tone.pool} opacity="0.32" />
+      <path d={shadeOf(lid)} fill={tone.pool} opacity="0.34" />
       <ellipse cx={f(-r0 * K * 0.35)} cy={f(-y0 * K - (lid.at(-1)![1] - y0) * K * 0.5)} rx={f(r0 * K * 0.14)} ry={f(r0 * K * 0.08)} fill={tone.light} opacity="0.8" />
     </g>
   );
@@ -148,7 +209,7 @@ function Decoration({ pot, seed }: { pot: PotRecipe; seed: number }) {
   const tone = GLAZE_TONES[g]!;
   const dark = g === 2 || g === 3;
   const ink = dark ? tone.light : tone.pool;
-  const tilt = tiltOf(pot.form);
+  const tilt = TILT;
   /** A point on the front of the form at height y, angle t (0 is the middle of the face). */
   const front = (y: number, t: number) => {
     const r = radiusAt(pot.wall, y) * K;
