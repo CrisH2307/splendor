@@ -259,10 +259,10 @@ button.quiet { border-color: transparent; background: transparent; }
   align-items: center; padding: 12px 20px 13px;
 }
 .workshop h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 750; }
-.workshop h3 { display: flex; align-items: center; gap: 7px; min-height: 22px; font-size: 14px; font-weight: 750; white-space: nowrap; }
-.workshop h3 span { font-weight: 500; color: var(--ink-soft); }
-.workshop h3 em { font-style: normal; margin-left: 8px; }
-.workshop h3 button { min-height: 30px; }
+:is(.bench, .learned, .board) > h3 { display: flex; align-items: center; gap: 7px; min-height: 22px; font-size: 14px; font-weight: 750; white-space: nowrap; }
+:is(.bench, .learned, .board) > h3 span { font-weight: 500; color: var(--ink-soft); }
+:is(.bench, .learned, .board) > h3 em { font-style: normal; margin-left: 8px; }
+:is(.bench, .learned, .board) > h3 button { min-height: 30px; }
 .own { grid-area: own; min-width: 128px; }
 .own-renown { display: flex; align-items: baseline; gap: 7px; font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
 .own-renown .lettering { font-size: 52px; line-height: 1.15; color: var(--ink); }
