@@ -6,6 +6,7 @@ import { COLLECTORS } from '../engine/collectors.ts';
 import { SKETCHES } from '../engine/content.ts';
 import { READY, RULES, type Game } from '../engine/game.ts';
 import type { Session } from '../session/session.ts';
+import { Chances } from './Chances.tsx';
 import { Pennant } from './parts.tsx';
 import { GLAZE_NAME, potName, seatName, winsText } from './text.ts';
 import type { Opening } from './useGame.ts';
@@ -88,12 +89,13 @@ export function EndPlate({ session, frames, onAgain, onWatch, onCopy, onLeave }:
             <li key={seat} style={{ '--seat': SEAT_COLORS[seat] }}>
               <span class="standing-renown"><Lettering text={`${p.renown}`} weight={10.5} /></span>
               <b><Pennant seat={seat} />{seatName(session.seats, seat)}</b>
-              <span class="standing-parts">{parts.map(([name, n]) => <span key={name}><b>{n}</b> {name}</span>)}</span>
+              <span class="standing-parts">{parts.map(([name, n]) => <span key={name}><b>{n}</b> from {name}</span>)}</span>
               <span class="standing-shelf">{p.pots.map((id, i) => <PotDrawing key={i} id={id} seams={p.seams[i]} size={52} />)}</span>
             </li>
           );
         })}
       </ol>
+      <Chances session={session} frames={frames} onWatch={onWatch} />
       <div class="buttons">
         <button type="button" class="primary" onClick={onAgain}>Play again</button>
         <button type="button" onClick={() => onWatch(0)}><Icon name="play" /> Watch it again</button>
@@ -105,7 +107,7 @@ export function EndPlate({ session, frames, onAgain, onWatch, onCopy, onLeave }:
 }
 
 export function MenuPlate(p: {
-  musicOn: boolean; onMusic: () => void; onHelp: () => void; onWatch: (() => void) | null; onCopy: () => void; onLeave: () => void; onClose: () => void;
+  musicOn: boolean; onMusic: () => void; tipsOn: boolean; onTips: () => void; onHelp: () => void; onWatch: (() => void) | null; onCopy: () => void; onLeave: () => void; onClose: () => void;
 }) {
   const row = (icon: IconName, text: string, act: () => void, on?: boolean) => (
     <button type="button" onClick={act} aria-pressed={on}><Icon name={icon} />{text}</button>
@@ -113,6 +115,7 @@ export function MenuPlate(p: {
   return (
     <Dialog title="Goldseam" kind="menu" onClose={p.onClose}>
       {row('music', p.musicOn ? 'Music is on' : 'Music is off', p.onMusic, p.musicOn)}
+      {row('hint', p.tipsOn ? 'Tips are on' : 'Tips are off', p.onTips, p.tipsOn)}
       {row('help', 'How to play', p.onHelp)}
       {p.onWatch ? row('play', 'Watch this game from the start', p.onWatch) : null}
       {row('copy', 'Copy a link to this game', p.onCopy)}
