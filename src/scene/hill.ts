@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CLAY, GOLD_TONES } from '../art/palette.ts';
+import { alps } from './alps.ts';
 import { clamp01, ease, fbm, hash } from './noise.ts';
 import { CRACK, GRID, ground, heightAt, LAKE, PATH, SIDE_CRACKS, TRACK, WATER, type XZ } from './world.ts';
 
@@ -170,7 +171,7 @@ function sails(): THREE.Mesh[] {
 }
 
 
-/** Pale blue air at the feet of the ranges, so they stand in haze and not on a strip of sky. */
+/** Pale blue air between the hill and the far range, thickest at the valley floor. */
 function haze(): { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial } {
   const canvas = document.createElement('canvas');
   canvas.width = 4;
@@ -178,147 +179,14 @@ function haze(): { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial } {
   const ctx = canvas.getContext('2d')!;
   const grd = ctx.createLinearGradient(0, 0, 0, 64);
   grd.addColorStop(0, 'rgba(255,255,255,0)');
-  grd.addColorStop(0.55, 'rgba(255,255,255,0.85)');
-  grd.addColorStop(1, 'rgba(255,255,255,1)');
+  grd.addColorStop(1, 'rgba(255,255,255,0.75)');
   ctx.fillStyle = grd;
   ctx.fillRect(0, 0, 4, 64);
   const map = new THREE.CanvasTexture(canvas);
   const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, color: SCENE.skyLow });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(760, 30), material);
-  mesh.position.set(0, 3, -180);
-  mesh.scale.set(1.6, 1.6, 1);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(760, 16), material);
+  mesh.position.set(0, 4, -92);
   return { mesh, material };
-}
-
-type Vec = { x: number; y: number; z: number };
-
-/** The peaks behind the town. Each has a ridge that runs from its summit toward the viewer. */
-const PEAKS = [
-  { x: -58, z: -146, top: 34, half: 30, lean: 0.2 },
-  { x: -34, z: -158, top: 40, half: 36, lean: -0.3 },
-  { x: -14, z: -150, top: 46, half: 34, lean: 0.1 },
-  { x: 16, z: -162, top: 42, half: 32, lean: -0.2 },
-  { x: 40, z: -146, top: 44, half: 30, lean: 0.3 },
-  { x: 64, z: -152, top: 30, half: 26, lean: -0.1 },
-  { x: -46, z: -140, top: 28, half: 22, lean: 0.4 },
-  { x: -2, z: -138, top: 30, half: 20, lean: -0.4 },
-  { x: 28, z: -142, top: 34, half: 22, lean: 0.2 },
-  { x: 52, z: -134, top: 22, half: 18, lean: 0.3 },
-] as const;
-const PEAK_BASE = -12;
-const PEAK_CUTS = 9;
-const LIGHT = { snow: new THREE.Color('#fff4e4'), rock: new THREE.Color('#a9a3b8') };
-const SHADE = { snow: new THREE.Color('#9fb0da'), rock: new THREE.Color('#6f7aa6') };
-
-/** Snow above a line that dips lower in the gullies, so the tongues run down. */
-function peakColour(p: Vec, top: number, lit: boolean, seed: number): THREE.Color {
-  const height = (p.y - PEAK_BASE) / (top - PEAK_BASE);
-  const gully = fbm(p.x * 0.09, p.z * 0.09, seed);
-  const snow = height > 0.66 - 0.3 * (gully - 0.5);
-  return snow ? (lit ? LIGHT.snow : SHADE.snow) : lit ? LIGHT.rock : SHADE.rock;
-}
-
-/** Cuts one flat triangle into small ones, so each small piece takes its own snow or rock colour. */
-function facet(a: Vec, b: Vec, c: Vec, colourAt: (p: Vec) => THREE.Color, out: number[], colours: number[]): void {
-  const n = PEAK_CUTS;
-  const point = (i: number, j: number): Vec => ({
-    x: a.x + (b.x - a.x) * (j / n) + (c.x - a.x) * (i / n),
-    y: a.y + (b.y - a.y) * (j / n) + (c.y - a.y) * (i / n),
-    z: a.z + (b.z - a.z) * (j / n) + (c.z - a.z) * (i / n),
-  });
-  const push = (p: Vec) => {
-    out.push(p.x, p.y, p.z);
-    const col = colourAt(p);
-    colours.push(col.r, col.g, col.b);
-  };
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < n - i; j++) {
-      push(point(i, j)); push(point(i, j + 1)); push(point(i + 1, j));
-      if (j < n - i - 1) { push(point(i, j + 1)); push(point(i + 1, j + 1)); push(point(i + 1, j)); }
-    }
-  }
-}
-
-/** One peak: a lit face to the front left and a shaded face to the right, split by the ridge to the front. */
-function peak(spec: (typeof PEAKS)[number], seed: number): THREE.Mesh {
-  const { x, z, top, half, lean } = spec;
-  const S: Vec = { x: x + lean * half * 0.2, y: top, z };
-  const F: Vec = { x: x + lean * half, y: PEAK_BASE, z: z + 34 };
-  /** The outline from the foot up to the summit, with jagged steps so no two flanks match. */
-  const flank = (side: number): Vec[] => {
-    const reach = side < 0 ? half : half * 0.85;
-    const pts: Vec[] = [{ x: x + side * reach, y: PEAK_BASE, z: z + 6 }];
-    for (let k = 1; k <= 3; k++) {
-      const t = k / 4;
-      const jx = hash(k, seed + side * 7) - 0.5;
-      const jy = hash(k + 9, seed + side * 3) - 0.5;
-      pts.push({
-        x: x + side * reach * (1 - t) ** 1.3 + jx * half * 0.8 * (1 - t),
-        y: PEAK_BASE + (top - PEAK_BASE) * t * (1 + 0.45 * jy),
-        z: z + 6 - 4 * t,
-      });
-    }
-    return pts;
-  };
-  const positions: number[] = [];
-  const colours: number[] = [];
-  const litAt = (p: Vec) => peakColour(p, top, true, seed);
-  const shadeAt = (p: Vec) => peakColour(p, top, false, seed);
-  const fan = (chain: Vec[], colourAt: (p: Vec) => THREE.Color) => {
-    for (let i = 0; i < chain.length - 1; i++) facet(S, chain[i]!, chain[i + 1]!, colourAt, positions, colours);
-  };
-  fan([F, ...flank(-1)], litAt);
-  fan([F, ...flank(1)], shadeAt);
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-  geometry.computeVertexNormals();
-  // The sun lights the faces well past their paint, so the material dims them back to the palette.
-  return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(0.62, 0.62, 0.62) }));
-}
-
-/** A row of wooded hills along the far edge of the valley, lighter at the top edge. */
-function foothills(z: number, height: number, seed: number, colour: string): THREE.Mesh {
-  const cols = 160;
-  const xs = 420;
-  const low = new THREE.Color(colour);
-  const high = low.clone().lerp(new THREE.Color('#e8f2f4'), 0.3);
-  const pine = new THREE.Color(SCENE.pine);
-  const positions: number[] = [];
-  const colours: number[] = [];
-  const indices: number[] = [];
-  for (let i = 0; i <= cols; i++) {
-    const x = -xs / 2 + (i / cols) * xs;
-    const top = height * (0.55 + 0.45 * fbm(x * 0.035, z * 0.02, seed)) + 2 * fbm(x * 0.25, z * 0.1, seed + 4);
-    const wood = low.clone().lerp(pine, 0.5 * fbm(x * 0.4, z * 0.3, seed + 2));
-    positions.push(x, PEAK_BASE, z, x, top, z);
-    colours.push(wood.r, wood.g, wood.b, high.r, high.g, high.b);
-    if (i < cols) {
-      const a = i * 2;
-      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }));
-}
-
-/** The far country: peaks, then two rows of wooded hills with a band of haze between them. */
-function ranges(): THREE.Group {
-  const group = new THREE.Group();
-  PEAKS.forEach((spec, i) => group.add(peak(spec, 3.1 + i * 1.7)));
-  group.add(foothills(-96, 14, 7.7, '#7fa6b5'));
-  const haze = new THREE.Mesh(
-    new THREE.PlaneGeometry(440, 12),
-    new THREE.MeshBasicMaterial({ color: '#d6e6ee', fog: false, transparent: true, opacity: 0.9 }),
-  );
-  haze.position.set(0, PEAK_BASE + 6, -82);
-  group.add(haze);
-  group.add(foothills(-66, 9, 12.4, '#5c8c7c'));
-  return group;
 }
 
 /** The sky: a gradient on a dome. Colours are set per light, so the same shader paints morning and dusk. */
@@ -605,7 +473,7 @@ export function buildHill(quality: 'low' | 'high'): Hill {
   const parts: THREE.Object3D[] = [
     dome.mesh,
     mist.mesh,
-    ranges(),
+    alps(),
     terrain(),
     frontMeadow(),
     lake(),
