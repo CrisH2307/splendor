@@ -1,17 +1,34 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { PLATE } from '../art/marks.ts';
+import { recipeOf, type PotRecipe } from '../art/recipe.ts';
 import type { Turntable } from './api.ts';
 import { SCENE } from './hill.ts';
 import { buildPot, type Pot } from './pot.ts';
 
-const STONE_TOP = 0.22;
 const IDLE_TURN = 0.3;
-const MIN_ZOOM = 2.2;
-const MAX_ZOOM = 6;
+/** How near and how far the camera goes, where 1 fills the picture with the pot. */
+const NEAR = 0.45;
+const FAR = 1.7;
+const FIELD = 24;
 
-/** One pot on a plain stone, in soft daylight. Drag to turn it, wheel or pinch to zoom. */
+/** Two bent rods that hold a plate up: a hook in front of it, a foot behind it and a rest for its back. */
+function easel(recipe: PotRecipe): THREE.BufferGeometry[] {
+  const [rim, lip] = recipe.wall.at(-1)!;
+  const front = 0.2 * rim + lip + 0.02;
+  const rod = (points: [number, number, number][]) =>
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.2), 40, 0.014, 8);
+  return [-0.42 * rim, 0.42 * rim].flatMap((x) => [
+    rod([[x, 0.11, front + 0.02], [x, 0.03, front + 0.02], [x, 0.014, front - 0.04], [x, 0.014, -0.2], [x, 0.014, -0.42]]),
+    rod([[x, 0.014, -0.4], [x, 0.5 * rim, -0.2], [x, 1.25 * rim, -0.045]]),
+  ]);
+}
+
+/** One pot on a plinth, in soft daylight. Drag or use the arrow keys to turn it, wheel or pinch to come nearer. */
 export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
+  const idle = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : IDLE_TURN;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.shadowMap.enabled = true;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -22,22 +39,33 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.5;
   pmrem.dispose();
-  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0xb8b5c9, 1.2));
-  const sun = new THREE.DirectionalLight(0xfff4e0, 1.4);
+  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0xb8b5c9, 0.75));
+  const sun = new THREE.DirectionalLight(0xfff4e0, 2.1);
   sun.position.set(-2, 4, 3);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.normalBias = 0.02;
+  sun.shadow.radius = 5;
+  Object.assign(sun.shadow.camera, { left: -1.3, right: 1.3, top: 1.3, bottom: -1.3, near: 1, far: 9 });
   scene.add(sun);
 
-  const stoneGeometry = new THREE.CylinderGeometry(1.25, 1.4, STONE_TOP, 56);
-  const stoneMaterial = new THREE.MeshStandardMaterial({ color: SCENE.road, roughness: 0.85 });
-  const stone = new THREE.Mesh(stoneGeometry, stoneMaterial);
-  stone.position.y = STONE_TOP / 2 - 0.02;
-  scene.add(stone);
+  const plinthGeometry = new THREE.CylinderGeometry(1, 1.02, 1, 72);
+  const plinthMaterial = new THREE.MeshStandardMaterial({ color: SCENE.road, roughness: 0.85 });
+  const plinth = new THREE.Mesh(plinthGeometry, plinthMaterial);
+  plinth.position.y = -0.5;
+  plinth.receiveShadow = true;
+  scene.add(plinth);
+  const iron = new THREE.MeshStandardMaterial({ color: 0x3b2d28, roughness: 0.45, metalness: 0.3 });
 
-  const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
-  let zoom = 3.6;
+  const camera = new THREE.PerspectiveCamera(FIELD, 1, 0.1, 50);
+  let zoom = 1;
+  /** The size of the pot: half its height, and how far it reaches from the middle as it turns. */
+  let half = 0.5;
+  let reach = 0.5;
   let turn = 0;
   let spin = 0;
   let pot: Pot | null = null;
+  let stand: THREE.Mesh[] = [];
   let raf = 0;
   let last = performance.now();
   const pointers = new Map<number, { x: number; y: number }>();
@@ -45,8 +73,10 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
   let onScreen = true;
 
   const place = () => {
-    camera.position.set(0, 0.72 + zoom * 0.12, zoom);
-    camera.lookAt(0, 0.42, 0);
+    const slope = Math.tan((FIELD / 2) * (Math.PI / 180));
+    const away = reach + 1.25 * Math.max(half / slope, reach / (slope * camera.aspect));
+    camera.position.set(0, half * 0.92 + away * zoom * 0.2, away * zoom);
+    camera.lookAt(0, half * 0.92, 0);
   };
   const resize = () => {
     const w = canvas.clientWidth || 1;
@@ -54,6 +84,11 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    place();
+  };
+  const near = (factor: number) => {
+    zoom = Math.min(FAR, Math.max(NEAR, zoom * factor));
+    place();
   };
 
   const frame = (now: number) => {
@@ -62,7 +97,7 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
     last = now;
     if (pointers.size === 0) {
       spin *= Math.pow(0.04, dt);
-      turn += (IDLE_TURN * dt) + spin * dt;
+      turn += (idle + spin) * dt;
     }
     if (pot) pot.group.rotation.y = turn;
     if (onScreen) renderer.render(scene, camera);
@@ -97,22 +132,29 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) {
       const gap = pinchGap();
-      zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * (pinch / gap)));
+      near(pinch / gap);
       pinch = gap;
     } else {
       const dx = e.clientX - before.x;
       turn += dx * 0.012;
-      spin = dx * 12;
+      spin = idle === 0 ? 0 : dx * 12;
     }
-    place();
   };
   const onUp = (e: PointerEvent) => {
     pointers.delete(e.pointerId);
   };
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
-    zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * Math.exp(e.deltaY * 0.001)));
-    place();
+    near(Math.exp(e.deltaY * 0.001));
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowLeft') turn -= 0.2;
+    else if (e.key === 'ArrowRight') turn += 0.2;
+    else if (e.key === 'ArrowUp') near(0.9);
+    else if (e.key === 'ArrowDown') near(1 / 0.9);
+    else return;
+    spin = 0;
+    e.preventDefault();
   };
 
   canvas.style.touchAction = 'none';
@@ -121,23 +163,44 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
   canvas.addEventListener('wheel', onWheel, { passive: false });
+  canvas.addEventListener('keydown', onKey);
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', onVisibility);
   watch.observe(canvas);
   resize();
-  place();
   start();
+
+  const clear = () => {
+    pot?.dispose();
+    for (const rod of stand) {
+      rod.removeFromParent();
+      rod.geometry.dispose();
+    }
+    stand = [];
+  };
 
   return {
     show(sketch, seams) {
-      // The canvas may have been hidden when it was made, so take its size now.
-      resize();
-      pot?.dispose();
-      pot = buildPot(sketch, seams);
+      clear();
+      pot = buildPot(sketch, seams, true);
       pot.set(0, 0);
       pot.grow(1);
-      pot.group.position.y = STONE_TOP - 0.02;
+      const recipe = recipeOf(sketch);
+      if (recipe.form === PLATE) {
+        stand = easel(recipe).map((geometry) => new THREE.Mesh(geometry, iron));
+        for (const rod of stand) {
+          rod.castShadow = true;
+          pot.group.add(rod);
+        }
+      }
+      const { min, max } = new THREE.Box3().setFromObject(pot.group);
+      half = max.y / 2;
+      reach = Math.max(-min.x, max.x, -min.z, max.z);
+      plinth.scale.set(reach * 1.3, 1, reach * 1.3);
+      [turn, spin, zoom] = [0, 0, 1];
       scene.add(pot.group);
+      // The canvas may have been hidden when it was made, so take its size now.
+      resize();
     },
     dispose() {
       stop();
@@ -148,10 +211,12 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onUp);
       canvas.removeEventListener('wheel', onWheel);
+      canvas.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', resize);
-      pot?.dispose();
-      stoneGeometry.dispose();
-      stoneMaterial.dispose();
+      clear();
+      plinthGeometry.dispose();
+      plinthMaterial.dispose();
+      iron.dispose();
       scene.environment?.dispose();
       renderer.dispose();
     },
