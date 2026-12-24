@@ -15,8 +15,6 @@ export interface Stage {
   chamberAt(spot: number): { x: number; y: number } | null;
   /** The part of the canvas that no plate covers. The kiln is kept inside it. */
   frame(area: { x: number; y: number; width: number; height: number }): void;
-  /** Called after the camera or the size changed, so labels can move. */
-  onMove(listener: () => void): () => void;
   dispose(): void;
 }
 

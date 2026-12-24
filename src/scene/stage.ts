@@ -112,7 +112,6 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   let spots = 0;
   let kiln: Kiln | null = null;
   let slots: (Slot | null)[] = [];
-  const listeners = new Set<() => void>();
   let area: Area | null = null;
   const base = new THREE.Vector3();
   const target = new THREE.Vector3();
@@ -120,8 +119,11 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   let clock = 0;
   let raf = 0;
   let lastDraw = 0;
-  let repaintTimer = 0;
   let painted = false;
+  /** The still picture no longer fits the kiln or the view. */
+  let stale = true;
+  /** While somebody drags the window the picture is left alone, so a drag paints once. */
+  let restUntil = 0;
   let queue: Step[] = [];
   let current: Step | null = null;
   let elapsed = 0;
@@ -167,8 +169,13 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   /** Puts the camera so the whole kiln sits inside the open area, which is the whole canvas when none is set. */
   function fit(): void {
     const { w, h } = size();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(w, h, false);
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const had = renderer.getSize(new THREE.Vector2());
+    if (had.x !== w || had.y !== h || renderer.getPixelRatio() !== ratio) {
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(w, h, false);
+      if (painted) restUntil = performance.now() + REPAINT_DELAY;
+    }
     camera.aspect = w / h;
     const a = area ?? { x: 0, y: 0, width: w, height: h };
     const box = kilnBox(Math.max(1, spots));
@@ -195,19 +202,11 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     camera.setViewOffset(w, h, w / 2 - (a.x + a.width / 2), h / 2 - (a.y + a.height / 2), w, h);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    paintLater();
-    for (const listener of listeners) listener();
-  }
-
-  /** Paints the still picture a moment after the last change, so a drag of the window paints once. */
-  function paintLater(): void {
-    clearTimeout(repaintTimer);
-    repaintTimer = window.setTimeout(paintNow, REPAINT_DELAY);
-    if (!painted) startLoop();
+    stale = true;
   }
 
   function paintNow(): void {
-    repaintTimer = 0;
+    stale = false;
     const { x, y } = renderer.getDrawingBufferSize(new THREE.Vector2());
     painter.paint(world, camera, look, Math.max(1, x), Math.max(1, y));
     look(night);
@@ -267,7 +266,6 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       kiln!.setDoor(spot, 1);
       kiln!.setFlame(spot, 0);
     }
-    paintLater();
     draw();
   }
 
@@ -328,7 +326,6 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
           kiln!.setFlame(spot, 0);
           kiln!.setDoor(spot, 1);
         }
-        paintLater();
       },
     };
   }
@@ -403,7 +400,8 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     clock += dt;
     kiln?.update(dt);
     moveGlint(clock);
-    if (busy || now - lastDraw >= FRAME_GAP) draw();
+    if (stale && now >= restUntil) paintNow();
+    else if (busy || now - lastDraw >= FRAME_GAP) draw();
   }
   let lastFrame = performance.now();
 
@@ -424,7 +422,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   };
   const onRestored = () => {
     lightRoom();
-    paintLater();
+    stale = true;
     startLoop();
   };
   const watch = new IntersectionObserver(([entry]) => {
@@ -479,13 +477,8 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       area = next;
       fit();
     },
-    onMove(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
     dispose() {
       stopLoop();
-      clearTimeout(repaintTimer);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', onResize);
       canvas.removeEventListener('webglcontextlost', onLost);
@@ -504,7 +497,6 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       world.clear();
       live.clear();
       renderer.dispose();
-      listeners.clear();
     },
   };
 }
