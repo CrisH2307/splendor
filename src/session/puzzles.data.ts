@@ -28,7 +28,7 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '14hQNMAADECAPBVEOVDWIBECAQNVSAVECRDVeAaBHZQZEABJfPPVOQVPCVDEAAfPEAFbVBABEgEDDDBUVAcDBV',
     chances: [0, 0, 66, 0, 0, 1],
-    why: 'You and Rook both have 17. This jar holds exactly the six oxblood that the vase worth 5 on the hillside needs, so you can load it next turn.',
+    why: 'Once the kiln counts, you and Rook both have 17. This jar holds exactly the six oxblood that the vase worth 5 on the hillside needs, so you can load it next turn.',
   },
   {
     code: '12l10LAACDBMDASBQRELdDLeBOACXQDfdEQAQUDHADVWO',
@@ -53,12 +53,12 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '12520LAACEBDTSAETCOTYQNCNRAADQWcBQCEZBDWUCEYac',
     chances: [0, 100, 0, 0, 0, 0, 0, 0],
-    why: "Rook leads with 19 to 16, but Rook's bench is empty and cannot fill the last spot yet. With four cobalt you load the celadon jar next turn and win with 20.",
+    why: "Once the kiln counts, Rook leads with 19 to 16. But Rook's bench is empty and cannot fill the last spot yet. With four cobalt you load the celadon jar next turn and win with 20.",
   },
   {
     code: '14HccLAAEDABPAEMOBRQCSPZeCEDAEYeNYBQeKCGBEREQUGUBCDAPXRBCDOAfRCeBRdHLWLDAZRCBRACEEDeeAAB',
     chances: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 0, 0],
-    why: "You lead with 21, but Rook can load this teapot worth 5 right now and end the game ahead of you. On your board it is out of Rook's reach.",
+    why: "Once the kiln counts, you lead with 21. But Rook can load this teapot worth 5 right now and end the game ahead of you. On your board it is out of Rook's reach.",
   },
   {
     code: '12dF-MAABDAEZODdBNPAUCLSAEMVUODEdaCEAMWBReA',
@@ -78,7 +78,7 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '14FbcLAAQQDPCERCBADERCNWAVPCTDBDEcSbcAPBEXADYLVdSMEQKDSMPURVABAEATC',
     chances: [1, 84, 1, 5, 1, 38, 1, 13, 1, 1, 1, 1, 1, 42, 1, 1, 1, 31],
-    why: "The pot is worth nothing, but it opens the kiln and is the whole tenmoku the Salt Doctor still wants. That visit lifts you from 12 to 15, past Rook's 13.",
+    why: "The pot is worth nothing, but it opens the kiln and is the whole tenmoku the Salt Doctor still wants. With that visit you have 15, past Rook's 13.",
   },
   {
     code: '12SbcLAABCNPEDAZZQDBQUWECUPRAQTVD',
@@ -168,7 +168,7 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '13NRNMAAPAECBCDDVRUPCEBXRVAVCPPZPZERBCBOZdCAQEQAebCQQB',
     chances: [24, 24, 20, 24, 100, 29, 24, 29, 29, 14, 29, 24, 29, 11, 30, 30, 14, 31, 17, 29, 23],
-    why: 'These four shino and your gold pay for the oxblood teapot worth 4 on the hillside. Mended it is worth 5, and it takes you from 13 to 18. Rook needs shino as well, and this is all there is.',
+    why: 'These four shino and your gold pay for the oxblood teapot worth 4 on the hillside. Mended it is worth 5, and with your pots in the kiln that makes 18. Rook needs shino as well, and this is all there is.',
   },
   {
     code: '13GF-MAAECPDEBCONZAeOWACPGADPdVBOOeEBEACCWWUCBOYCVPBDQdeAEOfQCBeB',
@@ -233,7 +233,7 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '149F-MAADCBQPDQEEACWRZYQBDABWEQCOUBDBQeVEADJWUCBEHYfDZEAdGDeQRUFBCBDQURWfAYAHgOKTB',
     chances: [3, 100, 2, 3, 4, 3, 3, 3, 2, 3, 4, 12, 12, 12, 12, 4, 13, 14, 13],
-    why: 'With the Archivist you come to 17, but Wren comes to 20 with the Tea Teacher. This tenmoku and your gold let you load the cobalt plate next turn, which adds 6, or the oxblood jar, which adds 4.',
+    why: 'At the next opening the Archivist lifts you to 17, but the Tea Teacher lifts Wren to 20. This tenmoku and your gold let you load the cobalt plate next turn, which adds 6, or the oxblood jar, which adds 4.',
   },
   {
     code: '14JG-MAAPOBAEDADPBcYCbPOUEDCPSABDOZWUCEDESDTDBdSSXCBVAPYDWOBYPPTCEbAAWDaCd',
@@ -248,7 +248,7 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '13710LAABCQAEBVJCPMREeDQARDVCZKRBOUYAUGADfdOLBTCeAAJZVOKDBcABEe',
     chances: [1, 0, 0, 1, 100, 0, 0, 0, 0],
-    why: 'It pays for the tenmoku bowl on your board. That is your fourth mended pot and brings the Clock Mender. You and Rook then both have 18, and you win with fewer pots.',
+    why: 'It pays for the tenmoku bowl on your board. That is your fourth mended pot and brings the Clock Mender. Rook can get to 18 as well, but you win with fewer pots.',
   },
   {
     code: '12sF-MAADCABBDXZCCALMEDRdPEDBbRBUDOOIZCAZBO',
@@ -268,7 +268,7 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '13zqlMAACQDEBPSCAAdYOEADPBdOXCAPDdObKBPAfEPHXBCAdEaKRGAEDCeACGcdB',
     chances: [7, 13, 2, 12, 17, 20, 17, 17, 92, 14, 15, 15, 15, 15, 15, 14],
-    why: 'You and Rook are level at 21, so one more renown decides it. This plate is worth nothing, but you can load it next turn, and the gold you get now mends it.',
+    why: 'Once the kiln counts, you and Rook are level at 21, so one more renown decides it. This plate is worth nothing, but you can load it next turn, and the gold you get now mends it.',
   },
   {
     code: '13XQNMAABCDMBOCERAXBRONPDCTTSEPBTAOWSeDKCYVQREfRcMBCAEBAeZDNEcSZCaBBFD',
