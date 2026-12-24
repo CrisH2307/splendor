@@ -1,16 +1,12 @@
-import { clone, legalMoves, type Game } from '../engine/game.ts';
-import { LOAD } from '../engine/moves.ts';
+import type { Game } from '../engine/game.ts';
+import { Rng } from '../engine/rng.ts';
+import { consider, type Level } from './levels.ts';
+import { judge } from './net.ts';
+import type { Thought } from './search.ts';
+import { loadWeights } from './weights.ts';
 
-export const LEVELS = ['apprentice', 'journeyman', 'master', 'elder'] as const;
-export type Level = (typeof LEVELS)[number];
-
-export interface Thought {
-  readonly move: number;
-  /** Chance to win for each seat, before the move. */
-  readonly win: readonly number[];
-  /** Every legal move, best first, with the chance to win of the seat that moves. */
-  readonly ranked: readonly { readonly move: number; readonly win: number }[];
-}
+export { LEVELS, type Level } from './levels.ts';
+export type { Thought } from './search.ts';
 
 export interface Thinker {
   /** Never looks at the hidden draws. Rejects with an AbortError when cancelled. */
@@ -18,13 +14,36 @@ export interface Thinker {
   dispose(): void;
 }
 
+const w = loadWeights();
+
+/** Each seat's chance to win, at a glance. Quick enough to call for every move of a finished game. */
+export function chances(game: Game): number[] {
+  const win = new Float64Array(game.players.length);
+  judge(game, w, win);
+  return Array.from(win);
+}
+
+/** Every thought gets its own worker: the page never stutters, and a thought can be dropped at any moment. */
 export function createThinker(): Thinker {
+  const closing = new AbortController();
   return {
-    async think(game) {
-      const moves = legalMoves(clone(game));
-      const move = moves.filter((m) => m >= LOAD).at(-1) ?? moves[0]!;
-      return { move, win: game.players.map(() => 1 / game.players.length), ranked: moves.map((m) => ({ move: m, win: 0.5 })) };
+    async think(game, level, signal) {
+      const stop = signal ? AbortSignal.any([signal, closing.signal]) : closing.signal;
+      stop.throwIfAborted();
+      const seed = Math.floor(Math.random() * 4294967296);
+      if (typeof Worker === 'undefined') return consider(game, level, w, new Rng(seed));
+      const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      try {
+        return await new Promise<Thought>((done, fail) => {
+          stop.addEventListener('abort', () => fail(stop.reason), { once: true });
+          worker.onmessage = ({ data }: MessageEvent<Thought>) => done(data);
+          worker.onerror = (event) => fail(new Error(event.message || 'The rival stopped thinking'));
+          worker.postMessage({ game, level, seed });
+        });
+      } finally {
+        worker.terminate();
+      }
     },
-    dispose() {},
+    dispose: () => closing.abort(new DOMException('The game was closed', 'AbortError')),
   };
 }
