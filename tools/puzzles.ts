@@ -147,7 +147,7 @@ if (!isMainThread) {
   const proofs = (await share<Job, Proof[]>(import.meta.url, jobs)).flat();
   if (what === 'find') {
     for (const proof of proofs.filter((p) => p.ok)) console.log(JSON.stringify(proof));
-    console.error(`${games} games, ${proofs.length} sharp turns, ${proofs.filter((p) => p.ok).length} proven`);
+    console.error(`${Math.ceil(games / threads) * threads} games, ${proofs.length} sharp turns, ${proofs.filter((p) => p.ok).length} proven`);
   } else {
     const text = (x: number) => `${percent(x)}%`.padStart(4);
     for (const { code, ok, weighed, played, solved } of PUZZLES.map((p) => proofs.find((proof) => proof.code === p.code)!)) {
