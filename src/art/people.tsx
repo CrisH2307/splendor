@@ -377,13 +377,18 @@ function Toy() {
   return (
     <>
       <Body cloth={C.blue} skin={S.warm} collar="#ddeff6" />
-      <path d="M28 96V88M38 96V88M48 96V88M54 96V88" stroke={INK} stroke-width="5.4" stroke-linecap="round" />
-      <path d="M28 96V88M38 96V88M48 96V88M54 96V88" stroke={C.rose} stroke-width="2.8" stroke-linecap="round" />
-      <path d="M24 80Q24 74 32 74H48Q56 74 56 80Q56 86 48 86H32Q24 86 24 80Z" fill={C.rose} {...LINE} stroke-width="1.8" />
-      <path d="M50 78L58 56L66 56L62 80Z" fill={C.rose} {...LINE} stroke-width="1.8" />
-      <path d="M60 52Q64 44 72 48L74 56Q70 60 64 58Z" fill={C.rose} {...LINE} stroke-width="1.8" />
-      <path d="M59 53L58 46L63 50" fill={C.rose} {...LINE} stroke-width="1.4" />
-      <path d="M68 53.5h.01" stroke={INK} stroke-width="2.2" stroke-linecap="round" />
+      <path d="M22 86H74V91H22Z" fill={C.blue} {...LINE} stroke-width="1.6" />
+      <circle cx="30" cy="94" r="3.4" fill={INK} />
+      <circle cx="66" cy="94" r="3.4" fill={INK} />
+      <path d="M32 84V88M38 84V88M52 84V88M58 84V88" stroke={INK} stroke-width="4.4" stroke-linecap="round" />
+      <path d="M32 84V88M38 84V88M52 84V88M58 84V88" stroke={C.cream} stroke-width="2" stroke-linecap="round" />
+      <path d="M28 66H60Q64 66 64 70V80Q64 84 58 84H32Q28 84 28 80Z" fill={C.cream} {...LINE} stroke-width="1.8" />
+      <path d="M30 60H52V68H30Z" fill={C.blue} {...LINE} stroke-width="1.4" />
+      <path d="M56 68L62 48L70 46L66 70Z" fill={C.cream} {...LINE} stroke-width="1.8" />
+      <path d="M58 66L62 46L66 42L68 48L64 66Z" fill={C.red} {...LINE} stroke-width="1.2" />
+      <path d="M66 46Q70 36 80 40L82 48Q78 52 70 52Z" fill={C.cream} {...LINE} stroke-width="1.8" />
+      <path d="M70 44L72 38L75 43" fill={C.cream} {...LINE} stroke-width="1.2" />
+      <path d="M77 45h.01" stroke={INK} stroke-width="2.2" stroke-linecap="round" />
       <Head kind="round" skin={S.warm}>
         <Hair kind="crop" color={C.auburn} />
         <path d="M41 43h.01M44 44.5h.01M53 43h.01M56 44.5h.01M48.5 46h.01" stroke={C.brown} stroke-width="1.8" stroke-linecap="round" />
