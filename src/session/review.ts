@@ -33,7 +33,7 @@ export async function review({ seats, moves }: Session, frames: readonly Game[],
   for (const [at, move] of moves.entries()) {
     const game = frames[at]!;
     if (seats[game.seat]!.kind !== 'person') continue;
-    const lapse = await lapseAt(game, move, at, () => thinker.think(game, 'master', signal));
+    const lapse = await lapseAt(game, move, at, () => thinker.think(game, 'coach', signal));
     if (lapse) suspects.push(lapse);
   }
   suspects.sort((a, b) => cost(b) - cost(a));

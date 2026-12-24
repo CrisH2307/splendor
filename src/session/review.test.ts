@@ -29,8 +29,8 @@ test('finds the turns that cost a person most, in the order they were played', a
   assert.deepEqual(lapses.map(({ at, seat }) => [at, seat]), [[0, 0], [3, 0]]);
   assert.equal(lapses[1]!.better, legalMoves(frames[3]!)[0]);
   assert.ok(Math.abs(lapses[1]!.could - lapses[1]!.played - 0.4) < 1e-9);
-  assert.equal(asked.filter((level) => level === 'master').length, 4, 'the computer needs no coach');
-  assert.equal(asked.filter((level) => level === 'elder').length, 3, 'only doubtful turns get a long look');
+  assert.equal(asked.filter((mind) => mind === 'coach').length, 4, 'the computer needs no coach');
+  assert.equal(asked.filter((mind) => mind === 'elder').length, 3, 'only doubtful turns get a long look');
 });
 
 test('stays silent about small differences', async () => {

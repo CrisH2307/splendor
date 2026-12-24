@@ -221,7 +221,7 @@ export function App() {
 
   async function hint() {
     if (!game) return;
-    const { move } = await thinker.think(game, 'master');
+    const { move } = await thinker.think(game, 'coach');
     // The thought can arrive after somebody has moved or left.
     if (latest.current === game) setAdvice({ game, move, text: advise(game, move) });
   }

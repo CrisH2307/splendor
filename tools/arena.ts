@@ -3,15 +3,14 @@
  *
  *   node tools/arena.ts elder master [--games 400] [--seats 2] [--threads 5]
  *
- * A player is a level name, `random`, `simple`, `net` (one turn ahead, no mistakes) or
- * `search:<rounds>[:<curiosity>[:<doubt>]]`. The first player takes one seat, copies of the
+ * A player is a level name, `random`, `simple`, `net[:<slip>]` (one turn ahead, with mistakes of
+ * that size) or `search:<rounds>[:<curiosity>[:<doubt>]]`. The first player takes one seat, copies of the
  * second take the rest. Every deal is played once from each seat, so luck of the deal and of
  * the seat cancels out.
  */
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { LEVELS, consider, type Level } from '../src/ai/levels.ts';
-import { rank } from '../src/ai/policy.ts';
+import { LEVELS, consider, glance, type Level } from '../src/ai/levels.ts';
 import { search } from '../src/ai/search.ts';
 import { simpleMove } from '../src/ai/simple.ts';
 import { loadWeights } from '../src/ai/weights.ts';
@@ -25,12 +24,12 @@ const TURN_LIMIT = 500;
 
 function player(name: string): Player {
   const w = loadWeights();
-  const [kind, rounds, curiosity, doubt] = name.split(':');
+  const [kind, amount, curiosity, doubt] = name.split(':');
   if (kind === 'random') return (game, rng) => { const moves = legalMoves(game); return moves[rng.int(moves.length)]!; };
   if (kind === 'simple') return simpleMove;
-  if (kind === 'net') return (game, rng) => rank(game, w, rng)[0]!.move;
+  if (kind === 'net') return (game, rng) => glance(game, w, rng, Number(amount ?? 0)).move;
   if (kind === 'search') {
-    const budget = { rounds: Number(rounds), millis: Infinity, curiosity: curiosity ? Number(curiosity) : undefined, doubt: doubt ? Number(doubt) : undefined };
+    const budget = { rounds: Number(amount), millis: Infinity, curiosity: curiosity ? Number(curiosity) : undefined, doubt: doubt ? Number(doubt) : undefined };
     return (game, rng) => search(game, w, rng, budget).move;
   }
   if (LEVELS.includes(kind as Level)) return (game, rng) => consider(game, kind as Level, w, rng).move;
