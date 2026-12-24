@@ -4,7 +4,7 @@ import { kilnSize, type Game, type GameEvent } from '../engine/game.ts';
 import type { Quality, Stage, StageOptions } from './api.ts';
 import { buildHill, SCENE } from './hill.ts';
 import { brickTexture, buildKiln, pennant, type Kiln } from './kiln.ts';
-import { kilnBox } from './layout.ts';
+import { chamberY, KILN, kilnBox } from './layout.ts';
 import { buildPot, type Pot } from './pot.ts';
 import { Painter } from './paint.ts';
 import { doorAt, firingOf, flameAt, flightAt, glintAt, heatAt, nightAt, openSeconds, rawAt, seamsAt } from './timeline.ts';
@@ -68,7 +68,8 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const world = new THREE.Scene();
-  world.fog = new THREE.Fog(SCENE.skyLow, 70, 300);
+  // Haze only reaches the far country; the meadow in front stays its own colour, even from a phone's low view.
+  world.fog = new THREE.Fog(SCENE.skyLow, 150, 420);
   const live = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   live.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -234,6 +235,16 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     const pen = pennant(seat, pot.top);
     pot.group.add(pen);
     pot.group.position.copy(kiln!.standAt(spot));
+    // A pot stands about 70 percent of the way up its mouth. The pennant stands on the roof, one step tall.
+    const scale = Math.min(1, (0.7 * (KILN.mouth - 0.12)) / pot.top);
+    pot.group.scale.setScalar(scale);
+    // The body is lifted, not the group, so the flight and the cooling keep their own positions.
+    pot.group.updateMatrixWorld(true);
+    const low = new THREE.Box3().setFromObject(pot.group.children[0]!).min.y - pot.group.position.y;
+    pot.group.children[0]!.position.y -= low / scale;
+    const roof = chamberY(spot) + KILN.mouth + 0.6 - pot.group.position.y;
+    pen.position.set(0, roof / scale, 0);
+    pen.scale.setScalar(1.4 / scale);
     live.add(pot.group);
     const slot = { sketch, seat, seams, pot, pen };
     slots[spot] = slot;
@@ -469,6 +480,8 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h };
     },
     frame(next) {
+      // A zero or negative area would send the camera to infinity, so the last view stays.
+      if (next && (next.width <= 0 || next.height <= 0)) return;
       area = next;
       fit();
     },
