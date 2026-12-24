@@ -482,7 +482,7 @@ input[type='range'] { width: 100%; }
   .glaze-jar { height: 38px; }
   .jar-text > :last-child { display: none; }
   .jar-text .lettering { font-size: 24px; }
-  .collector { flex: 1 0 auto; width: max-content; height: auto; container-type: normal; }
+  .collector { flex: 1 0 auto; width: max-content; max-width: 170px; height: auto; container-type: normal; }
   .collector:is(:first-child, :last-child) { margin: 0; }
   .arch { height: auto; grid-template: auto auto / auto 1fr; align-items: center; gap: 1px 5px; padding: 4px 8px 5px; border-radius: 8px; }
   .arch .window { display: none; }
