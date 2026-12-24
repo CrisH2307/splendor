@@ -11,7 +11,9 @@ shine, but it teaches you nothing.
 
 ## Play
 
-You need [Node](https://nodejs.org) 24 or newer.
+**[Play it in your browser](https://crish2307.github.io/splendor/)**
+
+To run it on your own computer, you need [Node](https://nodejs.org) 24 or newer.
 
 ```bash
 npm install
@@ -94,3 +96,4 @@ All of it is in [the rules](docs/RULES.md).
 | `npm test` | Checks the rules, the rivals, the puzzles, the pots and the music in two seconds |
 | `npm run playtest` | Builds the page and plays it in a real Chrome |
 | `npm run build` | Writes the finished page to `dist`. Any web server can show it |
+| `npm run deploy` | Tests and builds the page and puts it online |
