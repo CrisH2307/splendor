@@ -31,15 +31,15 @@ export function Story({ session, frames, lapses, onWatch }: Played & {
   const [at, setAt] = useState(frames.length - 1);
   const { seats } = session;
   const { winner } = frames.at(-1)!;
-  const whose = isYou(seats, winner) ? 'Your' : `${seatName(seats, winner)}'s`;
+  const chances = (seat: number) => (isYou(seats, seat) ? 'Your chances' : `${seatName(seats, seat)}'s chances`);
 
   const advice = (lapses ?? []).map((lapse) => ({
     at: lapse.at, lapse,
-    text: `Better: ${order(frames[lapse.at]!, lapse.better).toLowerCase()}, for a ${percent(lapse.could)} chance to win instead of ${percent(lapse.played)}.`,
+    text: `Better: ${order(frames[lapse.at]!, lapse.better).toLowerCase()}. ${chances(lapse.seat)} would be ${percent(lapse.could)}, not ${percent(lapse.played)}.`,
   }));
   const rest = turns.filter((turn) => advice.every((a) => a.at !== turn.at)).slice(0, ROWS - advice.length).map((turn) => ({
     at: turn.at, lapse: undefined,
-    text: `${whose} chances ${turn.after > turn.before ? 'rose' : 'fell'} from ${percent(turn.before)} to ${percent(turn.after)}.`,
+    text: `${chances(winner)} ${turn.after > turn.before ? 'rose' : 'fell'} from ${percent(turn.before)} to ${percent(turn.after)}.`,
   }));
   const people = seats.some((seat) => seat.kind === 'person');
 
