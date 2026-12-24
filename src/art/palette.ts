@@ -29,7 +29,7 @@ export const GOLD_TONES: Tones = { thin: '#f0bd4c', body: '#d99a1c', pool: '#8f5
 export const CLAY: readonly string[] = ['#c0673f', '#a38b70', '#f4f2ec'];
 
 /** One colour per seat, all of them far from every glaze and from gold. */
-export const SEAT_COLORS: readonly string[] = ['#d1497b', '#0f8f9c', '#6e56c4', '#dd6b20'];
+export const SEAT_COLORS: readonly string[] = ['#d1497b', '#008a9b', '#6e56c4', '#dd6b20'];
 
 /** A mark per glaze, then gold, drawn in a 16 by 16 box, so colour is never the only cue. */
 export const MARKS: readonly string[] = [
