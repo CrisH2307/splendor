@@ -26,6 +26,11 @@ export const PUZZLES: readonly Puzzle[] = [
     why: 'This is the one oxblood you lack for the celadon plate worth 5. With that plate you have 22 when the kiln opens, and Rook has 17.',
   },
   {
+    code: '14hQNMAADECAPBVEOVDWIBECAQNVSAVECRDVeAaBHZQZEABJfPPVOQVPCVDEAAfPEAFbVBABEgEDDDBUVAcDBV',
+    chances: [0, 0, 66, 0, 0, 1],
+    why: 'You and Rook both have 17. This jar holds exactly the six oxblood that the vase worth 5 on the hillside needs, so you can load it next turn.',
+  },
+  {
     code: '12l10LAACDBMDASBQRELdDLeBOACXQDfdEQAQUDHADVWO',
     chances: [22, 99, 20, 9, 0, 10, 50],
     why: 'With five cobalt and your gold you can load the shino jar worth 5 next turn. It is your fourth mended pot, so the Clock Mender comes as well, and you finish on 18.',
@@ -36,9 +41,24 @@ export const PUZZLES: readonly Puzzle[] = [
     why: "It is your second teapot. With your bowls it brings you the Tea Teacher and 3 renown, and you open the kiln at 22 to Rook's 21.",
   },
   {
+    code: '145rlMAAPQACEDBEAKRRSIPQBACDDEVVbdAPCBUEQDZeOHPABdDQeKZPLAEABDHdASZOVdCCEFXDgCUcAR',
+    chances: [3, 95, 5, 3, 0, 0, 0, 0],
+    why: 'Rook needs six cobalt for the shino jar worth 5. Your bench has room for all seven, and the new glaze that is poured then comes in all five colours.',
+  },
+  {
+    code: '14fF-MAAEPBABDEKOCDAOWZEPBNVeYCPLDZPBEFBAVIWBPEDUAAWCcZCfPAVE',
+    chances: [37, 76, 41, 47, 42, 38, 46, 33, 50],
+    why: 'Five cobalt and your gold are enough for the cobalt bowl worth 5 on your board. Nobody else can load a pinned sketch, so it waits for you.',
+  },
+  {
     code: '12520LAACEBDTSAETCOTYQNCNRAADQWcBQCEZBDWUCEYac',
     chances: [0, 100, 0, 0, 0, 0, 0, 0],
     why: "Rook leads with 19 to 16, but Rook's bench is empty and cannot fill the last spot yet. With four cobalt you load the celadon jar next turn and win with 20.",
+  },
+  {
+    code: '14HccLAAEDABPAEMOBRQCSPZeCEDAEYeNYBQeKCGBEREQUGUBCDAPXRBCDOAfRCeBRdHLWLDAZRCBRACEEDeeAAB',
+    chances: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 0, 0],
+    why: "You lead with 21, but Rook can load this teapot worth 5 right now and end the game ahead of you. On your board it is out of Rook's reach.",
   },
   {
     code: '12dF-MAABDAEZODdBNPAUCLSAEMVUODEdaCEAMWBReA',
@@ -66,6 +86,11 @@ export const PUZZLES: readonly Puzzle[] = [
     why: 'It opens the kiln, and it is your second vase. With your two jars it brings you the Florist and 3 renown, and you draw level with Rook at 7.',
   },
   {
+    code: '14UbcLAACOADPBBEOAEVMDaBAWCVfAPLBESADWDcXCZEDaOAQCEREOeNeeJGJPAdCPYQfDLcQ',
+    chances: [0, 0, 0, 0, 0, 4, 0, 100],
+    why: 'It is worth only 1 with its gold seams, but it is your second teapot. With your two vases that brings the Innkeeper, 3 renown and the win at 19.',
+  },
+  {
     code: '12DbcLAAEDBCDNSENYABTDScECVBAZaTDBbECadOAPDWa',
     chances: [0, 33, 1, 100, 0],
     why: 'You can then load four sketches, and Rook can pin only one of them. You fill the last spot next turn, and Rook cannot get past 17 before that.',
@@ -79,6 +104,11 @@ export const PUZZLES: readonly Puzzle[] = [
     code: '13srlMAABDACBDRECHRWABJdYEDCYXPBEddQADXPKBPYbDPCLAO',
     chances: [66, 31, 7, 55, 22, 96],
     why: 'Your bench is full, so you can take no glaze. This vase clears five places. It is also the second one the Innkeeper wants, and that makes 6 renown when the kiln opens.',
+  },
+  {
+    code: '14BF-MAAQKCQBEPBADEAZUXRRBIEDWUYLCECBRQEIOURUXAVCBeOSTHEEOUUSAVPVTCBDEEYffRBXUD',
+    chances: [80, 58, 0, 0, 0, 56, 48],
+    why: 'It is worth only 1, but it opens the kiln and is the whole cobalt the Archivist still wants from you. After any other pot those 4 renown go to Rook.',
   },
   {
     code: '13ibcLAAQEDAJOBBEXAQDddCCBSOEJXOROEAMeZTQKEHfABHXECCDDEebBPCABEUABVD',
@@ -121,6 +151,11 @@ export const PUZZLES: readonly Puzzle[] = [
     why: 'The pot is worth nothing, but it opens the kiln and is the shino the Archivist still wants. You get those 4 renown now. If you wait, Rook opens and gets them.',
   },
   {
+    code: '14YG-MAAAEBQOGAQMODCEBZTBaADeDOUAEXLNVEVDGBALEWBbXCeADYOABXDCRBAeCZDCSASPB',
+    chances: [36, 39, 37, 94, 36, 44, 36, 39, 19, 35, 36, 36, 43, 33, 35, 46, 12, 46],
+    why: 'The pot is worth nothing, but it opens the kiln and is your second teapot. That brings the Innkeeper and 3 renown to you. After any other pot the visit goes to Sable.',
+  },
+  {
     code: '12LccLAAEABRADSECLDKVWABReVCHWDE',
     chances: [18, 94, 19, 18, 23, 45, 18, 17, 18, 21, 18, 20, 27, 23, 24, 23, 55, 16],
     why: 'The pot is worth nothing, but it opens the kiln and is the tenmoku the Archivist still wants. That brings 4 renown, and you keep the gold that the oxblood plate would cost.',
@@ -141,6 +176,11 @@ export const PUZZLES: readonly Puzzle[] = [
     why: 'The celadon jar worth 4 on your board needs four tenmoku, and your bench has room for exactly four. Next turn it fills the last spot and opens the kiln.',
   },
   {
+    code: '14DG-MAADCAEANCMDORBBEOWZdBMCNOAEDeXMRQBYEDOAdIAVQEYIBRDeACdCPbNWfECLBACJEfDB',
+    chances: [58, 55, 44, 44, 68, 49, 66, 67, 69, 42, 74, 99, 48, 49, 68, 69, 69, 64, 54, 64],
+    why: 'It is the teapot the Toy Maker still wants from you. With its gold seams it is worth 1, the visit brings 3 more, and at the next opening you have 19.',
+  },
+  {
     code: '12010LAABECDPWWADREBSIASWcCBSAUbDJbEKYdPQC',
     chances: [1, 2, 1, 100, 13, 25, 0, 13, 13, 13, 1, 1, 1, 1, 1, 1, 1],
     why: 'Rook is about to load a teapot and reach 20. With this tenmoku and your gold you load the oxblood bowl right after that, and the kiln opens with you on 21.',
@@ -156,9 +196,49 @@ export const PUZZLES: readonly Puzzle[] = [
     why: "This is your second plate, and Rook could load it next turn. With one more jar it brings you the Pickle Merchant, and you finish on 20 to Rook's 19.",
   },
   {
+    code: '14_QNMAAEADOBMCFADXELcBYVOCOPDVECBUAcPPfAfVQTEBDEMQCdEDeADdOOWE',
+    chances: [79, 12, 5, 3, 6],
+    why: 'With this celadon you can load the shino vase worth 4 on your board next turn. With gold it is also your fourth mended pot, and that brings the Clock Mender.',
+  },
+  {
+    code: '14NccLAABACODQPBCFPETDDYAXTBWCADBKVaOfEIXPUBAEXCUBFEUeReDKEDQAEMSeCaPQUOfABEC',
+    chances: [5, 0, 69, 3, 1],
+    why: 'With your gold it pays for the cobalt bowl worth 3 on your board next turn. Wren needs six tenmoku for a jar worth 5, and you leave only one of them.',
+  },
+  {
+    code: '14DQNMAABQACCBDPOAPOEEATbUSCACQcBVALOOdDQBEAYXOVBADECAeZeOCEDeLSBMQBWEeVCBIUMADTCeSadOEBO',
+    chances: [100, 0, 0, 0, 0, 0, 0],
+    why: 'If Rook or Wren fill the last spot, Sable wins with 21, and Sable can load nothing yet. Next turn your tenmoku vase worth 5 fills it at 23 to 21.',
+  },
+  {
     code: '13VccLAADABPDVAECOSEBHWXBADRPCADdPTPLSBZECCOXTTDCOUEDQCdBdGRFCADARD',
     chances: [100, 50, 11, 12, 62, 60, 2, 62],
     why: 'The pot is worth nothing, but it is the whole shino the Night Baker still wants from you. That visit brings 3 renown, and Rook could load this plate next turn.',
+  },
+  {
+    code: '14zQNMAAEOOPGDBCPBAEBCTXZWDBFCTDAEEVSVTBDSTddCEPQTRBCADECcLddOROBAQCOVdPEOEefCOBGW',
+    chances: [0, 100, 0, 0, 0, 0, 0, 0, 0],
+    why: 'Wren stands at 18 once the kiln counts, but Wren can load nothing yet. This cobalt pays for the cobalt jar worth 4, which opens the kiln with you on 21.',
+  },
+  {
+    code: '14ZccLAADBBETQCDAEDaIYYBECEAbRGZDCdQOQNLGDZEBdPQdKAVRDVBLCEWBeVDEBD',
+    chances: [13, 33, 38, 35, 18, 12, 72, 10, 23, 32, 26],
+    why: 'It is worth 3, and it is the whole cobalt the Ferry Keeper still wants from you. When the kiln opens, that visit brings you 3 more.',
+  },
+  {
+    code: '14QF-MAABCPAQDCAQZBOEQBDTAddOZPLAQEBUCACABacTePPDEOBbOCBARWQUOCEBeDSDOEAd',
+    chances: [94, 31, 23, 23, 21, 15, 19, 15],
+    why: 'Three celadon let you load a celadon vase next turn. That is your second vase, and with your two jars it brings you the Florist and 3 renown.',
+  },
+  {
+    code: '149F-MAADCBQPDQEEACWRZYQBDABWEQCOUBDBQeVEADJWUCBEHYfDZEAdGDeQRUFBCBDQURWfAYAHgOKTB',
+    chances: [3, 100, 2, 3, 4, 3, 3, 3, 2, 3, 4, 12, 12, 12, 12, 4, 13, 14, 13],
+    why: 'With the Archivist you come to 17, but Wren comes to 20 with the Tea Teacher. This tenmoku and your gold let you load the cobalt plate next turn, which adds 6, or the oxblood jar, which adds 4.',
+  },
+  {
+    code: '14JG-MAAPOBAEDADPBcYCbPOUEDCPSABDOZWUCEDESDTDBdSSXCBVAPYDWOBYPPTCEbAAWDaCd',
+    chances: [31, 44, 53, 18, 7, 0, 0, 0, 0, 0, 100, 0],
+    why: 'It is worth only 2, but it is the jar and the third mended pot the Toy Maker still wants. That makes 20 for you, and if Rook gets there too, you have fewer pots.',
   },
   {
     code: '13grlMAABECABQECAUbdOQODDCbPNOBOEefDPKePELDCBABAeeCEQbQCK',
@@ -179,6 +259,11 @@ export const PUZZLES: readonly Puzzle[] = [
     code: '127F-MAACDBAUEDZREPUDAMOCYYBZXDJAVWMPDEeZIAE',
     chances: [0, 3, 0, 76, 0, 1],
     why: 'The Pickle Merchant wants two jars and two plates. You lack one jar, and this tenmoku pays for it. Rook lacks only one plate, so this is a race.',
+  },
+  {
+    code: '14v20LAADEADCVRRMEBATQOVCDDEHSYTGCBDSdCXAOdHREPDCIBAAUPaTBCYDeUORMeEAPQceD',
+    chances: [15, 16, 15, 0, 15, 15, 99, 0, 0, 0, 11, 0, 9, 17, 17, 16, 16, 16, 16],
+    why: "Rook could load this vase next, and that would be Rook's second one. With two teapots it brings Rook the Innkeeper and 3 renown, enough to pass you.",
   },
   {
     code: '13zqlMAACQDEBPSCAAdYOEADPBdOXCAPDdObKBPAfEPHXBCAdEaKRGAEDCeACGcdB',
