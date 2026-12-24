@@ -6,7 +6,7 @@ game by playing against itself. What it looks at was chosen by hand. What to mak
 ## The game as a problem
 
 - 2 to 4 potters, and everybody wants to win alone.
-- A turn offers 16 choices on average and never more than 33. A game for two takes about 42 turns.
+- A turn offers 15 choices on average and never more than 33. A game for two takes about 42 turns.
 - The table is open. Only the next draws from the bag and from the decks are hidden.
 
 ## The network
