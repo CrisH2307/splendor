@@ -262,7 +262,10 @@ export function App() {
           viewRef={view}
           soundOn={soundOn}
           onSound={flipSound}
-          onBegin={(seats, daily) => begin(seats, daily ? todaySeed(new Date()) : randomSeed())}
+          onBegin={(seats, daily) => {
+            begin(seats, daily ? todaySeed(new Date()) : randomSeed());
+            if (daily) setNotice('Everybody gets this same deal today.');
+          }}
           onContinue={() => {
             const saved = loadSession(store);
             if (!saved) return setNotice('That game is not saved any more.');
