@@ -1,0 +1,27 @@
+{
+  "name": "goldseam",
+  "version": "0.1.0",
+  "description": "A strategy game about glaze, fire and mending with gold.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "check": "tsc",
+    "test": "node --test \"src/**/*.test.ts\" \"tools/**/*.test.ts\""
+  },
+  "dependencies": {
+    "preact": "^11.3.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
