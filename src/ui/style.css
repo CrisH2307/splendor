@@ -637,6 +637,7 @@ input[type='range'] { width: 100%; }
   .potter-renown { font-size: 22px; }
   .potters:has(> :nth-child(4)) .potter { padding: 4px 6px 8px 7px; gap: 3px; }
   .board { --card-w: clamp(42px, 12.4vw, 50px); }
+  .standings .shelf { --pot: 48px; flex-wrap: wrap; }
   .setup label { grid-template-columns: 11px 62px minmax(0, 1fr); gap: 9px; }
   .replay-buttons { gap: 6px; }
   .replay-buttons button { padding: 0 8px; }
