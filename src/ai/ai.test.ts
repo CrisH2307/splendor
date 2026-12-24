@@ -52,19 +52,26 @@ test('the gradient used in training matches the slope of the score', () => {
   const weights = Float32Array.from({ length: WEIGHTS }, () => rng.normal() * 0.2);
   const x = Float32Array.from({ length: INPUTS }, () => rng.next());
   const hidden = new Float32Array(HIDDEN);
+  const above = new Float32Array(HIDDEN);
+  const below = new Float32Array(HIDDEN);
   const grad = new Float32Array(WEIGHTS);
   score(weights, x, 0, hidden);
   backward(weights, x, 0, hidden, 0, 1, grad);
-  for (let i = 0; i < 60; i++) {
+  let checked = 0;
+  for (let i = 0; i < 80; i++) {
     const at = rng.int(WEIGHTS);
     const kept = weights[at]!;
     weights[at] = kept + 0.01;
-    const up = score(weights, x, 0);
+    const up = score(weights, x, 0, above);
     weights[at] = kept - 0.01;
-    const down = score(weights, x, 0);
+    const down = score(weights, x, 0, below);
     weights[at] = kept;
-    assert.ok(Math.abs((up - down) / 0.02 - grad[at]!) < 0.01, `weight ${at}`);
+    // The activation has a corner at zero, and a slope measured across a corner means nothing.
+    if (above.some((y, h) => y > 0 !== below[h]! > 0)) continue;
+    assert.ok(Math.abs((up - down) / 0.02 - grad[at]!) < 0.001, `weight ${at}`);
+    checked++;
   }
+  assert.ok(checked > 60);
 });
 
 test('every level answers every position with a legal move', () => {
