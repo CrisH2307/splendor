@@ -74,7 +74,8 @@ what the tests build on.
 All that is needed to play stands on the page itself: sketches, jars, bench, board and the spots left in the
 kiln. The town stands behind it and arrives later. When a browser cannot draw 3D, a drawn hillside takes its
 place. When it loses its graphics in the middle of a game, the game goes on, and the town comes back with the
-graphics. `src/scene/api.ts` is everything the page knows about the town.
+graphics. The page knows only three small files of the town: `index.ts` loads it, `api.ts` says what can be
+asked of it, and `timeline.ts` says how long things take.
 
 ## The painted town
 
