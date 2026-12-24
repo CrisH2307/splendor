@@ -1,0 +1,126 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { LOAD, LOAD_PINNED } from '../engine/moves.ts';
+import { legalMoves, newGame, play, type Game, type GameEvent } from '../engine/game.ts';
+import { SKETCHES } from '../engine/content.ts';
+import { createStage, createTurntable, type Stage, type Turntable } from './index.ts';
+import { buildPot, type Pot } from './pot.ts';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const body = document.body;
+let quality: 'high' | 'low' = 'high';
+let stage: Stage | null = null;
+let turntable: Turntable | null = null;
+let game: Game = newGame(2, 2026);
+let wallDone = false;
+
+/** Takes the first load when there is one, so the kiln fills with real moves. */
+function policy(state: Game): number {
+  const moves = legalMoves(state);
+  return moves.find((m) => m >= LOAD && m < LOAD_PINNED) ?? moves[0]!;
+}
+
+/** Plays real moves until the kiln opens. Returns the position before that move, its events and the result. */
+function openingFrom(seats: number, seed: number): { before: Game; events: GameEvent[]; after: Game } {
+  let state = newGame(seats, seed);
+  for (let n = 0; n < 400; n++) {
+    const log: GameEvent[] = [];
+    const next = play(state, policy(state), log);
+    if (log.some((e) => e.t === 'open')) return { before: state, events: log, after: next };
+    state = next;
+  }
+  throw new Error('No opening found');
+}
+
+/** The first opening with several mended pots, so the gold runs in somewhere to see. */
+function showyOpening(): { before: Game; events: GameEvent[]; after: Game } {
+  for (let seed = 1; seed < 200; seed++) {
+    const found = openingFrom(4, seed);
+    const open = found.events.find((e): e is Extract<GameEvent, { t: 'open' }> => e.t === 'open')!;
+    if (open.pots.filter((p) => p.seams > 0).length >= 2) return found;
+  }
+  return openingFrom(4, 1);
+}
+
+function someGame(): Game {
+  let state = newGame(4, 2026);
+  while (state.kiln.length < 2) state = play(state, policy(state));
+  return state;
+}
+
+const opening = showyOpening();
+
+async function town(): Promise<void> {
+  if (!stage) stage = await createStage($<HTMLCanvasElement>('stage'), { quality, still: location.search.includes('still') });
+  if (!stage) {
+    body.insertAdjacentHTML('beforeend', '<p style="position:fixed;bottom:12px;left:12px;color:#fff">No 3D here.</p>');
+    return;
+  }
+  body.dataset.view = 'town';
+  stage.show(game);
+  stage.frame({ x: 0, y: 0, width: innerWidth, height: innerHeight });
+}
+
+/** Every fired pot in a grid, to check the glaze and the gold for each sketch at once. */
+function wall(): void {
+  if (wallDone) return;
+  wallDone = true;
+  const canvas = $<HTMLCanvasElement>('wall');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0xb8b5c9, 1.3));
+  const sun = new THREE.DirectionalLight(0xfff4e0, 1.3);
+  sun.position.set(-3, 6, 5);
+  scene.add(sun);
+  const columns = 12;
+  const pots: Pot[] = [];
+  SKETCHES.forEach((sketch) => {
+    const pot = buildPot(sketch.id, sketch.id % 5);
+    pot.set(0, 0);
+    pot.grow(1);
+    pot.group.position.set((sketch.id % columns) * 0.95 - (columns - 1) * 0.475, -Math.floor(sketch.id / columns) * 1.25, 0);
+    scene.add(pot.group);
+    pots.push(pot);
+  });
+  const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 100);
+  camera.position.set(0, -2.4, 13.5);
+  camera.lookAt(0, -2.4, 0);
+  renderer.render(scene, camera);
+}
+
+async function turn(): Promise<void> {
+  if (!turntable) turntable = await createTurntable($<HTMLCanvasElement>('turn'));
+  body.dataset.view = 'turn';
+  turntable?.show(SKETCHES.length - 4, 3);
+}
+
+const actions: Record<string, () => void | Promise<void>> = {
+  empty: () => { game = newGame(4, 2026); return town(); },
+  some: () => { game = someGame(); return town(); },
+  opening: () => {
+    game = opening.before;
+    return town().then(() => stage?.play(opening.events, opening.after));
+  },
+  skip: () => stage?.skip(),
+  wall: () => { body.dataset.view = 'wall'; wall(); },
+  turn: () => turn(),
+  quality: () => {
+    quality = quality === 'high' ? 'low' : 'high';
+    $('quality').setAttribute('aria-pressed', String(quality === 'low'));
+    $('quality').textContent = quality === 'high' ? 'Low quality' : 'High quality';
+    stage?.setQuality(quality);
+  },
+};
+
+document.querySelectorAll<HTMLButtonElement>('button[data-action]').forEach((button) => {
+  button.addEventListener('click', () => void actions[button.dataset.action!]?.());
+});
+
+Object.assign(window, { demo: { play: actions.opening, skip: actions.skip, empty: actions.empty } });
+void town();
