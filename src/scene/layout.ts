@@ -28,6 +28,15 @@ export function chamberY(spot: number): number {
   return benchY(chamberX(spot));
 }
 
+/** The chambers and the chimney without the land around them: what the view leans in to when the kiln is fired. */
+export function fireBox(spots: number): { min: [number, number, number]; max: [number, number, number] } {
+  const front = KILN.z + 0.5;
+  return {
+    min: [chamberX(0) - KILN.gap / 2, chamberY(0) - 0.6, front],
+    max: [chamberX(spots - 1) + KILN.gap * 1.2, chamberY(spots - 1) + KILN.mouth + 1.9, front],
+  };
+}
+
 /** The box the kiln, its pots and their pennants fill, for fitting the camera. */
 export function kilnBox(spots: number): { min: [number, number, number]; max: [number, number, number] } {
   return {

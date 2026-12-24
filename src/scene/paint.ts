@@ -112,14 +112,15 @@ void main(){
 
 /** Canvas grain, a little more light in the light and dark in the dark. Fixed per pixel, so it is still. */
 const PICTURE = `
-uniform sampler2D day; uniform sampler2D night; uniform sampler2D depth; uniform float mixNight; varying vec2 vUv;
+uniform sampler2D day; uniform sampler2D night; uniform sampler2D depth; uniform float mixNight; uniform vec3 part; varying vec2 vUv;
 void main(){
-  vec3 c = mix(texture2D(day, vUv).rgb, texture2D(night, vUv).rgb, mixNight);
+  vec2 at = part.xy + vUv * part.z;
+  vec3 c = mix(texture2D(day, at).rgb, texture2D(night, at).rgb, mixNight);
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
   c = (c - 0.5) * 1.06 + 0.5;
   float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
   gl_FragColor = vec4(c * (1.0 + (grain - 0.5) * 0.035), 1.0);
-  gl_FragDepth = texture2D(depth, vUv).r;
+  gl_FragDepth = texture2D(depth, at).r;
 }`;
 
 /** Stroke layers from the back forward. Length in design pixels of a 1440 wide frame, and the grid cell as a share of it. */
@@ -177,7 +178,7 @@ export class Painter {
       fragmentShader: GUIDE_FRAGMENT,
     });
     this.pictureMaterial = new THREE.ShaderMaterial({
-      uniforms: { day: { value: null }, night: { value: null }, depth: { value: null }, mixNight: { value: 0 } },
+      uniforms: { day: { value: null }, night: { value: null }, depth: { value: null }, mixNight: { value: 0 }, part: { value: new THREE.Vector3(0, 0, 1) } },
       vertexShader: VERTEX,
       fragmentShader: PICTURE,
       depthFunc: THREE.AlwaysDepth,
@@ -290,13 +291,17 @@ export class Painter {
     this.pictureMaterial.uniforms.depth!.value = raw.depthTexture;
   }
 
-  /** Draws the painting for a night mix, then the live things over it. Depth comes from the painting. */
-  draw(live: THREE.Scene, camera: THREE.Camera, night: number): void {
+  /**
+   * Draws the painting for a night mix, then the live things over it. Depth comes from the painting.
+   * `part` is the piece of the painting to show: its lower left corner and its share of the whole.
+   */
+  draw(live: THREE.Scene, camera: THREE.Camera, night: number, part: THREE.Vector3): void {
     const { renderer } = this;
     if (!this.day || !this.night) return;
     this.pictureMaterial.uniforms.day!.value = this.day.texture;
     this.pictureMaterial.uniforms.night!.value = this.night.texture;
     this.pictureMaterial.uniforms.mixNight!.value = night;
+    this.pictureMaterial.uniforms.part!.value = part;
     renderer.setRenderTarget(null);
     renderer.clear(true, true, false);
     renderer.render(this.pictureScene, this.ortho);

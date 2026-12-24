@@ -4,10 +4,10 @@ import { kilnSize, type Game, type GameEvent } from '../engine/game.ts';
 import type { Stage, StageOptions } from './api.ts';
 import { buildHill, SCENE } from './hill.ts';
 import { brickTexture, buildKiln, pennant, type Kiln } from './kiln.ts';
-import { chamberY, KILN, kilnBox } from './layout.ts';
+import { chamberY, fireBox, KILN, kilnBox } from './layout.ts';
 import { buildPot, type Pot } from './pot.ts';
 import { Painter } from './paint.ts';
-import { doorAt, firingOf, flameAt, FLIGHT_SECONDS, flightAt, glintAt, heatAt, LOAD_SECONDS, nightAt, openSeconds, rawAt, seamsAt } from './timeline.ts';
+import { closeAt, doorAt, firingOf, flameAt, FLIGHT_SECONDS, flightAt, glintAt, heatAt, LOAD_SECONDS, nightAt, openSeconds, rawAt, seamsAt } from './timeline.ts';
 import { CRACK, heightAt } from './world.ts';
 
 const FOV = 32;
@@ -15,6 +15,8 @@ const REPAINT_DELAY = 150;
 /** One 4K screen. The painting takes 40 bytes for each pixel, and a brush needs no finer grid. */
 const MOST_PIXELS = 3840 * 2160;
 const FRAME_GAP = 1000 / 30;
+/** The view never leans in further than this, or the brush strokes would look like tiles. */
+const MOST_NEAR = 1.7;
 /** Which way each potter's pots fly: seat 0 down toward the viewer, the others to the right. */
 const FLIGHT: readonly THREE.Vector3[] = [new THREE.Vector3(0.8, -7, 6), new THREE.Vector3(16, 0.6, 2), new THREE.Vector3(16, 1.6, -1), new THREE.Vector3(16, 2.4, -2)];
 const VIEW = new THREE.Vector3(-0.2, 0.06, 1).normalize();
@@ -117,6 +119,11 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   let area: Area | null = null;
   const base = new THREE.Vector3();
   const target = new THREE.Vector3();
+  /** Where the window lies in the picture the camera could see, and the part of the window that is shown when the view leans in. */
+  let offset = { x: 0, y: 0 };
+  let fire = { x: 0, y: 0, share: 1 };
+  const part = new THREE.Vector3(0, 0, 1);
+  let close = 0;
   let night = 0;
   let clock = 0;
   let raf = 0;
@@ -201,19 +208,52 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     target.copy(centre);
     camera.position.copy(base);
     camera.lookAt(target);
-    camera.setViewOffset(w, h, w / 2 - (a.x + a.width / 2), h / 2 - (a.y + a.height / 2), w, h);
-    camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    offset = { x: w / 2 - (a.x + a.width / 2), y: h / 2 - (a.y + a.height / 2) };
+    lean(0);
+    const { min, max } = fireBox(Math.max(1, spots));
+    const corners = [min, max].flatMap(([x]) => [min, max].map(([, y]) => onScreenAt(new THREE.Vector3(x, y, min[2]))));
+    const [left, right] = [Math.min(...corners.map((p) => p.x)), Math.max(...corners.map((p) => p.x))];
+    const [top, bottom] = [Math.min(...corners.map((p) => p.y)), Math.max(...corners.map((p) => p.y))];
+    const share = Math.min(1, Math.max(1 / MOST_NEAR, (right - left) / a.width, (bottom - top) / a.height));
+    // The middle of the fire goes to the middle of the open area, as far as the painting reaches.
+    const within = (at: number, whole: number) => Math.min(Math.max(at, 0), whole * (1 - share));
+    fire = {
+      x: within((left + right) / 2 - (a.x + a.width / 2) * share, w),
+      y: within((top + bottom) / 2 - (a.y + a.height / 2) * share, h),
+      share,
+    };
+    lean(close);
     stale = true;
+  }
+
+  /** Shows the whole view at 0 and the fire as large as it can be at 1, and moves in a straight line between them. */
+  function lean(next: number): void {
+    close = next;
+    const { w, h } = size();
+    const share = fire.share ** close;
+    const way = fire.share < 1 ? (1 - share) / (1 - fire.share) : 0;
+    camera.setViewOffset(w, h, offset.x + fire.x * way, offset.y + fire.y * way, w * share, h * share);
+    part.set((fire.x * way) / w, 1 - share - (fire.y * way) / h, share);
   }
 
   function paintNow(): void {
     stale = false;
     const { x, y } = renderer.getDrawingBufferSize(new THREE.Vector2());
+    const near = close;
+    lean(0);
     painter.paint(world, camera, look, Math.max(1, x), Math.max(1, y));
+    lean(near);
     look(night);
     painted = true;
     draw();
+  }
+
+  /** The place in the window where a point of the world is seen. */
+  function onScreenAt(point: THREE.Vector3): { x: number; y: number } {
+    const { w, h } = size();
+    const p = point.project(camera);
+    return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h };
   }
 
   function releaseSlot(slot: Slot): void {
@@ -305,6 +345,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       update(t) {
         night = nightAt(spots, t);
         look(night);
+        lean(closeAt(spots, t));
         for (let spot = 0; spot < spots; spot++) {
           const f = firingOf(spot, spots);
           kiln!.setFlame(spot, flameAt(f, t));
@@ -321,6 +362,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       finish() {
         night = 0;
         look(0);
+        lean(0);
         for (let spot = 0; spot < spots; spot++) {
           const slot = taken[spot];
           if (slot) releaseSlot(slot);
@@ -389,7 +431,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
 
   function draw(): void {
     if (!painted || !onScreen) return;
-    painter.draw(live, camera, night);
+    painter.draw(live, camera, night, part);
     lastDraw = performance.now();
   }
 
@@ -467,9 +509,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     },
     chamberAt(spot) {
       if (!kiln || spot < 0 || spot >= spots) return null;
-      const p = kiln.mouthAt(spot).project(camera);
-      const { w, h } = size();
-      return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h };
+      return onScreenAt(kiln.mouthAt(spot));
     },
     frame(next) {
       // A zero or negative area would send the camera to infinity, so the last view stays.
