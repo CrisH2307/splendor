@@ -144,6 +144,7 @@ export function EndPlate({ session, frames, lapses, onAgain, onWatch, onCopy, on
           );
         })}
       </ol>
+      {game.players.filter((p) => p.renown === game.players[game.winner]!.renown).length > 1 ? <p>{TIE}</p> : null}
       <Story session={session} frames={frames} lapses={lapses} onWatch={onWatch} />
       <div class="buttons">
         <button type="button" class="primary" onClick={onAgain}>Play again</button>
