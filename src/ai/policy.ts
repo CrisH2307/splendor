@@ -32,3 +32,10 @@ export function rank(game: Game, w: Float32Array, rng: Rng, samples = 1): Choice
     })
     .sort((a, b) => b.win - a.win);
 }
+
+/** With a slip, each move is picked about as often as its value deserves (Gumbel noise). */
+export function slipping(ranked: readonly Choice[], slip: number, rng: Rng): number {
+  return ranked
+    .map(({ move, win }) => ({ move, score: win - slip * Math.log(-Math.log(rng.next() || 0.5)) }))
+    .reduce((a, b) => (b.score > a.score ? b : a)).move;
+}

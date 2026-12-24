@@ -1,7 +1,8 @@
 import { GOLD, SKETCHES } from '../engine/content.ts';
-import { EMPTY, clone, legalMoves, shortfall, step, type Game } from '../engine/game.ts';
+import { EMPTY, legalMoves, shortfall, type Game } from '../engine/game.ts';
 import { LOAD, LOAD_PINNED, PIN, RINSE } from '../engine/moves.ts';
 import type { Rng } from '../engine/rng.ts';
+import { imagine } from './policy.ts';
 
 /** Plays like a keen beginner: load the best pot it can, else gather toward the closest good one. */
 export function simpleMove(game: Game, rng: Rng): number {
@@ -20,10 +21,7 @@ export function simpleMove(game: Game, rng: Rng): number {
   };
   const value = (move: number): number => {
     if (move >= LOAD && move < RINSE) return 10 + worth(sketchOf(move));
-    const after = clone(game);
-    after.rng = Math.floor(rng.next() * 4294967296);
-    step(after, move);
-    return wish(after) - (move >= PIN && move < LOAD ? 0.5 : 0);
+    return wish(imagine(game, move, rng)) - (move >= PIN && move < LOAD ? 0.5 : 0);
   };
   return legalMoves(game)
     .map((move) => ({ move, value: value(move) + rng.next() * 0.3 }))

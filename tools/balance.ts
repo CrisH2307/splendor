@@ -7,7 +7,7 @@
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { judge } from '../src/ai/net.ts';
-import { rank } from '../src/ai/policy.ts';
+import { rank, slipping } from '../src/ai/policy.ts';
 import { loadWeights } from '../src/ai/weights.ts';
 import { COLLECTORS } from '../src/engine/collectors.ts';
 import { FORMS, GLAZES, SKETCHES, TIERS } from '../src/engine/content.ts';
@@ -93,8 +93,7 @@ export function measure({ seats, games, first, deck }: Job): Report {
       for (const id of game.table) if (id >= 0) r.shown[patternOf(id)]!++;
       judge(game, w, win);
       told.push(Array.from(win));
-      const ranked = rank(game, w, rng).map(({ move, win }) => ({ move, score: win - SLIP * Math.log(-Math.log(rng.next() || 0.5)) }));
-      step(game, ranked.reduce((a, b) => (b.score > a.score ? b : a)).move, log);
+      step(game, slipping(rank(game, w, rng), SLIP, rng), log);
       if (log.some((e) => e.t === 'open')) {
         const order = game.players.map((p, seat) => ({ seat, renown: p.renown })).sort((a, b) => b.renown - a.renown);
         leads.push(order[0]!.renown > order[1]!.renown ? order[0]!.seat : -1);

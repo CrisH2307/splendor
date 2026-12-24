@@ -1,7 +1,7 @@
 import type { Game } from '../engine/game.ts';
 import type { Rng } from '../engine/rng.ts';
 import { judge } from './net.ts';
-import { rank } from './policy.ts';
+import { rank, slipping } from './policy.ts';
 import { search, type Budget, type Thought } from './search.ts';
 
 export const LEVELS = ['apprentice', 'journeyman', 'master', 'elder'] as const;
@@ -26,11 +26,10 @@ export function consider(game: Game, mind: Mind, w: Float32Array, rng: Rng): Tho
   return 'rounds' in skill ? search(game, w, rng, skill) : glance(game, w, rng, skill.slip);
 }
 
-/** Looks one turn ahead. With a slip, each move is picked about as often as its value deserves (Gumbel noise). */
+/** Looks one turn ahead and makes mistakes of about this size. */
 export function glance(game: Game, w: Float32Array, rng: Rng, slip: number): Thought {
   const ranked = rank(game, w, rng, 2);
-  const noisy = ranked.map(({ move, win }) => ({ move, score: win - slip * Math.log(-Math.log(rng.next() || 0.5)) }));
   const win = new Float64Array(game.players.length);
   judge(game, w, win);
-  return { move: noisy.reduce((a, b) => (b.score > a.score ? b : a)).move, win: Array.from(win), ranked };
+  return { move: slipping(ranked, slip, rng), win: Array.from(win), ranked };
 }
