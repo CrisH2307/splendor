@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Thinker } from '../ai/client.ts';
+import { legalMoves } from '../engine/game.ts';
+import { review } from './review.ts';
+import { PERSON, newSession, positions, present, withMove, type Session } from './session.ts';
+
+/** A coach with one opinion: the first legal move is best, and each one after it is worse by `gap`. */
+const coach = (gap: number, asked: string[] = []): Thinker => ({
+  dispose() {},
+  async think(game, level) {
+    asked.push(level);
+    const ranked = legalMoves(game).map((move, i) => ({ move, win: 0.9 - gap * i }));
+    return { move: ranked[0]!.move, win: [], ranked };
+  },
+});
+
+/** Two people and a computer in the second chair. Each pick counts through the legal moves. */
+function played(picks: readonly number[]): Session {
+  const seats = [PERSON, { kind: 'computer', level: 'master', name: 'Rook' } as const, PERSON];
+  return picks.reduce((session, pick) => withMove(session, legalMoves(present(session))[pick]!), newSession(seats, 5));
+}
+
+test('finds the turns that cost a person most, in the order they were played', async () => {
+  const session = played([2, 4, 1, 4, 4, 0]);
+  const frames = positions(session);
+  const asked: string[] = [];
+  const lapses = await review(session, frames, coach(0.1, asked), new AbortController().signal, 2);
+  assert.deepEqual(lapses.map(({ at, seat }) => [at, seat]), [[0, 0], [3, 0]]);
+  assert.equal(lapses[1]!.better, legalMoves(frames[3]!)[0]);
+  assert.ok(Math.abs(lapses[1]!.could - lapses[1]!.played - 0.4) < 1e-9);
+  assert.equal(asked.filter((level) => level === 'master').length, 4, 'the computer needs no coach');
+  assert.equal(asked.filter((level) => level === 'elder').length, 3, 'only doubtful turns get a long look');
+});
+
+test('stays silent about small differences', async () => {
+  const session = played([2, 4, 1]);
+  assert.deepEqual(await review(session, positions(session), coach(0.01), new AbortController().signal), []);
+});
