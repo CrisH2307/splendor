@@ -28,8 +28,8 @@ Then open the address it prints.
 - Today's kiln deals the same game to everybody.
 - Tips explain your first game while you play it. Whenever it is your turn, you can ask the coach for a hint,
   and it says what the move is good for.
-- After a game, a chart shows how everybody's chances moved, and a coach points at the turns, and the habit,
-  that cost you the most.
+- After a game, a chart shows how everybody's chances moved, and a coach points at the turns that cost you
+  the most. After a lost one it also names a habit that loses games, if you have it.
 - Go back to any turn and play on from there, or send the whole game as a link.
 - In each of 53 puzzles one move is clearly the best. Play another one, and the strongest rivals show you what
   is wrong with it.
@@ -70,6 +70,8 @@ All of it is in [the rules](docs/RULES.md).
   gold, and searches again. The thing without which a move loses most of its lead is the reason you are told.
 - **Rules tuned by measuring.** The network played thousands of games for every question: which seat wins, which
   price is too low, which collector never comes.
+- **Advice that was measured.** A master and a beginner tried fourteen habits in about 190,000 games. What masters
+  do most is not what helps a beginner. [Playing well](docs/PLAY.md) shows what does.
 
 <img src="docs/pictures/pots.webp" alt="All one hundred pots in five glazes and five forms.">
 
