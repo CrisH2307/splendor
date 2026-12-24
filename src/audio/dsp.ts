@@ -1,14 +1,10 @@
+import { advance, unit } from '../engine/rng.ts';
+
 export type Rng = () => number;
 
 export function rngFrom(seed: number): Rng {
   let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  return () => unit((s = advance(s)));
 }
 
 export function hash(...parts: number[]): number {
