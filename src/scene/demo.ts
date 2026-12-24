@@ -66,7 +66,8 @@ async function town(): Promise<void> {
   }
   body.dataset.view = 'town';
   stage.show(game);
-  stage.frame({ x: 0, y: 0, width: innerWidth, height: innerHeight });
+  const page = location.search.includes('page');
+  stage.frame(page ? { x: innerWidth * 0.6, y: 0, width: innerWidth * 0.4, height: innerHeight } : { x: 0, y: 0, width: innerWidth, height: innerHeight });
 }
 
 /** Every fired pot in a grid, to check the glaze and the gold for each sketch at once. */
