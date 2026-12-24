@@ -343,24 +343,26 @@ function endTurn(game: Game, log?: GameEvent[]): void {
   game.turn++;
 }
 
+/** Puts a finished pot on its potter's shelf. */
+export function bringHome(potter: Player, sketch: number, seams: number, rules: Rules): void {
+  const { glaze, form, renown } = SKETCHES[sketch]!;
+  potter.pots.push(sketch);
+  potter.seams.push(seams);
+  potter.forms[form]!++;
+  potter.renown += renown;
+  // Gold hides a glaze the potter did not have, so a mended pot shines but teaches nothing.
+  if (seams > 0) {
+    potter.mended++;
+    potter.renown += rules.mend;
+  } else {
+    potter.mastery[glaze]!++;
+  }
+}
+
 function openKiln(game: Game, log?: GameEvent[]): void {
   const seats = game.players.length;
   const pots = game.kiln.map((sketch, i) => ({ sketch, seat: game.kilnSeats[i]!, seams: game.kilnSeams[i]! }));
-  for (const pot of pots) {
-    const potter = game.players[pot.seat]!;
-    const { glaze, form, renown } = SKETCHES[pot.sketch]!;
-    potter.pots.push(pot.sketch);
-    potter.seams.push(pot.seams);
-    potter.forms[form]!++;
-    potter.renown += renown;
-    // Gold hides a glaze the potter did not have, so a mended pot shines but teaches nothing.
-    if (pot.seams > 0) {
-      potter.mended++;
-      potter.renown += game.rules.mend;
-    } else {
-      potter.mastery[glaze]!++;
-    }
-  }
+  for (const pot of pots) bringHome(game.players[pot.seat]!, pot.sketch, pot.seams, game.rules);
   game.kiln = [];
   game.kilnSeats = [];
   game.kilnSeams = [];
