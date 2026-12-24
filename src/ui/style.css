@@ -308,13 +308,13 @@ select:hover { border-color: var(--ink); }
 
 .end { width: min(860px, calc(100vw - 32px)); }
 .standings { display: grid; gap: 6px; }
-.standings li { display: grid; grid-template-columns: 66px 104px 296px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 60px; }
-.standings li + li { border-top: 1px solid rgb(20 50 59 / 0.18); }
+.standings > li { display: grid; grid-template-columns: 66px 104px 296px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 60px; }
+.standings > li + li { border-top: 1px solid rgb(20 50 59 / 0.18); }
 .standing-renown { font-size: 46px; line-height: 1; text-align: right; }
 .standings b { display: flex; align-items: center; gap: 8px; }
-.standing-parts { display: flex; gap: 14px; color: var(--ink-soft); font-size: 14px; }
+.standing-parts { display: flex; flex-wrap: wrap; gap: 0 14px; color: var(--ink-soft); font-size: 14px; white-space: nowrap; }
 .standing-parts b { display: inline; color: var(--ink); }
-.standings .shelf { --pot: 52px; }
+.standings .shelf { --pot: 52px; padding-right: 8px; }
 
 .pot { width: min(620px, calc(100vw - 32px)); }
 .pot svg { display: inline-block; vertical-align: -3px; }
@@ -513,7 +513,7 @@ input[type='range'] { width: 100%; }
   .dialog-body { padding: 20px 20px 22px; }
   .help dl { grid-template-columns: minmax(0, 1fr); gap: 3px; }
   .help dd { margin-bottom: 8px; }
-  .standings li { grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; }
+  .standings > li { grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; }
   .standing-renown { grid-row: span 3; font-size: 38px; }
   .opening { padding: 18px 18px 20px; gap: 12px; }
   .opening-pots li { min-width: 98px; }
