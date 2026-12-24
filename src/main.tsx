@@ -1,3 +1,5 @@
 import { render } from 'preact';
+import { App } from './ui/App.tsx';
+import './ui/style.css';
 
-render(<h1>Goldseam</h1>, document.getElementById('app')!);
+render(<App />, document.getElementById('app')!);
