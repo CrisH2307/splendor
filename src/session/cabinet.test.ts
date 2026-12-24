@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { GLAZES, SKETCHES } from '../engine/content.ts';
+import { cabinetOf, shelfOf, wordOf } from './cabinet.ts';
+
+describe('cabinet', () => {
+  it('keeps the pot with more gold, and overlooks words that are damaged', () => {
+    const words = [wordOf(7, 0), wordOf(7, 2), wordOf(7, 1), wordOf(99, 0), '100+0', '3', '3+', '-1+0', 'x+1', '4+1e3'];
+    assert.deepEqual([...cabinetOf(words)], [[7, 2], [99, 0]]);
+  });
+
+  it('has a place for every pot, and every form once in five', () => {
+    const shelves = GLAZES.map((_, glaze) => shelfOf(glaze));
+    assert.equal(new Set(shelves.flat()).size, SKETCHES.length);
+    for (const shelf of shelves) {
+      assert.equal(shelf.length, 20);
+      for (let i = 0; i < 20; i += 5) assert.deepEqual(shelf.slice(i, i + 5).map((id) => SKETCHES[id]!.form), [0, 1, 2, 3, 4]);
+    }
+  });
+});
