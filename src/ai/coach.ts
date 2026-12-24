@@ -1,6 +1,6 @@
 import { COLLECTORS } from '../engine/collectors.ts';
 import { FORMS, GLAZES, GOLD, SKETCHES } from '../engine/content.ts';
-import { EMPTY, bringHome, canLoad, clone, fits, held, isPleased, legalMoves, play, shortfall, type Game, type GameEvent, type Player } from '../engine/game.ts';
+import { EMPTY, bringHome, canLoad, clone, fits, guestOf, held, isPleased, legalMoves, play, shortfall, type Game, type GameEvent, type Player } from '../engine/game.ts';
 import { load, loadPinned, readMove } from '../engine/moves.ts';
 import { Rng } from '../engine/rng.ts';
 import { search } from './search.ts';
@@ -52,12 +52,10 @@ function wanting(collector: number, { mastery, forms, mended }: Player): number 
   return Math.max(missing(wish.glazes, mastery), missing(wish.forms, forms), wish.mended - mended);
 }
 
-/** The most generous collector who gets the last thing they want from this potter with this pot. */
+/** The collector who visits this potter because of this pot. Nobody, if somebody as generous would come without it. */
 function pleases(game: Game, seat: number, sketch: number): number | undefined {
-  const [is, will] = [later(game, seat), later(game, seat, sketch)];
-  return game.collectors
-    .filter((c) => isPleased(COLLECTORS[c]!, will) && !isPleased(COLLECTORS[c]!, is))
-    .sort((a, b) => COLLECTORS[b]!.renown - COLLECTORS[a]!.renown)[0];
+  const guest = guestOf(game, later(game, seat, sketch));
+  return guest === undefined || isPleased(COLLECTORS[guest]!, later(game, seat)) ? undefined : guest;
 }
 
 /** What else happens when this potter loads this sketch next. */
@@ -166,11 +164,12 @@ export function facts(game: Game, move: number, names: readonly string[]): { fir
     return { first: `It opens the kiln, and ${count(home, 'pot')} of yours ${home === 1 ? 'comes' : 'come'} home.`, reasons };
   }
 
+  const guest = pleases(game, seat, sketch!);
+  const [before, afterwards] = [later(game, seat), later(game, seat, sketch)];
   for (const c of game.collectors) {
-    const [before, now] = [wanting(c, later(game, seat)), wanting(c, later(game, seat, sketch))];
     const who = `${calledIn(c)}, who brings ${COLLECTORS[c]!.renown} renown`;
-    if (now === 0 && before > 0) reasons.push({ text: `It pleases ${who}.`, cause: { collector: c }, gift: true });
-    if (now === 1 && before > 1) reasons.push({ text: `Then you lack only one pot for ${who}.`, cause: { collector: c }, gift: true });
+    if (c === guest) reasons.push({ text: `It pleases ${who}.`, cause: { collector: c }, gift: true });
+    if (wanting(c, before) > 1 && wanting(c, afterwards) === 1) reasons.push({ text: `Then you lack only one pot for ${who}.`, cause: { collector: c }, gift: true });
   }
   const mended = shortfall(was, sketch!) > 0;
   const renown = SKETCHES[sketch!]!.renown + (mended ? game.rules.mend : 0);

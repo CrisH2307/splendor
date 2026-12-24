@@ -92,6 +92,9 @@ test('what the coach promises comes true when the rivals only take glaze', () =>
         const then = play(now, paid, log);
         assert.equal(log.some((e) => e.t === 'open'), text.includes('open the kiln'), text);
         assert.equal(then.phase === 'over' && then.winner === game.seat, text.endsWith('win.'), text);
+        const visit = log.find((e) => e.t === 'visit' && e.seat === game.seat);
+        const guest = COLLECTORS.findIndex(({ name }) => text.endsWith(` please ${name.replace('The', 'the')}.`));
+        if (guest >= 0 && text.includes('open the kiln')) assert.equal(visit?.t === 'visit' && visit.collector, guest, text);
         const renown = SKETCHES[id]!.renown + (log.some((e) => e.t === 'load' && e.paid.at(-1)! > 0) ? game.rules.mend : 0);
         assert.equal(Number(/worth (\d)/.exec(text)?.[1] ?? 0), renown, text);
         kept++;
