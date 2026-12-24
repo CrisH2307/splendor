@@ -316,6 +316,9 @@ select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); borde
 select:hover { border-color: var(--ink); }
 
 .end { width: min(860px, calc(100vw - 32px)); }
+/* A long result scrolls behind the buttons. They could not stick to the bottom inside a grid row of their own. */
+.end .dialog-body { display: flex; flex-direction: column; }
+.end .buttons { position: sticky; z-index: 1; bottom: 0; margin: 0 -14px -14px; padding: 14px; border-top: 1px solid rgb(20 50 59 / 0.18); background: var(--snow); }
 .standings { display: grid; gap: 6px; }
 .standings > li { display: grid; grid-template-columns: 66px 98px 314px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 60px; }
 .standings > li + li { border-top: 1px solid rgb(20 50 59 / 0.18); }
@@ -537,6 +540,8 @@ input[type='range'] { width: 100%; }
   .help dl { grid-template-columns: minmax(0, 1fr); gap: 3px; }
   .help dd { margin-bottom: 8px; }
   .marks { grid-template-columns: minmax(0, 1fr); }
+  .end .buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .end .buttons button { padding: 0 8px; }
   .standings > li { grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; }
   .standing-renown { grid-row: span 3; font-size: 38px; }
   .opening { padding: 18px 18px 20px; gap: 12px; }
