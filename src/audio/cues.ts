@@ -1,6 +1,6 @@
 import { GOLD } from '../engine/content.ts';
 import type { GameEvent } from '../engine/game.ts';
-import { firingOf } from '../scene/timeline.ts';
+import { firingOf, LOAD_SECONDS } from '../scene/timeline.ts';
 import type { Sound } from './sounds.ts';
 
 export interface Cue {
@@ -8,9 +8,6 @@ export interface Cue {
   /** Seconds from the start. */
   readonly at: number;
 }
-
-/** The scene sets the last pot down before the doors shut. */
-const LANDING = 0.7;
 
 /** What is heard while a move is acted out. The fire is timed to the 3D scene, so without it only the first sounds remain. */
 export function cuesDuring(events: readonly GameEvent[], acted: boolean): Cue[] {
@@ -22,10 +19,10 @@ export function cuesDuring(events: readonly GameEvent[], acted: boolean): Cue[] 
       case 'load': return [{ sound: e.paid[GOLD]! > 0 ? 'gold' : 'load', at: 0 }];
       case 'open': return acted
         ? [
-            { sound: 'kiln-shut', at: LANDING },
-            { sound: 'kiln-roar', at: LANDING + firingOf(0).ignite },
-            { sound: 'kiln-open', at: LANDING + firingOf(0).open },
-            ...e.pots.map((_, spot): Cue => ({ sound: 'pot-home', at: LANDING + firingOf(spot).gone })),
+            { sound: 'kiln-shut', at: LOAD_SECONDS },
+            { sound: 'kiln-roar', at: LOAD_SECONDS + firingOf(0).ignite },
+            { sound: 'kiln-open', at: LOAD_SECONDS + firingOf(0).open },
+            ...e.pots.map((_, spot): Cue => ({ sound: 'pot-home', at: LOAD_SECONDS + firingOf(spot).gone })),
           ]
         : [{ sound: 'kiln-open', at: 0.2 }];
       default: return [];

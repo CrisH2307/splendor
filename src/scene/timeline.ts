@@ -1,5 +1,9 @@
 import { ease } from './noise.ts';
 
+/** How long it takes to put a pot in the kiln: the page flies its drawing there, then the pot itself comes down. */
+export const FLIGHT_SECONDS = 0.38;
+export const LOAD_SECONDS = 0.7;
+
 /**
  * The kiln opening, in seconds. Dusk falls, the fire climbs from the bottom chamber to the top,
  * then morning comes back while the doors open from the bottom up and the pots cool to their glaze.
@@ -40,9 +44,9 @@ export function doorAt(f: Firing, t: number): number {
   return t < f.open ? 1 - ease(f.ignite - 0.1, f.ignite + 0.3, t) : ease(f.open, f.open + 0.5, t);
 }
 
-/** Heat from 0 to 1. A pot comes out at full glow and cools to its glaze. */
+/** Heat from 0 to 1. The fire brings a pot to its full glow, and once the door is open it cools to its glaze. */
 export function heatAt(f: Firing, t: number): number {
-  if (t < f.open) return 1;
+  if (t < f.open) return ease(f.ignite, f.ignite + 0.5, t);
   return Math.pow(1 - ease(f.open, f.leave, t), 1.6);
 }
 

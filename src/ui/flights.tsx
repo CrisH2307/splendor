@@ -3,10 +3,11 @@ import { Dab, PotDrawing } from '../art/index.tsx';
 import { fits, type Game } from '../engine/game.ts';
 import { readMove } from '../engine/moves.ts';
 import type { Stage } from '../scene/api.ts';
+import { FLIGHT_SECONDS } from '../scene/timeline.ts';
 
 interface Place { readonly x: number; readonly y: number }
 
-const DURATION = 380;
+const DURATION = FLIGHT_SECONDS * 1000;
 const STAGGER = 45;
 
 function middle(el: Element): Place {
