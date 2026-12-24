@@ -2,11 +2,34 @@ import type { Stage, StageOptions, Turntable } from './api.ts';
 
 export type { Quality, Stage, StageOptions, Turntable } from './api.ts';
 
-/** Loads three.js only when it is needed. Gives null when the browser cannot draw 3D. */
-export async function createStage(_canvas: HTMLCanvasElement, _options: StageOptions): Promise<Stage | null> {
-  return null;
+/** True when the browser can draw 3D. Checked before three.js is loaded at all. */
+function canDraw3D(): boolean {
+  try {
+    return document.createElement('canvas').getContext('webgl2') !== null;
+  } catch {
+    return false;
+  }
 }
 
-export async function createTurntable(_canvas: HTMLCanvasElement): Promise<Turntable | null> {
-  return null;
+/** Loads three.js only when it is needed. Gives null when the browser cannot draw 3D. */
+export async function createStage(canvas: HTMLCanvasElement, options: StageOptions): Promise<Stage | null> {
+  if (!canDraw3D()) return null;
+  try {
+    const { buildStage } = await import('./stage.ts');
+    return buildStage(canvas, options);
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+export async function createTurntable(canvas: HTMLCanvasElement): Promise<Turntable | null> {
+  if (!canDraw3D()) return null;
+  try {
+    const { buildTurntable } = await import('./turntable.ts');
+    return buildTurntable(canvas);
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
 }
