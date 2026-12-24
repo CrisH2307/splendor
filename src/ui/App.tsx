@@ -322,6 +322,7 @@ export function App() {
   }
 
   const table = screen === 'replay' ? frames[replayAt] : play.table;
+  const counted = climbed !== null && climbed.session === session ? climbed : null;
   const shown = screen === 'replay' && lapse?.at === replayAt ? lapse : null;
   const note = (text: string, buttons?: ComponentChildren) => (
     <div class="message plate" key={text}>
@@ -440,7 +441,8 @@ export function App() {
 
       {screen === 'play' && session && game?.phase === 'over' && !play.opening && !play.acting ? (
         <EndPlate session={session} frames={frames} lapses={verdict?.session === session ? verdict.lapses : null}
-          onAgain={() => (climbed?.session === session ? quick() : begin(session.seats, randomSeed()))} onWatch={watch} onCopy={() => void copyLink()} onLeave={leave} onPot={setPot} />
+          next={counted?.by ? `The next game is ${counted.by > 0 ? 'harder' : 'easier'}: ${rivalsText(seatsFor(LADDER[rung]!))}.` : null}
+          onAgain={() => (counted ? quick() : begin(session.seats, randomSeed()))} onWatch={watch} onCopy={() => void copyLink()} onLeave={leave} onPot={setPot} />
       ) : null}
       {plate === 'pots' ? <CabinetPlate pots={pots} onPot={setPot} onClose={() => setPlate(null)} /> : null}
       {pot ? <PotPlate pot={pot} onClose={() => setPot(null)} /> : null}

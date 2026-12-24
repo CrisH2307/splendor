@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { preview, type PreviewServer } from 'vite';
+import type { Level } from '../src/ai/levels.ts';
 import { rank } from '../src/ai/policy.ts';
 import { loadWeights } from '../src/ai/weights.ts';
 import { SLOT_TIER, legalMoves, newGame, play, type Game } from '../src/engine/game.ts';
@@ -63,7 +64,9 @@ function played(seats: readonly Seat[], wanted: (now: Game, next: Game) => boole
     }
   }
 }
-const nearlyWon = () => played([PERSON, { kind: 'computer', level: 'apprentice', name: 'Rook' }], (_, next) => next.phase === 'over', 10);
+const rival = (level: Level, name: string): Seat => ({ kind: 'computer', level, name });
+const nearlyWon = () => played([PERSON, rival('apprentice', 'Rook')], (_, next) => next.phase === 'over', 10);
+const quickGame = () => played([PERSON, rival('apprentice', 'Rook'), rival('apprentice', 'Wren')], (_, next) => next.phase === 'over' && next.winner === 0);
 const fullTable = () => played([PERSON, PERSON, PERSON, PERSON], ({ players }) => players[0]!.pins.length === 3 && players.every(({ renown }) => renown > 9));
 
 /** What covers something else on the table, or is cut off. */
@@ -131,6 +134,16 @@ describe('playtest', { concurrency: 3 }, () => {
       await until('the table', () => !document.querySelector('.replay') && saved());
     `);
   }, nearlyWon());
+
+  visit('a quick game is won, so a stronger rival comes to the next one', DESK, async (page) => {
+    await page.run(`
+      await press('Continue'); await press('Got it'); ${TURN}
+      await until('who comes', () => document.querySelector('.end')?.textContent.includes('The next game is harder: Rook is a journeyman, Wren is an apprentice.'));
+      await press('Play again');
+      await until('the next game', () => saved() && button('Hint'));
+    `);
+    assert.deepEqual((await page.run('return saved()')).seats, [PERSON, rival('journeyman', 'Rook'), rival('apprentice', 'Wren')]);
+  }, quickGame());
 
   visit('your pots: those of a game, and one of them taken down', PHONE, async (page) => {
     const mine = new Set(present(nearlyWon()).players[0]!.pots).size;

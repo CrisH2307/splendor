@@ -115,10 +115,12 @@ export function OpeningPlate({ opening: { events }, session: { seats }, done, on
 const TIE = 'In a tie the potter with fewer pots wins, and after that the later seat.';
 
 /** Where the renown came from, best potter first. */
-export function EndPlate({ session, frames, lapses, onAgain, onWatch, onCopy, onLeave, onPot }: {
+export function EndPlate({ session, frames, lapses, next, onAgain, onWatch, onCopy, onLeave, onPot }: {
   session: Session; frames: readonly Game[];
   /** What the coach found, or null while it is still looking. */
   lapses: readonly Lapse[] | null;
+  /** What this result changes for the next game. */
+  next: string | null;
   onAgain: () => void; onWatch: (at: number, lapse?: Lapse) => void; onCopy: () => void; onLeave: () => void; onPot: (pot: Finished) => void;
 }) {
   const game = frames.at(-1)!;
@@ -145,6 +147,7 @@ export function EndPlate({ session, frames, lapses, onAgain, onWatch, onCopy, on
         })}
       </ol>
       {game.players.filter((p) => p.renown === game.players[game.winner]!.renown).length > 1 ? <p>{TIE}</p> : null}
+      {next ? <p>{next}</p> : null}
       <Story session={session} frames={frames} lapses={lapses} onWatch={onWatch} />
       <div class="buttons">
         <button type="button" class="primary" onClick={onAgain}>Play again</button>
