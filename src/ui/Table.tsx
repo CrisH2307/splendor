@@ -126,6 +126,7 @@ export function Table(p: TableProps) {
                           sketch={sketch}
                           player={me}
                           selected={selected}
+                          ready={legal.has(LOAD + slot)}
                           onPick={() => p.pick(selected ? null : { from: 'table', slot })}
                         />
                       </div>
@@ -169,13 +170,11 @@ export function Table(p: TableProps) {
           </div>
 
           <div class="kiln-open" ref={p.kilnRef}>
-            {p.stageOn ? null : (
-              <div class="kiln-plates">
-                {range(size).map((spot) => (
-                  <KilnSpot key={spot} spot={spot} game={game} session={session} mark={p.mark} art={!p.stageOn} />
-                ))}
-              </div>
-            )}
+            <div class="kiln-plates">
+              {range(size).map((spot) => (
+                <KilnSpot key={spot} spot={spot} game={game} session={session} mark={p.mark} compact={false} />
+              ))}
+            </div>
           </div>
 
           {p.stageOn
@@ -184,7 +183,7 @@ export function Table(p: TableProps) {
                 if (!at) return null;
                 return (
                   <div class="sign-at" key={spot} style={{ left: `${at.x}px`, top: `${at.y}px` }}>
-                    <KilnSpot spot={spot} game={game} session={session} mark={p.mark} art={false} />
+                    <KilnSpot spot={spot} game={game} session={session} mark={p.mark} compact />
                   </div>
                 );
               })
@@ -221,21 +220,22 @@ export function Table(p: TableProps) {
   );
 }
 
-function KilnSpot({ spot, game, session, mark, art }: { spot: number; game: Game; session: Session; mark: Mark | null; art: boolean }) {
+function KilnSpot({ spot, game, session, mark, compact }: {
+  spot: number; game: Game; session: Session; mark: Mark | null; compact: boolean;
+}) {
   const filled = spot < game.kiln.length;
   const seat = game.kilnSeats[spot];
   const marked = mark?.kind === 'kiln' && mark.index === spot;
+  const who = filled ? seatName(session.seats, seat!) : 'Open';
   return (
-    <div class={`spot${filled ? ' is-full' : ''}${marked ? ' marked' : ''}`} style={{ '--seat': SEAT_COLORS[seat ?? 0] }}>
+    <div
+      class={`spot${filled ? ' is-full' : ''}${marked ? ' marked' : ''}${compact ? ' is-compact' : ''}`}
+      style={{ '--seat': SEAT_COLORS[seat ?? 0] }}
+      aria-label={`Spot ${spot + 1}: ${who}`}
+    >
       <span class="spot-no">Spot {spot + 1}</span>
-      {filled ? (
-        <>
-          {art ? <PotDrawing id={game.kiln[spot]!} size={40} /> : null}
-          <span class="spot-who"><span class="pennant" aria-hidden="true" />{seatName(session.seats, seat!)}</span>
-        </>
-      ) : (
-        <span class="spot-who">Open</span>
-      )}
+      {filled && !compact ? <PotDrawing id={game.kiln[spot]!} size={40} /> : null}
+      <span class="spot-who">{filled ? <><span class="pennant" aria-hidden="true" />{who}</> : who}</span>
     </div>
   );
 }
@@ -265,7 +265,7 @@ function Workshop(p: TableProps & { me: Game['players'][number]; preview: number
   return (
     <footer class="workshop plate" aria-label="My workshop">
       <div class="work-bench">
-        <h2>Bench <span class="renown">{held(me)}</span> of {bench}</h2>
+        <h2><span class="pennant" style={{ '--seat': SEAT_COLORS[p.viewSeat] }} aria-hidden="true" /> {seatName(p.session.seats, p.viewSeat)}, bench <span class="renown">{held(me)}</span> of {bench}</h2>
         <div class="dabs-row">
           {glazes.map((g, i) => <Dab key={i} glaze={g} size={24} />)}
           {range(Math.max(0, bench - glazes.length)).map((i) => <Dab key={`e${i}`} glaze={0} size={24} empty />)}
@@ -304,6 +304,7 @@ function Workshop(p: TableProps & { me: Game['players'][number]; preview: number
               small
               sketch={sketch}
               player={me}
+              ready={legal.has(LOAD_PINNED + i)}
               selected={picked?.from === 'pin' && picked.index === i}
               onPick={() => p.pick(picked?.from === 'pin' && picked.index === i ? null : { from: 'pin', index: i })}
             />
