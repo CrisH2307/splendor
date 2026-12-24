@@ -232,6 +232,7 @@ recipe. Never draw a pot by hand.
   runs into the cracks and sets. They stand there finished for a moment, all of them, and then fly home.
 - A little smoke always rises from the chimney, and the fire colours it. Sparks and light come and go with the fire. Now and then a glint runs along the gold road.
 - In winter snow falls with the dusk. On the quiet table nothing moves in front of the town.
+- The lamp blinks while the coach thinks, so nobody wonders whether the button worked.
 - With less motion asked for, everything changes place at once and the kiln opens without the scene.
 
 ### Sound
