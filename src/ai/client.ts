@@ -31,13 +31,15 @@ export function createThinker(): Thinker {
       const stop = signal ? AbortSignal.any([signal, closing.signal]) : closing.signal;
       stop.throwIfAborted();
       const seed = Math.floor(Math.random() * 4294967296);
-      if (typeof Worker === 'undefined') return consider(game, level, w, new Rng(seed));
+      const here = () => consider(game, level, w, new Rng(seed));
+      if (typeof Worker === 'undefined') return here();
       const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
       try {
         return await new Promise<Thought>((done, fail) => {
           stop.addEventListener('abort', () => fail(stop.reason), { once: true });
           worker.onmessage = ({ data }: MessageEvent<Thought>) => done(data);
-          worker.onerror = (event) => fail(new Error(event.message || 'The rival stopped thinking'));
+          // Some browsers refuse workers. A short stutter is better than a rival who never moves.
+          worker.onerror = () => done(here());
           worker.postMessage({ game, level, seed });
         });
       } finally {
