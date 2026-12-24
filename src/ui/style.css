@@ -31,9 +31,9 @@ svg { display: block; }
 .hill {
   position: fixed; inset: 0;
   background:
-    radial-gradient(120% 60% at 24% 116%, #7daa4b 0 60%, transparent 60.4%),
-    radial-gradient(110% 100% at 82% 118%, #3e7b47 0 70%, transparent 70.3%),
-    radial-gradient(80% 80% at 12% 108%, #17463c 0 66%, transparent 66.3%),
+    radial-gradient(120% 60% at 24% 116%, var(--light) 0 60%, transparent 60.4%),
+    radial-gradient(110% 100% at 82% 118%, var(--meadow) 0 70%, transparent 70.3%),
+    radial-gradient(80% 80% at 12% 108%, var(--wood) 0 66%, transparent 66.3%),
     linear-gradient(#2e6db4 0%, #8fc3e8 44%, #ddeff6 62%);
 }
 .app[data-town='on'] .stage-canvas { opacity: 1; }
@@ -486,9 +486,9 @@ input[type='range'] { width: 100%; }
   .opening { inset: 8px 8px auto; max-height: calc(100dvh - 16px); max-width: none; }
   .hill {
     background:
-      radial-gradient(150% 40% at 20% 112%, #7daa4b 0 60%, transparent 60.4%),
-      radial-gradient(400% 130% at 76% 114%, #3e7b47 0 72%, transparent 72.2%),
-      radial-gradient(90% 100% at 6% 100%, #17463c 0 72%, transparent 72.3%),
+      radial-gradient(150% 40% at 20% 112%, var(--light) 0 60%, transparent 60.4%),
+      radial-gradient(400% 130% at 76% 114%, var(--meadow) 0 72%, transparent 72.2%),
+      radial-gradient(90% 100% at 6% 100%, var(--wood) 0 72%, transparent 72.3%),
       linear-gradient(#2e6db4 0%, #8fc3e8 18%, #ddeff6 34%);
   }
   .start-view { left: 24vw; right: 4vw; top: 54vh; bottom: 8vh; }

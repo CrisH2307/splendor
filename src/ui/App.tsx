@@ -7,6 +7,7 @@ import { audio } from '../audio/index.ts';
 import { newGame, type Game } from '../engine/game.ts';
 import type { Stage } from '../scene/api.ts';
 import { createStage } from '../scene/index.ts';
+import { landOn } from '../scene/seasons.ts';
 import { cabinetOf, wordOf } from '../session/cabinet.ts';
 import { decode, encode } from '../session/code.ts';
 import { tipFor } from '../session/guide.ts';
@@ -40,6 +41,8 @@ function useSwitch(key: string): [on: boolean, flip: () => void] {
   useEffect(() => store.setItem(key, on ? '1' : '0'), [on]);
   return [on, () => setOn(!on)];
 }
+
+const LAND = landOn(new Date());
 
 /** Words the browser remembers. */
 function useWords(key: string): [words: ReadonlySet<string>, add: (...more: string[]) => void] {
@@ -305,7 +308,7 @@ export function App() {
 
   return (
     <div class="app" data-town={town}>
-      <div class="hill" aria-hidden="true" />
+      <div class="hill" aria-hidden="true" style={{ '--light': LAND.light, '--meadow': LAND.meadow, '--wood': LAND.wood }} />
       <canvas class="stage-canvas" ref={canvas} aria-hidden="true" />
 
       {screen === 'start' ? (
