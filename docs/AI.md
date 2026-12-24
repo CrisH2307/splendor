@@ -80,21 +80,23 @@ node tools/arena.ts elder master --games 200
 
 ## Can its chances be trusted?
 
-The win chart after a game and the coach both show chances, so they have to mean something. In 1,200 games
-every chance the network gave was compared with what happened.
+The win chart after a game and the coach both show chances, so they have to mean something. In 10,000 games
+for two, and as many for four, every chance the network gave was compared with what happened.
 
-| It said | It came true |
-|---|---|
-| 3% | 3% |
-| 15% | 15% |
-| 25% | 27% |
-| 35% | 36% |
-| 46% | 46% |
-| 54% | 55% |
-| 65% | 64% |
-| 75% | 73% |
-| 85% | 86% |
-| 97% | 97% |
+| It said, 2 seats | It came true | It said, 4 seats | It came true |
+|---|---|---|---|
+| 3.5% | 3.1% | 3.7% | 2.3% |
+| 15.0% | 14.5% | 15.4% | 13.9% |
+| 25.2% | 24.9% | 24.8% | 25.1% |
+| 35.4% | 35.2% | 34.3% | 35.8% |
+| 45.6% | 45.0% | 44.5% | 46.1% |
+| 54.4% | 55.0% | 54.6% | 56.6% |
+| 64.6% | 64.8% | 64.7% | 67.2% |
+| 74.8% | 75.1% | 74.7% | 77.2% |
+| 85.0% | 85.5% | 84.7% | 87.3% |
+| 96.5% | 96.9% | 95.6% | 96.2% |
+
+For two it is right to within one point. For four it is a little too careful with a clear leader.
 
 ## The coach
 
