@@ -311,7 +311,7 @@ function Wedding() {
       <path d={ell(42, 92, 3.4, 3.8) + ell(54, 92, 3.4, 3.8)} fill={C.silver} {...LINE} stroke-width="1.6" />
       <Head kind="round" skin={S.pale}>
         <Hair kind="bob" color={C.hair} />
-        <Face mouth="grin" cheek={C.blush} />
+        <Face mouth="smile" cheek={C.blush} />
         <path d={FEDORA} fill={C.violet} {...LINE} />
         <path d="M55 23Q67 15 69 6Q62 11 54 22Z" fill={C.sky} {...LINE} stroke-width="1.6" />
       </Head>
@@ -392,7 +392,7 @@ function Toy() {
       <Head kind="round" skin={S.warm}>
         <Hair kind="crop" color={C.auburn} />
         <path d="M41 43h.01M44 44.5h.01M53 43h.01M56 44.5h.01M48.5 46h.01" stroke={C.brown} stroke-width="1.8" stroke-linecap="round" />
-        <Face mouth="grin" brow="up" />
+        <Face mouth="smile" brow="up" />
         <path d={TOY_CAP} fill={C.meadow} {...LINE} />
         <path d="M42 21H50V27H42Z" fill={C.cream} stroke={INK} stroke-width="1.2" />
       </Head>
