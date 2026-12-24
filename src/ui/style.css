@@ -102,7 +102,7 @@ button.quiet { border-color: transparent; background: transparent; }
 .topbar .wordmark { align-self: center; flex: none; filter: drop-shadow(0 2px 2px rgb(20 50 59 / 0.35)); }
 .potters { flex: 1; display: flex; gap: 8px; min-width: 0; }
 .potter {
-  position: relative; flex: 1 1 0; max-width: 290px; min-width: 0; min-height: 0;
+  position: relative; flex: 1 1 0; max-width: 290px; min-width: 0; min-height: 0; container-type: inline-size;
   justify-content: flex-start; gap: 10px; padding: 0 14px 5px;
   border: 0; border-radius: 10px; background: var(--snow); box-shadow: var(--lift);
   text-align: left; font-weight: 400;
@@ -122,6 +122,16 @@ button.quiet { border-color: transparent; background: transparent; }
 .potter-text b { font-size: 16px; font-weight: 750; }
 .potter-text span { font-size: 13px; min-height: 1.25em; }
 .potter-renown { font-size: 30px; line-height: 1; }
+/* A narrow one gives up the pennant for the name, and its frame takes the colour of the seat. */
+@container (max-width: 128px) {
+  .potter .pennant { display: none; }
+  .potter:not(.is-active)::before { border-color: var(--seat); opacity: 1; }
+  .potter .potter-text b { font-size: 14px; line-height: 1.05; white-space: normal; }
+}
+@container (max-width: 88px) {
+  .potter .potter-text b { font-size: clamp(11px, 3.3vw, 13px); }
+  .potter .potter-renown { font-size: 20px; }
+}
 .tools { display: flex; align-items: center; padding: 0 7px; }
 .tools button { width: 44px; min-height: 44px; padding: 0; border-color: transparent; background: transparent; }
 .tools button:hover:not(:disabled) { background: #e3eef2; }
@@ -576,10 +586,6 @@ input[type='range'] { width: 100%; }
   .potter-text b { font-size: 14px; }
   .potters:has(> :nth-child(4)) .potter { min-height: 36px; padding: 0 6px 8px 7px; gap: 3px; }
   .potters:has(> :nth-child(4)) .potter::after { inset: auto 7px 5px; height: 3px; }
-  .potters:has(> :nth-child(4)) .pennant { display: none; }
-  .potters:has(> :nth-child(4)) .potter-renown { font-size: 20px; }
-  .potters:has(> :nth-child(4)) b { font-size: clamp(11px, 3.5vw, 13px); line-height: 1.05; white-space: normal; }
-  .lessons { gap: 4px; }
   .board { --card-w: clamp(42px, 12.4vw, 50px); }
   .setup label { grid-template-columns: 11px 62px minmax(0, 1fr); gap: 9px; }
   .replay-buttons { gap: 6px; }
