@@ -7,14 +7,14 @@ import { EMPTY, kilnSize, type Game } from '../engine/game.ts';
  * Nothing here names a glaze, a form or a sketch, only how well they fit together, so what
  * is learned with one deck still holds when the deck is rebalanced.
  */
-export const INPUTS = 38;
+export const INPUTS = 41;
 
 const mine = new Float64Array(5);
 const shapes = new Float64Array(5);
 const totals = new Float64Array(4);
 
 export function describe(game: Game, seat: number, out: Float32Array, at: number): void {
-  const { players, rules, kiln, kilnSeats, kilnSeams, table } = game;
+  const { players, rules, kiln, kilnSeats, kilnSeams, table, jars } = game;
   const me = players[seat]!;
   const seats = players.length;
   const size = kilnSize(game);
@@ -60,7 +60,7 @@ export function describe(game: Game, seat: number, out: Float32Array, at: number
   }
   out[at + 6] = me.pots.length / 12;
   out[at + 12] = inside / size;
-  out[at + 13] = dabs / 9;
+  out[at + 13] = dabs / rules.bench;
   out[at + 14] = gold / 3;
   out[at + 15] = kinds / 5;
   out[at + 16] = me.pins.length / 3;
@@ -71,6 +71,9 @@ export function describe(game: Game, seat: number, out: Float32Array, at: number
   let pinned = 0;
   let fit = 0;
   let steep = 0;
+  let soon = 0;
+  let soonReady = 0;
+  let soonBest = 0;
   out[at + 17] = 0;
   out[at + 18] = 0;
   out[at + 19] = 0;
@@ -81,10 +84,15 @@ export function describe(game: Game, seat: number, out: Float32Array, at: number
     const { cost, renown, tier } = SKETCHES[id]!;
     let short = 0;
     let later = 0;
+    let help = 0;
     for (let g = 0; g < 5; g++) {
       const bill = cost[g]!;
       const gap = bill - me.mastery[g]! - me.dabs[g]!;
-      if (gap > 0) short += gap;
+      if (gap > 0) {
+        short += gap;
+        const poured = gap < jars[g]! ? gap : jars[g]!;
+        if (poured > help) help = poured;
+      }
       const rest = bill - mine[g]!;
       if (rest > 0) later += rest;
     }
@@ -97,6 +105,13 @@ export function describe(game: Game, seat: number, out: Float32Array, at: number
     if (miss === 0) {
       ready++;
       if (renown > readyBest) readyBest = renown;
+    }
+    // The same questions again, as if this potter could empty the most useful jar first.
+    const after = miss > help ? miss - help : 0;
+    if ((renown + 1) / (1 + after) > soon) soon = (renown + 1) / (1 + after);
+    if (after === 0) {
+      soonReady++;
+      if (renown > soonBest) soonBest = renown;
     }
     const lined = (renown + 1) / (1 + later);
     if (lined > fit) fit = lined;
@@ -138,4 +153,7 @@ export function describe(game: Game, seat: number, out: Float32Array, at: number
   out[at + 35] = seats === 3 ? 1 : 0;
   out[at + 36] = seats === 4 ? 1 : 0;
   out[at + 37] = game.turn / (seats * 40);
+  out[at + 38] = soon / 6;
+  out[at + 39] = Math.min(soonReady, 8) / 8;
+  out[at + 40] = soonBest / 5;
 }
