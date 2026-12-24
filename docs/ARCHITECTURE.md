@@ -32,6 +32,7 @@ A folder may use everything below it and nothing above it. `engine` uses nothing
 | `src/audio` | Every sound, and the music |
 | `src/ui` | The page |
 | `tools` | Training, matches, balance, puzzles, pictures and the playtest. They run with Node, not in the page |
+| `public` | The name and the picture for the home screen of a phone |
 
 ## One turn
 
