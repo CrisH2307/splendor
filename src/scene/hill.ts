@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { CLAY, GOLD_TONES } from '../art/palette.ts';
 import { alps } from './alps.ts';
 import { clamp01, ease, fbm, hash } from './noise.ts';
-import { CRACK, GRID, ground, heightAt, LAKE, PATH, SIDE_CRACKS, TRACK, WATER, type XZ } from './world.ts';
+import { CRACK, GRID, ground, heightAt, isClear, LAKE, PATH, SIDE_CRACKS, TRACK, WATER, type XZ } from './world.ts';
 
 /** The painted colours of the scene, from the direction contract. Glaze, clay and gold come from palette.ts. */
 export const SCENE = {
@@ -82,6 +82,7 @@ function terrain(): THREE.Mesh {
   const light = new THREE.Color(SCENE.meadowLight);
   const pine = new THREE.Color(SCENE.pine);
   const rock = new THREE.Color(SCENE.rock);
+  const pale = new THREE.Color(SCENE.rockLight);
   const water = new THREE.Color(SCENE.water);
   const clay = new THREE.Color(CLAY[0]);
   const road = new THREE.Color(SCENE.road);
@@ -98,20 +99,18 @@ function terrain(): THREE.Mesh {
       const jm = Math.max(0, j - 1);
       const slope = Math.hypot((g.h[j * cols + ip]! - g.h[j * cols + im]!) / (2 * step), (g.h[jp * cols + i]! - g.h[jm * cols + i]!) / (2 * step));
       const patch = fbm(x * 0.06 + 11, z * 0.06, 9);
-      // Mown meadows are stripes on a patch of lighter grass; the rest is deeper grass.
       // Mown stripes are thin and follow the contours, so they bend with the slope.
       const mown = Math.sin((x * 0.2 + z * 0.09 + h * 0.5) * 2.4) > 0.1 ? light : meadow;
       c.copy(meadow).lerp(light, fbm(x * 0.2, z * 0.2, 4) * 0.4);
       if (patch > 0.3) c.lerp(mown, 0.85);
       if (h > 3.2 && fbm(x * 0.2 + 5, z * 0.2, 6) > 0.45) c.lerp(pine, 0.85);
       if (slope > 0.9) c.lerp(rock, clamp01((slope - 0.9) * 0.9));
-      if (h > 9) c.lerp(new THREE.Color(SCENE.rockLight), clamp01((h - 9) * 0.1));
+      if (h > 9) c.lerp(pale, clamp01((h - 9) * 0.1));
       // The last strip turns into the plain meadow that goes on in front of it.
       c.lerp(meadow, ease(30, 48, z));
       const dPit = Math.hypot(x + 4.5, z - 6);
       if (dPit < 2.6) c.lerp(clay, ease(2.6, 1.6, dPit) * 0.9);
-      if (g.river[k]! < 0.9) c.copy(water);
-      if (g.lake[k]! < 0.95) c.copy(water).lerp(road, 0);
+      if (g.river[k]! < 0.9 || g.lake[k]! < 0.95) c.copy(water);
       if (g.track[k]! < 0.7) c.lerp(road, 0.8);
       positions[k * 3] = x;
       positions[k * 3 + 1] = h;
@@ -171,7 +170,6 @@ function sails(): THREE.Mesh[] {
     return mesh;
   });
 }
-
 
 /** Pale blue air between the hill and the far range, thickest at the valley floor. */
 function haze(): { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial } {
@@ -235,9 +233,7 @@ function forest(count: number, houses: readonly Placed[], box: { x0: number; x1:
     if (density < 0.5 || (z > -2 && density < 0.62)) continue;
     const h = heightAt(x, z);
     if (h < 1.4) continue;
-    const g = ground();
-    const k = Math.round((z - GRID.z0) / GRID.step) * GRID.cols + Math.round((x - GRID.x0) / GRID.step);
-    if (g.track[k]! < 2.5 || g.crack[k]! < 1.8 || g.river[k]! < 1.6 || g.lake[k]! < 0.5 || inKiln(x, z)) continue;
+    if (!isClear(x, z, 2.5, 1.8, 1.6, 0.5) || inKiln(x, z)) continue;
     if (Math.hypot(x - VILLAGE.x, (z - VILLAGE.z) * 1.6) < VILLAGE.r || houses.some((p) => Math.hypot(p.x - x, p.z - z) < 2.6)) continue;
     spots.push({ x, y: h, z, s: 0.75 + pick(i, 13) * 0.55, turn: pick(i, 14) * 6.28, tone: pick(i, 15) });
   }
@@ -264,13 +260,11 @@ const inKiln = (x: number, z: number) => x > KILN_ZONE.x0 && x < KILN_ZONE.x1 &&
 /** Houses scattered round sites by a fixed seed, kept off the road, the crack, the water and the kiln. */
 function scatter(count: number, salt: number, site: (i: number) => XZ, spread: number): Placed[] {
   const placed: Placed[] = [];
-  const g = ground();
   for (let i = 0; i < count * 40 && placed.length < count; i++) {
     const [sx, sz] = site(i);
     const x = sx + (pick(i, salt) - 0.5) * spread;
     const z = sz + (pick(i, salt + 1) - 0.5) * spread * 0.7;
-    const k = Math.round((z - GRID.z0) / GRID.step) * GRID.cols + Math.round((x - GRID.x0) / GRID.step);
-    if (g.track[k]! < 2 || g.crack[k]! < 2.4 || g.river[k]! < 2.2 || g.lake[k]! < 0.6 || inKiln(x, z)) continue;
+    if (!isClear(x, z, 2, 2.4, 2.2, 0.6) || inKiln(x, z)) continue;
     if (Math.hypot(x - TOWER.x, z - TOWER.z) < 2.4 || Math.hypot(x - CHURCH.x, z - CHURCH.z) < 3) continue;
     if (placed.some((p) => Math.hypot(p.x - x, p.z - z) < 1.25)) continue;
     const y = heightAt(x, z);
@@ -346,7 +340,6 @@ function landmarks(): THREE.Group {
   return group;
 }
 
-
 /** A few haystacks on the open meadows, pale straw in round heaps. */
 function haystacks(count: number): THREE.InstancedMesh {
   const spots: Placed[] = [];
@@ -354,9 +347,7 @@ function haystacks(count: number): THREE.InstancedMesh {
     const x = -40 + pick(i, 41) * 70;
     const z = -6 + pick(i, 42) * 20;
     if (fbm(x * 0.06 + 11, z * 0.06, 9) < 0.55) continue;
-    const g = ground();
-    const k = Math.round((z - GRID.z0) / GRID.step) * GRID.cols + Math.round((x - GRID.x0) / GRID.step);
-    if (g.track[k]! < 2 || g.crack[k]! < 2.2 || g.river[k]! < 2 || g.lake[k]! < 0.6 || inKiln(x, z)) continue;
+    if (!isClear(x, z, 2, 2.2, 2, 0.6) || inKiln(x, z)) continue;
     const y = heightAt(x, z);
     if (y < 1 || y > 6) continue;
     spots.push({ x, y, z, turn: 0 });
@@ -373,9 +364,7 @@ function bushes(count: number, band = { z0: -12, z1: 6 }): THREE.InstancedMesh {
   for (let i = 0; i < count * 10 && spots.length < count; i++) {
     const x = -30 + pick(i, 51) * 46;
     const z = band.z0 + pick(i, 52) * (band.z1 - band.z0);
-    const g = ground();
-    const k = Math.round((z - GRID.z0) / GRID.step) * GRID.cols + Math.round((x - GRID.x0) / GRID.step);
-    if (g.track[k]! < 1.6 || g.crack[k]! < 1.8 || g.river[k]! < 1.6 || g.lake[k]! < 0.8 || inKiln(x, z)) continue;
+    if (!isClear(x, z, 1.6, 1.8, 1.6, 0.8) || inKiln(x, z)) continue;
     spots.push({ x, y: heightAt(x, z), z, s: 0.35 + pick(i, 53) * 0.45 });
   }
   const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length);
@@ -389,7 +378,6 @@ function bushes(count: number, band = { z0: -12, z1: 6 }): THREE.InstancedMesh {
   });
   return mesh;
 }
-
 
 /** A split-rail fence along a line on the meadow, posts and two rails. */
 function fence(from: XZ, to: XZ): THREE.Mesh {
@@ -430,7 +418,6 @@ function barn(x: number, z: number, turn: number): THREE.Group {
   return group;
 }
 
-
 /** Wild flowers in drifts: tiny white, pink and violet dabs. The last stroke layer paints them. */
 function flowers(count: number): THREE.InstancedMesh {
   const spots: { x: number; y: number; z: number }[] = [];
@@ -438,9 +425,7 @@ function flowers(count: number): THREE.InstancedMesh {
     const x = -44 + pick(i, 71) * 78;
     const z = -2 + pick(i, 72) * 24;
     if (fbm(x * 0.32 + 3, z * 0.32, 19) < 0.58) continue;
-    const g = ground();
-    const k = Math.round((z - GRID.z0) / GRID.step) * GRID.cols + Math.round((x - GRID.x0) / GRID.step);
-    if (g.track[k]! < 1.4 || g.crack[k]! < 1.8 || g.river[k]! < 1.6 || g.lake[k]! < 0.8 || inKiln(x, z)) continue;
+    if (!isClear(x, z, 1.4, 1.8, 1.6, 0.8) || inKiln(x, z)) continue;
     spots.push({ x, y: heightAt(x, z), z });
   }
   const mesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.06, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length);

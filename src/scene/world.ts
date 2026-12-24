@@ -124,6 +124,13 @@ export function ground(): Ground {
   return cache;
 }
 
+/** True when a point keeps these distances from the road, the crack and the river, and stands this far up the shore (0 to 1). */
+export function isClear(x: number, z: number, track: number, crack: number, river: number, shore: number): boolean {
+  const g = ground();
+  const k = Math.round((z - GRID.z0) / GRID.step) * GRID.cols + Math.round((x - GRID.x0) / GRID.step);
+  return g.track[k]! >= track && g.crack[k]! >= crack && g.river[k]! >= river && g.lake[k]! >= shore;
+}
+
 /** Height of the ground at any point, bilinear from the grid. */
 export function heightAt(x: number, z: number): number {
   const g = ground();
