@@ -20,9 +20,9 @@ export function cuesDuring(events: readonly GameEvent[], acted: boolean): Cue[] 
       case 'open': return acted
         ? [
             { sound: 'kiln-shut', at: LOAD_SECONDS },
-            { sound: 'kiln-roar', at: LOAD_SECONDS + firingOf(0).ignite },
-            { sound: 'kiln-open', at: LOAD_SECONDS + firingOf(0).open },
-            ...e.pots.map((_, spot): Cue => ({ sound: 'pot-home', at: LOAD_SECONDS + firingOf(spot).gone })),
+            { sound: 'kiln-roar', at: LOAD_SECONDS + firingOf(0, e.pots.length).ignite },
+            { sound: 'kiln-open', at: LOAD_SECONDS + firingOf(0, e.pots.length).open },
+            ...e.pots.map((_, spot): Cue => ({ sound: 'pot-home', at: LOAD_SECONDS + firingOf(spot, e.pots.length).gone })),
           ]
         : [{ sound: 'kiln-open', at: 0.2 }];
       default: return [];

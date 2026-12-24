@@ -303,10 +303,10 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
         }
       },
       update(t) {
-        night = nightAt(t);
+        night = nightAt(spots, t);
         look(night);
         for (let spot = 0; spot < spots; spot++) {
-          const f = firingOf(spot);
+          const f = firingOf(spot, spots);
           kiln!.setFlame(spot, flameAt(f, t));
           kiln!.setDoor(spot, doorAt(f, t));
           const slot = taken[spot];
