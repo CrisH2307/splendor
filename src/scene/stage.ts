@@ -12,6 +12,8 @@ import { CRACK, heightAt } from './world.ts';
 
 const FOV = 32;
 const REPAINT_DELAY = 150;
+/** One 4K screen. The painting takes 40 bytes for each pixel, and a brush needs no finer grid. */
+const MOST_PIXELS = 3840 * 2160;
 const FRAME_GAP = 1000 / 30;
 /** Which way each potter's pots fly: seat 0 down toward the viewer, the others to the right. */
 const FLIGHT: readonly THREE.Vector3[] = [new THREE.Vector3(0.8, -7, 6), new THREE.Vector3(16, 0.6, 2), new THREE.Vector3(16, 1.6, -1), new THREE.Vector3(16, 2.4, -2)];
@@ -169,7 +171,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   /** Puts the camera so the whole kiln sits inside the open area, which is the whole canvas when none is set. */
   function fit(): void {
     const { w, h } = size();
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MOST_PIXELS / (w * h)));
     const had = renderer.getSize(new THREE.Vector2());
     if (had.x !== w || had.y !== h || renderer.getPixelRatio() !== ratio) {
       renderer.setPixelRatio(ratio);
