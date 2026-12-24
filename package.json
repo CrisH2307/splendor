@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "check": "tsc",
     "playtest": "vite build && node tools/playtest.ts",
+    "deploy": "sh tools/deploy.sh",
     "test": "node --test \"src/**/*.test.ts\" \"tools/**/*.test.ts\""
   },
   "dependencies": {
