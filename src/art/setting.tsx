@@ -90,7 +90,7 @@ export function KilnDrawing({ spots, pots }: { spots: number; pots: readonly Kil
   const step = 18;
   const height = 172 + spots * step;
   return (
-    <svg class="kiln-drawing" viewBox={`0 0 ${spots * 116 + 44} ${height}`} aria-hidden="true">
+    <svg class="kiln-drawing" viewBox={`0 0 ${spots * 116 + 44} ${height}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <pattern id={bricks} width="28" height="20" patternUnits="userSpaceOnUse">
         <rect width="28" height="20" fill="#8a3324" />
         <path d="M1 1h12v8H1zM15 1h12v8H15zM-6 11H6v8H-6zM8 11h12v8H8zM22 11h12v8H22z" fill="#c8452e" />

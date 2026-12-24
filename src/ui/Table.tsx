@@ -27,7 +27,8 @@ export interface TableProps {
   /** What a hint or a tip is about, for example 'jar:2', 'slot:7' or 'kiln'. */
   point: string | null;
   message: ComponentChildren;
-  stageOn: boolean;
+  /** The town is not drawn in 3D, so the kiln needs a drawing. */
+  flat: boolean;
   /** The part of the window that belongs to the kiln. */
   viewRef: { current: HTMLElement | null };
   tools: ComponentChildren;
@@ -68,7 +69,7 @@ export function Table(p: TableProps) {
       <div class="hillside">
       <section class="kiln" aria-label="The kiln">
         <div class="kiln-view" ref={(el) => { p.viewRef.current = el; }} />
-        {p.stageOn ? null : <KilnDrawing spots={spots} pots={game.kiln.map((sketch, i) => ({ sketch, seams: game.kilnSeams[i]!, seat: game.kilnSeats[i]! }))} />}
+        {p.flat ? <KilnDrawing spots={spots} pots={game.kiln.map((sketch, i) => ({ sketch, seams: game.kilnSeams[i]!, seat: game.kilnSeats[i]! }))} /> : null}
         <p class="sr-only">{inKiln.length > 0 ? `In the kiln: ${inKiln.join(', ')}.` : 'The kiln is empty.'}</p>
         <div class={`sign${pointed('kiln')}`}><Lettering text={left === 1 ? 'Last spot' : `${left} of ${spots} spots left`} /></div>
         {p.skip ? <button type="button" class="skip" onClick={p.skip}>Skip</button> : null}

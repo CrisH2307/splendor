@@ -43,7 +43,9 @@ export function App() {
   const [screen, setScreen] = useState<'start' | 'play' | 'replay'>('start');
   const [plate, setPlate] = useState<'menu' | 'help' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [stageOn, setStageOn] = useState(false);
+  /** The 3D town takes a moment to load, and some browsers cannot draw it at all. */
+  const [town, setTown] = useState<'loading' | 'on' | 'off'>('loading');
+  const stageOn = town === 'on';
   const [soundOn, flipSound] = useSwitch('goldseam.sound');
   const [musicOn, flipMusic] = useSwitch('goldseam.music');
   /** The sketch somebody is looking at, by its number, so it stays open while rivals move. */
@@ -77,7 +79,7 @@ export function App() {
       if (closed) made?.dispose();
       else {
         stage.current = made;
-        setStageOn(made !== null);
+        setTown(made ? 'on' : 'off');
       }
     });
     return () => {
@@ -243,7 +245,7 @@ export function App() {
   );
 
   return (
-    <div class="app" data-stage={stageOn ? 'on' : 'off'}>
+    <div class="app" data-town={town}>
       <div class="hill" aria-hidden="true" />
       <canvas class="stage-canvas" ref={canvas} aria-hidden="true" />
 
@@ -253,6 +255,7 @@ export function App() {
           fresh={tipsOn && told.size === 0}
           viewRef={view}
           soundOn={soundOn}
+          flat={town === 'off'}
           onSound={flipSound}
           onBegin={(seats, daily) => begin(seats, daily ? todaySeed(new Date()) : randomSeed())}
           onContinue={() => {
@@ -297,7 +300,7 @@ export function App() {
                 <button type="button" class="quiet" onClick={flipTips}>No more tips</button>
               </>
             )) : null}
-            stageOn={stageOn}
+            flat={town === 'off'}
             viewRef={view}
             tools={
               <div class="tools plate">

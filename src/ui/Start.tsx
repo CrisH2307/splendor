@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { LEVELS, type Level } from '../ai/client.ts';
-import { Icon, Lettering, Wordmark } from '../art/index.tsx';
+import { Icon, KilnDrawing, Lettering, Wordmark } from '../art/index.tsx';
 import { PERSON, type Seat } from '../session/session.ts';
 import { Pennant } from './parts.tsx';
 import { Dialog } from './Plates.tsx';
@@ -15,6 +15,9 @@ const QUICK: readonly Chair[] = ['journeyman', 'journeyman', 'nobody'];
 /** Kinder rivals while the tips explain the game. */
 const FIRST: readonly Chair[] = ['apprentice', 'apprentice', 'nobody'];
 
+/** Pots for the kiln on the start screen: a vase, a teapot and a plate. */
+const SHOWN = [5, 11, 16].map((sketch, seat) => ({ sketch, seams: seat === 1 ? 2 : 0, seat }));
+
 /** The first potter is always the person at this screen. */
 const seatsFor = (chairs: readonly Chair[]): Seat[] => [
   PERSON,
@@ -22,10 +25,12 @@ const seatsFor = (chairs: readonly Chair[]): Seat[] => [
     chair === 'nobody' ? [] : chair === 'friend' ? [PERSON] : [{ kind: 'computer', level: chair, name: RIVAL_NAMES[i]! }]),
 ];
 
-export function Start({ saved, fresh, viewRef, soundOn, onSound, onBegin, onContinue, onHelp }: {
+export function Start({ saved, fresh, flat, viewRef, soundOn, onSound, onBegin, onContinue, onHelp }: {
   saved: boolean;
   /** Nobody has played on this browser yet. */
   fresh: boolean;
+  /** This browser cannot draw the town in 3D. */
+  flat: boolean;
   viewRef: { current: HTMLElement | null };
   soundOn: boolean;
   onSound(): void;
@@ -40,7 +45,7 @@ export function Start({ saved, fresh, viewRef, soundOn, onSound, onBegin, onCont
   );
   return (
     <main class="start">
-      <div class="start-view" ref={(el) => { viewRef.current = el; }} />
+      <div class="start-view" ref={(el) => { viewRef.current = el; }}>{flat ? <KilnDrawing spots={4} pots={SHOWN} /> : null}</div>
       <header>
         <h1><Wordmark height={132} /></h1>
         <p class="lede"><Lettering text="Two to four potters share one kiln." edge="#16336b" /></p>

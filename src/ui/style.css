@@ -37,7 +37,7 @@ svg { display: block; }
     radial-gradient(70% 38% at 8% 96%, #17463c 0 42%, transparent 43%),
     linear-gradient(#2e6db4 0%, #8fc3e8 58%, #ddeff6 80%);
 }
-.app[data-stage='on'] .hill { display: none; }
+.app[data-town='on'] .hill { display: none; }
 
 /* Enamel: white, one thin ink line set in from the edge, a shadow that falls down. */
 .plate { position: relative; background: var(--snow); border-radius: 10px; box-shadow: var(--lift); }
@@ -219,7 +219,8 @@ button.quiet { border-color: transparent; background: transparent; }
 .kiln > * { pointer-events: auto; }
 .kiln > .sign { position: absolute; top: 8px; left: 0; pointer-events: none; }
 .kiln-view { position: absolute; inset: 54px 0 56px; }
-.kiln-drawing { position: absolute; inset: 56px 0 60px; width: 100%; height: calc(100% - 116px); }
+.kiln-drawing { position: absolute; inset: 56px 0 24px; width: 100%; height: calc(100% - 80px); }
+.start-view .kiln-drawing { inset: 0; height: 100%; }
 .raw-pot { opacity: 0.85; }
 .skip { position: absolute; top: 8px; right: 0; box-shadow: var(--lift); }
 .message { position: absolute; right: 0; top: 8px; max-width: min(100%, 312px); padding: 14px 18px; display: grid; gap: 10px; font-size: 16px; animation: arrive 320ms var(--ease); }
