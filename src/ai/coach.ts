@@ -152,7 +152,7 @@ export function facts(game: Game, move: number, names: readonly string[]): { fir
   }
   if (info.kind === 'pin') {
     const gold = after.gold < game.gold;
-    if (gold) reasons.push({ text: 'Above all you want the gold.', cause: { gold: true }, vague: true });
+    if (gold) reasons.push({ text: 'The gold matters most, because it can stand in for any glaze.', cause: { gold: true }, vague: true });
     return { first: `It saves the ${nameOf(sketch!)} for you${gold ? ' and gives you a gold' : ''}.`, reasons };
   }
 
