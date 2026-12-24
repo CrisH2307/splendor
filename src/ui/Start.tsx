@@ -9,7 +9,11 @@ import { RIVAL_NAMES, cap } from './text.ts';
 /** Who sits in a rival's chair: a computer of some level, a friend at this screen, or nobody. */
 type Chair = Level | 'friend' | 'nobody';
 
+const HOW_HARD: Record<Level, string> = { apprentice: 'easy', journeyman: 'medium', master: 'hard', elder: 'very hard' };
+
 const QUICK: readonly Chair[] = ['journeyman', 'journeyman', 'nobody'];
+/** Kinder rivals while the tips explain the game. */
+const FIRST: readonly Chair[] = ['apprentice', 'apprentice', 'nobody'];
 
 /** The first potter is always the person at this screen. */
 const seatsFor = (chairs: readonly Chair[]): Seat[] => [
@@ -18,8 +22,10 @@ const seatsFor = (chairs: readonly Chair[]): Seat[] => [
     chair === 'nobody' ? [] : chair === 'friend' ? [PERSON] : [{ kind: 'computer', level: chair, name: RIVAL_NAMES[i]! }]),
 ];
 
-export function Start({ saved, viewRef, soundOn, onSound, onBegin, onContinue, onHelp }: {
+export function Start({ saved, fresh, viewRef, soundOn, onSound, onBegin, onContinue, onHelp }: {
   saved: boolean;
+  /** Nobody has played on this browser yet. */
+  fresh: boolean;
   viewRef: { current: HTMLElement | null };
   soundOn: boolean;
   onSound(): void;
@@ -41,7 +47,7 @@ export function Start({ saved, viewRef, soundOn, onSound, onBegin, onContinue, o
       </header>
       <nav class="signpost" aria-label="Start">
         {saved ? sign('Continue', onContinue, true) : null}
-        {sign('Quick game', () => onBegin(seatsFor(QUICK), false), !saved)}
+        {fresh ? sign('First game', () => onBegin(seatsFor(FIRST), false), !saved) : sign('Quick game', () => onBegin(seatsFor(QUICK), false), !saved)}
         {sign('New game', () => setSetup(true))}
         {sign("Today's kiln", () => onBegin(seatsFor(QUICK), true))}
         {sign('How to play', onHelp)}
@@ -57,7 +63,7 @@ export function Start({ saved, viewRef, soundOn, onSound, onBegin, onContinue, o
                 <Pennant seat={i + 1} />
                 <span>{chair === 'friend' || chair === 'nobody' ? `Chair ${i + 2}` : RIVAL_NAMES[i]}</span>
                 <select value={chair} onChange={(e) => setChairs(chairs.with(i, e.currentTarget.value as Chair))}>
-                  {LEVELS.map((level) => <option key={level} value={level}>{cap(level)}</option>)}
+                  {LEVELS.map((level) => <option key={level} value={level}>{cap(level)}, {HOW_HARD[level]}</option>)}
                   <option value="friend">A friend at this screen</option>
                   {i > 0 ? <option value="nobody">Nobody</option> : null}
                 </select>
