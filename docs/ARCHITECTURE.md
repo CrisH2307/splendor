@@ -40,8 +40,8 @@ A folder may use everything below it and nothing above it. `engine` uses nothing
    dabs poured", "the kiln opened".
 3. The move joins the game and the game is saved at once, before anything moves on the screen. Closing the
    window in the middle of a scene loses nothing.
-4. That list of events is acted out three times in step. Glaze flies across the page, the kiln plays its
-   scene, and the sounds follow the same timetable (`src/scene/timeline.ts`).
+4. That list of events is acted out in three places at once. Glaze flies across the page, the kiln plays its
+   scene, and the sounds are heard. All three follow one timetable (`src/scene/timeline.ts`).
 5. When the scene is over, the next potter is on turn. A rival thinks in a Web Worker made for this one
    thought, so the page never stutters, and a thought nobody needs any more is simply ended.
 
