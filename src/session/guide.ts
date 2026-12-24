@@ -80,7 +80,7 @@ const LESSONS: readonly (readonly [id: string, lesson: Lesson])[] = [
   ['price', (game, seat) => {
     const me = game.players[seat]!;
     const slot = held(me) === 0 ? -1 : slotWith(game, (id) => shortfall(me, id) > 0, (id) => shortfall(me, id));
-    return slot < 0 ? null : { text: `This ${nameOf(game.table[slot]!)} is within reach. The discs under it fill up as you collect its price.`, point: `slot:${slot}` };
+    return slot < 0 ? null : { text: `This ${nameOf(game.table[slot]!)} is within reach. The dabs under it fill up as you collect its price.`, point: `slot:${slot}` };
   }],
   ['collector', (game, seat) => {
     const me = game.players[seat]!;
