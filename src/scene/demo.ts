@@ -9,11 +9,21 @@ import { SCENE } from './hill.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const body = document.body;
-let quality: 'high' | 'low' = 'high';
+let quality: 'high' | 'low' = new URLSearchParams(location.search).has('low') ? 'low' : 'high';
 let stage: Stage | null = null;
 let turntable: Turntable | null = null;
-let game: Game = newGame(2, 2026);
+const params = new URLSearchParams(location.search);
+const seats = Number(params.get('seats') ?? 4);
+let game: Game = newGame(seats, 2026);
 let wallDone = false;
+
+/** The open areas the page gives the kiln, one per screen the table and start screens use. */
+const FRAMES: Record<string, { x: number; y: number; width: number; height: number }> = {
+  start: { x: 760, y: 330, width: 630, height: 360 },
+  table: { x: 880, y: 200, width: 544, height: 420 },
+  table1180: { x: 700, y: 190, width: 470, height: 370 },
+  phone: { x: 0, y: 120, width: 390, height: 180 },
+};
 
 /** Takes the first load when there is one, so the kiln fills with real moves. */
 function policy(state: Game): number {
@@ -50,8 +60,8 @@ function showyOpening(): Opening {
   throw new Error('No kiln opening found in 60 seeds');
 }
 
-function someGame(): Game {
-  let state = newGame(4, 2026);
+function someGame(count: number): Game {
+  let state = newGame(count, 2026);
   while (state.kiln.length < 2) state = play(state, policy(state));
   return state;
 }
@@ -59,15 +69,15 @@ function someGame(): Game {
 const opening = showyOpening();
 
 async function town(): Promise<void> {
-  if (!stage) stage = await createStage($<HTMLCanvasElement>('stage'), { quality, still: location.search.includes('still') });
+  if (!stage) stage = await createStage($<HTMLCanvasElement>('stage'), { quality, still: params.has('still') });
   if (!stage) {
     body.insertAdjacentHTML('beforeend', '<p style="position:fixed;bottom:12px;left:12px;color:#fff">No 3D here.</p>');
     return;
   }
   body.dataset.view = 'town';
   stage.show(game);
-  const page = location.search.includes('page');
-  stage.frame(page ? { x: innerWidth * 0.6, y: 0, width: innerWidth * 0.4, height: innerHeight } : { x: 0, y: 0, width: innerWidth, height: innerHeight });
+  const frame = FRAMES[params.get('frame') ?? ''];
+  stage.frame(frame ?? { x: 0, y: 0, width: innerWidth, height: innerHeight });
 }
 
 /** Every fired pot in a grid, to check the glaze and the gold for each sketch at once. */
@@ -113,9 +123,10 @@ async function turn(): Promise<void> {
   turntable?.show(SKETCHES.length - 4, 3);
 }
 
+/** Picks a game and a frame by URL: ?seats=2|3|4 &frame=start|table|table1180|phone &still &low. */
 const actions: Record<string, () => void | Promise<void>> = {
-  empty: () => { game = newGame(4, 2026); return town(); },
-  some: () => { game = someGame(); return town(); },
+  empty: () => { game = newGame(seats, 2026); return town(); },
+  some: () => { game = someGame(seats); return town(); },
   opening: () => {
     game = opening.before;
     return town().then(() => stage?.play(opening.events, opening.after));
