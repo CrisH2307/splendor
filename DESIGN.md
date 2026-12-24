@@ -212,7 +212,7 @@ recipe. Never draw a pot by hand.
 - **Jar.** The glaze stands as high in the glass as there are dabs in it. Nine fill it.
 - **Collector.** A portrait, a shield, and what they wish for. Wishes that are met are solid, the others are pale.
 - **Buttons.** White with a thin line. The one main action is brick. Quiet buttons have no box until you point at them.
-  They are 42 high or more, and the tools on a phone 40. Only a few small ones inside a plate are lower, down to 30.
+  They are 42 high or more, and the tools on a phone 40. Only a few small ones are lower, down to 30.
 - **Tips and hints.** One short plate, and a dashed ink outline round the thing it talks about. A sign turns to ink instead.
 - **Chart of chances.** Bands in the seat colours that always add up to the whole height, with two pixels of snow between
   them. The numbers stand below in ink, next to the name.
