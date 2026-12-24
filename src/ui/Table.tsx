@@ -65,6 +65,7 @@ export function Table(p: TableProps) {
         {p.tools}
       </header>
 
+      <div class="hillside">
       <section class="kiln" aria-label="The kiln">
         <div class="kiln-view" ref={(el) => { p.viewRef.current = el; }} />
         {p.stageOn ? null : <KilnDrawing spots={spots} pots={game.kiln.map((sketch, i) => ({ sketch, seams: game.kilnSeams[i]!, seat: game.kilnSeats[i]! }))} />}
@@ -100,6 +101,7 @@ export function Table(p: TableProps) {
             </div>
           ))}
         </section>
+      </div>
       </div>
 
       <section class="jars" aria-label="Glaze jars">

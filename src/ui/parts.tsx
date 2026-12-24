@@ -49,6 +49,7 @@ export function SketchCard({ sketch, player, rivals = [], selected = false, onPi
     rivals.length > 0 ? `${listOf(rivals.map((r) => r.name))} can load it too.` : '',
   ].filter(Boolean).join(' ');
   return (
+    <div class="card-box">
     <button type="button" class={`sketch${selected ? ' is-selected' : ''}`} aria-pressed={selected} aria-label={label} onClick={onPick}>
       <span class="scene"><Landscape tier={tier} /><PotDrawing id={sketch} /></span>
       {renown > 0 ? <span class="shield"><Lettering text={`${renown}`} weight={11} /></span> : null}
@@ -57,6 +58,7 @@ export function SketchCard({ sketch, player, rivals = [], selected = false, onPi
       <span class="caption">{potName(sketch)}</span>
       <Price player={player} sketch={sketch} />
     </button>
+    </div>
   );
 }
 
@@ -75,7 +77,8 @@ export function CollectorCard({ id, player, rivals }: { id: number; player: Play
   ]);
   const pleased = isPleased(c, player);
   return (
-    <li class={`collector${pleased ? ' is-pleased' : ''}`} data-collector={id} title={`${c.name} wants ${wants}`}>
+    <li class="collector" data-collector={id} title={`${c.name} wants ${wants}`}>
+      <div class={`arch${pleased ? ' is-pleased' : ''}`}>
       <span class="sr-only">{`${c.name} brings ${c.renown} renown for ${wants}. ${pleased ? 'Will visit you at the next opening.' : ''}`}</span>
       <span class="window" aria-hidden="true"><Square /><CollectorPortrait id={id} size={96} /></span>
       <span class="shield" aria-hidden="true"><Lettering text={`${c.renown}`} weight={11} /></span>
@@ -84,6 +87,7 @@ export function CollectorCard({ id, player, rivals }: { id: number; player: Play
       <span class="wishes" aria-hidden="true">
         {pleased ? 'Will visit you' : wishes.map(({ key, done, mark }) => <span key={key} class={done ? 'is-done' : ''}>{mark(done)}</span>)}
       </span>
+      </div>
     </li>
   );
 }

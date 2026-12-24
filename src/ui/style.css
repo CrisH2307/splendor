@@ -8,9 +8,6 @@
   --focus: #1f5fb4;
   --lift: 0 1px 0 rgb(20 50 59 / 0.3), 0 9px 16px -8px rgb(20 50 59 / 0.6);
   --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
-  /* Three rows of sketches always fit the window, and every other size follows them. */
-  --card-h: clamp(122px, calc((100dvh - 372px) / 3), 236px);
-  --card-w: calc(var(--card-h) * 0.76);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--ink);
   accent-color: var(--ink);
@@ -85,8 +82,11 @@ button.quiet { border-color: transparent; background: transparent; }
 .sign.is-left { padding: 0 14px 0 28px; }
 .sign.is-left::before, .sign.is-left::after { scale: -1 1; }
 
-/* The table */
+/* The table. Three rows of sketches always fit the window, and every other size follows them. */
 .table {
+  --gap: 10px;
+  --card-h: clamp(122px, calc((100dvh - 372px) / 3), 236px);
+  --card-w: max(112px, calc(var(--card-h) * 0.76));
   position: fixed; inset: 0;
   display: grid; gap: 12px 22px; padding: 12px 16px 14px;
   grid-template:
@@ -96,7 +96,7 @@ button.quiet { border-color: transparent; background: transparent; }
     'jars kiln' 82px
     'work work' auto / auto minmax(0, 1fr);
 }
-.field { display: contents; }
+.hillside, .field { display: contents; }
 
 .topbar { grid-area: top; display: flex; align-items: stretch; gap: 16px; min-width: 0; }
 .topbar .wordmark { align-self: center; flex: none; filter: drop-shadow(0 2px 2px rgb(20 50 59 / 0.35)); }
@@ -127,14 +127,14 @@ button.quiet { border-color: transparent; background: transparent; }
 .tools button:hover:not(:disabled) { background: #e3eef2; }
 .tools button:disabled { opacity: 0.35; }
 
-/* A sketch is a painted postcard with its price on the white edge. */
-.sketches { grid-area: field; display: grid; gap: 10px; align-content: start; }
-.terrace { display: flex; align-items: center; gap: 10px; }
-.slot { position: relative; }
+/* A sketch is a painted postcard with its price on the white edge. It lays itself out by its own width. */
+.sketches { grid-area: field; display: grid; gap: var(--gap); align-content: start; }
+.terrace { display: flex; align-items: center; gap: var(--gap); }
+.slot { position: relative; width: var(--card-w); height: var(--card-h); }
 .slot:has(.is-selected) { z-index: 6; }
+.card-box { container-type: inline-size; height: 100%; }
 .sketch {
-  position: relative;
-  width: var(--card-w); height: var(--card-h); min-height: 0; padding: 5px 5px 6px;
+  position: relative; width: 100%; height: 100%; min-height: 0; padding: 5px 5px 6px;
   display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); gap: 3px; place-items: stretch;
   border: 0; border-radius: 10px; background: var(--snow); box-shadow: var(--lift);
   font-weight: 650; text-align: center;
@@ -144,27 +144,41 @@ button.quiet { border-color: transparent; background: transparent; }
 .scene, .window { position: relative; display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; }
 .landscape { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scene > :last-child { position: absolute; inset: auto 0 1% 50%; width: auto; height: 90%; translate: -50% 0; }
-.caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.3; }
-.price { display: flex; justify-content: center; gap: 7px; min-height: 22px; align-items: center; font-size: 16px; font-weight: 750; }
-.price:has(:nth-child(4)) { gap: 4px; font-size: 15px; }
-.price:has(:nth-child(4)) .cup, .price:has(:nth-child(4)) .cup svg { width: 16px; height: 16px; }
-.cost { display: inline-flex; align-items: center; gap: 3px; }
-.cup { position: relative; display: block; width: 19px; height: 19px; }
-.cup svg { width: 19px; height: 19px; }
+.caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(12px, 9.7cqi, 15px); line-height: 1.3; }
+.price {
+  --cup: clamp(13px, 14cqi, 21px);
+  display: flex; justify-content: center; align-items: center; gap: 5cqi; min-height: calc(var(--cup) + 3px);
+  font-size: clamp(13px, 12cqi, 18px); line-height: 1; font-weight: 750;
+}
+.price:has(:nth-child(4)) { --cup: clamp(13px, 12.2cqi, 19px); gap: 3cqi; font-size: clamp(12px, 11.2cqi, 17px); }
+.cost { display: inline-flex; align-items: center; gap: 2cqi; }
+.cup { position: relative; display: block; width: var(--cup); height: var(--cup); }
+.cup svg { width: 100%; height: 100%; }
 .cup > span { position: absolute; inset: 0; transition: clip-path 260ms var(--ease); }
 .shield {
-  position: absolute; top: -3px; left: 11px; width: 29px; height: 34px; padding-bottom: 6px;
+  position: absolute; top: -3px; left: 8%; width: clamp(20px, 21cqi, 34px); aspect-ratio: 29 / 34; padding-bottom: 4cqi;
   display: grid; place-items: center;
-  background: var(--ink); color: #fff; font-size: 20px; line-height: 1;
+  background: var(--ink); color: #fff; font-size: clamp(14px, 15cqi, 24px); line-height: 1;
   clip-path: polygon(0 0, 100% 0, 100% 74%, 50% 100%, 0 74%);
 }
 .ready {
-  position: absolute; top: 10px; right: 10px; width: 27px; height: 27px;
+  position: absolute; top: 9px; right: 9px; width: clamp(18px, 20cqi, 30px); aspect-ratio: 1;
   display: grid; place-items: center; border-radius: 7px;
   background: var(--brick); color: #fff;
 }
+.ready svg { width: 74%; height: 74%; }
 .ready.is-mended { background: var(--snow); box-shadow: inset 0 0 0 1px var(--line); }
-.threats { position: absolute; top: 42px; right: 12px; display: grid; gap: 3px; justify-items: end; }
+.threats { position: absolute; top: calc(12px + clamp(18px, 20cqi, 30px)); right: 10px; display: grid; gap: 3px; justify-items: end; }
+.threats .pennant { width: clamp(8px, 8.4cqi, 12px); height: clamp(11px, 12cqi, 17px); }
+@container (max-width: 99px) {
+  .sketch { padding: 3px 3px 4px; gap: 2px; }
+  .sketch .caption { display: none; }
+  .price, .price:has(:nth-child(4)) { display: grid; grid-template-columns: repeat(2, max-content); gap: 1px 7px; font-size: 13px; --cup: 13px; }
+  .price:not(:has(:nth-child(2))) { grid-template-columns: max-content; }
+  .cost { gap: 2px; }
+  .ready { top: 6px; right: 6px; border-radius: 5px; }
+  .threats { top: 27px; right: 6px; gap: 2px; }
+}
 .gap { width: var(--card-w); height: var(--card-h); border: 2px dashed rgb(255 255 255 / 0.6); border-radius: 10px; }
 .deck { font-size: 14px; font-weight: 700; color: var(--ink-soft); }
 .terrace .sign { font-size: 15px; height: 32px; }
@@ -180,81 +194,79 @@ button.quiet { border-color: transparent; background: transparent; }
 
 /* Collectors look out of arched windows, so nobody takes them for a sketch. */
 .people { grid-area: people; justify-self: end; display: flex; gap: 9px; align-items: start; }
-.collector {
+.collector { width: calc(var(--card-w) * 0.87); height: calc(var(--card-h) * 0.97); container-type: inline-size; }
+.arch {
   --arch: 50% 50% 8px 8px / 30% 30% 6px 6px;
-  position: relative; width: calc(var(--card-w) * 0.87); height: calc(var(--card-h) * 0.97); padding: 5px;
-  display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: 3px;
+  position: relative; height: 100%; padding: 5px;
+  display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); gap: 3px;
   background: var(--snow); border-radius: var(--arch); box-shadow: var(--lift); text-align: center;
 }
-.collector .window { border-radius: var(--arch); }
-.collector .window > :last-child { position: absolute; inset: auto 0 -1px 50%; width: auto; height: 86%; translate: -50% 0; }
-.collector .caption { font-size: 12.5px; font-weight: 650; }
-.collector .shield { left: 50%; translate: -50% 0; }
-.wishes { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 2px; min-height: 18px; font-size: 12.5px; font-weight: 700; }
-.wishes svg { width: 17px; height: 17px; }
-.wishes:has(:nth-child(6)) svg { width: 14px; height: 14px; }
+.arch .window { border-radius: var(--arch); }
+.arch .window > :last-child { position: absolute; inset: auto 0 -1px 50%; width: auto; height: 88%; translate: -50% 0; }
+.arch .caption { font-size: clamp(11.5px, 10.6cqi, 15px); font-weight: 650; }
+.arch .shield { left: 50%; translate: -50% 0; }
+.wishes { --mark: clamp(13px, 14.4cqi, 21px); display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 2px; min-height: 18px; font-size: clamp(11px, 10.6cqi, 14px); font-weight: 700; }
+.wishes svg { width: var(--mark); height: var(--mark); }
+.wishes:has(:nth-child(6)) { --mark: 12cqi; }
 .wishes > span:not(.is-done) { opacity: 0.55; }
-.collector.is-pleased .wishes { background: var(--ink); color: #fff; border-radius: 4px; min-height: 20px; }
+.is-pleased .wishes { background: var(--ink); color: #fff; border-radius: 4px; }
 
 .kiln { grid-area: kiln; position: relative; min-height: 0; pointer-events: none; }
 .kiln > * { pointer-events: auto; }
 .kiln > .sign { position: absolute; top: 8px; left: 0; pointer-events: none; }
+.kiln-view { position: absolute; inset: 54px 0 56px; }
 .kiln-drawing { position: absolute; inset: 56px 0 60px; width: 100%; height: calc(100% - 116px); }
 .raw-pot { opacity: 0.85; }
 .skip { position: absolute; top: 8px; right: 0; box-shadow: var(--lift); }
 .message { position: absolute; right: 0; top: 8px; max-width: min(100%, 330px); padding: 13px 18px; display: grid; gap: 9px; font-size: 16px; }
 .message-buttons { display: flex; gap: 8px; }
 
-.jars { grid-area: jars; display: grid; grid-template-columns: repeat(5, var(--card-w)); gap: 10px; }
+.jars { grid-area: jars; display: grid; grid-template-columns: repeat(5, var(--card-w)); gap: var(--gap); }
 .jar {
-  position: relative; min-height: 0; padding: 7px 4px; gap: 7px; justify-content: center;
+  position: relative; min-height: 0; padding: 7px 4px; gap: 6px; justify-content: center;
   border: 0; border-radius: 10px; background: var(--snow); box-shadow: var(--lift);
 }
 .jar:hover:not(:disabled) { translate: 0 -3px; background: #fff; }
 .jar:disabled { background: var(--snow); color: var(--ink-soft); }
 .jar:disabled .glaze-jar { opacity: 0.72; }
-.glaze-jar { flex: none; height: 60px; width: auto; }
+.glaze-jar { flex: none; height: clamp(40px, calc(var(--card-w) * 0.43), 62px); width: auto; }
 .glaze-level { transition: transform 420ms var(--ease); }
 .jar-text { display: grid; justify-items: start; line-height: 1.1; font-size: 13px; }
 .jar-text .lettering { font-size: 29px; line-height: 1; }
 
 /* My workshop. Finished pots stand on the edge of the bench, in front of the town. */
-.workshop { grid-area: work; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 38px; align-items: center; padding: 12px 20px 13px; }
+.workshop {
+  grid-area: work; display: grid; grid-template: 'own bench learned board' / auto auto minmax(0, 1fr) auto; gap: 8px clamp(20px, 2.6vw, 38px);
+  align-items: center; padding: 12px 20px 13px;
+}
 .workshop h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 750; }
 .workshop h3 { display: flex; align-items: center; gap: 7px; min-height: 22px; font-size: 14px; font-weight: 750; white-space: nowrap; }
+.workshop h3 span { font-weight: 500; color: var(--ink-soft); }
 .workshop h3 em { font-style: normal; margin-left: 8px; }
 .workshop h3 button { min-height: 30px; }
-.workshop h3 span { font-weight: 500; color: var(--ink-soft); }
-.own { min-width: 128px; }
+.own { grid-area: own; min-width: 128px; }
 .own-renown { display: flex; align-items: baseline; gap: 7px; font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
 .own-renown .lettering { font-size: 52px; line-height: 1.15; color: var(--ink); }
 .back { min-height: 32px; padding: 0 12px; font-size: 14px; }
-.bench, .learned { display: grid; gap: 13px; justify-items: start; }
-.tray { --hole: clamp(26px, 2.75vw, 40px); display: flex; gap: 6px; padding: 8px 10px; border-radius: 28px; background: #d3e0e5; box-shadow: inset 0 2px 3px rgb(20 50 59 / 0.28), 0 1px 0 #fff; }
+.bench { grid-area: bench; display: grid; gap: 11px; justify-items: start; }
+.tray { --hole: clamp(24px, calc((100vw - 830px) / 12), 40px); display: flex; gap: 6px; padding: 8px 10px; border-radius: 28px; background: #d3e0e5; box-shadow: inset 0 2px 3px rgb(20 50 59 / 0.28), 0 1px 0 #fff; }
 .hole { width: var(--hole); height: var(--hole); border-radius: 50%; background: rgb(20 50 59 / 0.12); transition: translate 200ms var(--ease), opacity 200ms; }
 .hole svg { width: 100%; height: 100%; }
 .hole.is-coming { opacity: 0.55; outline: 2px dashed var(--ink); outline-offset: -1px; }
 .hole.is-spent { translate: 0 -7px; }
+.learned { grid-area: learned; display: grid; gap: 11px; justify-items: start; }
 .lessons { display: flex; gap: 12px; }
 .lesson { display: grid; justify-items: center; gap: 2px; font-size: 19px; line-height: 1.15; }
 .lesson svg { width: 34px; height: 34px; }
 .lesson.is-none { opacity: 0.55; }
-.board { display: grid; gap: 5px; --card-h: 98px; --card-w: 82px; }
+.board { grid-area: board; display: grid; gap: 5px; --card-h: 98px; --card-w: 82px; }
 .pins { display: flex; gap: 8px; }
 .pins .gap { display: grid; place-items: center; border-color: rgb(20 50 59 / 0.3); color: rgb(20 50 59 / 0.35); }
-.pins .sketch { padding: 4px; gap: 1px; box-shadow: 0 0 0 1px var(--line); }
-.pins .caption { display: none; }
-.pins .price { gap: 4px; font-size: 13px; min-height: 18px; }
-.pins .cost { gap: 1px; }
-.pins .cup, .pins .cup svg { width: 14px; height: 14px; }
-.pins .shield { left: 7px; width: 23px; height: 27px; font-size: 15px; }
-.pins .ready { top: 7px; right: 7px; width: 22px; height: 22px; }
-.pins .threats { top: 32px; right: 9px; }
+.pins .sketch { box-shadow: 0 0 0 1px var(--line); }
 .pins .deal { top: auto; left: auto; right: 0; bottom: calc(100% + 12px); }
 .shelf { position: absolute; right: 22px; bottom: calc(100% - 8px); display: flex; align-items: end; pointer-events: none; }
 .shelf li + li { margin-left: -8px; }
 .shelf svg { width: 66px; height: 66px; filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.5)); }
-.kiln-view { position: absolute; inset: 54px 0 56px; pointer-events: none; }
 
 /* Plates above the table */
 dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; color: inherit; overflow: auto; }
@@ -338,4 +350,112 @@ input[type='range'] { width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }
+}
+
+/* Smaller windows. First the workshop folds, then the name and the signs make room for the game. */
+@media (max-width: 1240px) {
+  .workshop { grid-template: 'own bench board' auto 'own learned board' auto / auto minmax(0, 1fr) auto; }
+  .tray { --hole: clamp(24px, calc((100vw - 610px) / 12), 40px); }
+  .learned { display: flex; align-items: center; gap: 14px; }
+  .lesson { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; }
+  .lesson svg { width: 22px; height: 22px; }
+}
+@media (max-width: 1100px) {
+  .topbar .wordmark, .terrace .sign { display: none; }
+}
+
+/* Taller than wide: the hillside scrolls between the potters and the workshop, and the kiln stays behind it. */
+@media (max-aspect-ratio: 1/1) {
+  .table {
+    --gap: 7px;
+    --card-w: calc((100vw - 20px - 4 * var(--gap)) / 5);
+    --card-h: max(102px, calc(var(--card-w) * 1.3));
+    gap: 8px; padding: 8px 10px 10px;
+    grid-template: 'top' auto 'hill' minmax(0, 1fr) 'jars' auto 'work' auto / minmax(0, 1fr);
+  }
+  .hillside { grid-area: hill; display: block; overflow: hidden auto; margin: 0 -10px; padding: 0 10px; scrollbar-width: none; }
+  .kiln { position: sticky; top: 0; height: clamp(168px, 25dvh, 380px); }
+  .field { position: relative; z-index: 1; display: grid; gap: 10px; }
+  .people { grid-area: auto; justify-self: stretch; overflow: auto hidden; margin: 0 -10px; padding: 3px 10px 8px; scrollbar-width: none; }
+  .collector { flex: none; width: max(84px, calc(var(--card-w) * 0.87)); height: max(100px, calc(var(--card-h) * 0.9)); }
+  .collector:first-child { margin-left: auto; }
+  .collector:last-child { margin-right: auto; }
+  .sketches { grid-area: auto; justify-items: center; padding-bottom: 4px; }
+  .topbar { display: grid; }
+  .potter { min-height: 48px; max-width: none; }
+  .tools { position: absolute; z-index: 2; right: 10px; top: 64px; }
+  .kiln > .sign { height: 34px; font-size: 16px; }
+  .skip { top: 52px; }
+  .message { top: 58px; left: 0; max-width: none; }
+  .opening { inset: 8px 8px auto; max-height: calc(100dvh - 16px); max-width: none; }
+}
+
+/* Phones, either way up. */
+@media (max-width: 700px), (max-height: 560px) {
+  .potter { padding: 0 11px 5px; gap: 7px; min-height: 0; }
+  .potter::before { inset: 3px; }
+  .potter-text span { display: none; }
+  .potter-text b { font-size: 15px; }
+  .potter-renown { font-size: 24px; }
+  .tools { padding: 0 4px; }
+  .tools button { width: 40px; min-height: 40px; }
+  .jar { padding: 4px 2px; gap: 5px; border-radius: 8px; }
+  .glaze-jar { height: 38px; }
+  .jar-text > :last-child { display: none; }
+  .jar-text .lettering { font-size: 24px; }
+  .workshop { grid-template: 'bench bench' auto 'learned board' auto / minmax(0, 1fr) auto; gap: 8px; padding: 9px 10px; }
+  .workshop.is-visit { grid-template: 'own own' auto 'bench bench' auto 'learned board' auto / minmax(0, 1fr) auto; }
+  .own { display: none; }
+  .is-visit .own { display: flex; align-items: center; gap: 14px; }
+  .own-renown .lettering { font-size: 26px; }
+  .bench { gap: 5px; justify-items: stretch; }
+  .workshop h3:not(:has(em, button)) { display: none; }
+  .bench h3 { white-space: normal; }
+  .bench h3 span { display: none; }
+  .bench h3 em { margin: 0; }
+  .tray { --hole: auto; justify-content: space-between; gap: 3px; padding: 5px 6px; }
+  .hole { flex: 0 1 34px; aspect-ratio: 1; height: auto; }
+  .hole.is-spent { translate: 0 -4px; }
+  .lessons { gap: 9px; }
+  .lesson { gap: 3px; font-size: 15px; }
+  .lesson svg { width: 20px; height: 20px; }
+  .board { --card-w: 54px; --card-h: 66px; }
+  .pins { gap: 5px; }
+  .pins .price { display: none; }
+  .shelf { display: none; }
+  .deal, .pins .deal { position: fixed; z-index: 20; inset: auto 8px 8px; width: auto; }
+  .replay { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; }
+  .dialog-body { padding: 20px 20px 22px; }
+  .help dl { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .help dd { margin-bottom: 8px; }
+  .standings li { grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; }
+  .standing-renown { grid-row: span 3; font-size: 38px; }
+  .opening { padding: 18px 18px 20px; gap: 12px; }
+  .opening-pots li { min-width: 98px; }
+  .opening-pots svg:first-child { width: 92px; height: 92px; }
+  .signpost .sign { height: 48px; font-size: 22px; }
+  .signpost .sign.is-main { height: 62px; font-size: 30px; }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .table {
+    --gap: 5px;
+    --card-h: calc((100dvh - 76px) / 3);
+    --card-w: calc(var(--card-h) * 0.72);
+    gap: 6px 12px; padding: 7px 9px 8px;
+    grid-template:
+      'top top' 42px
+      'field people' auto
+      'field kiln' minmax(0, 1fr)
+      'field jars' 46px
+      'field work' auto / auto minmax(0, 1fr);
+  }
+  .people { gap: 5px; justify-self: stretch; }
+  .collector { flex: 1; width: auto; height: auto; }
+  .arch { border-radius: 8px; padding: 3px 4px; gap: 1px; }
+  .arch .window, .arch .shield { display: none; }
+  .jars { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .kiln > .sign { top: 0; height: 30px; font-size: 14px; }
+  .kiln-view { inset: 0 0 0 30%; }
+  .skip, .message { top: 0; }
+  .opening { top: 8px; left: 8px; max-height: calc(100dvh - 16px); }
 }
