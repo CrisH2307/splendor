@@ -9,10 +9,10 @@ import { after, before, describe, it } from 'node:test';
 import { preview, type PreviewServer } from 'vite';
 import { rank } from '../src/ai/policy.ts';
 import { loadWeights } from '../src/ai/weights.ts';
-import { newGame, play } from '../src/engine/game.ts';
+import { newGame, play, type Game } from '../src/engine/game.ts';
 import { Rng } from '../src/engine/rng.ts';
 import { encode } from '../src/session/code.ts';
-import { PERSON, toRecord, type Session } from '../src/session/session.ts';
+import { PERSON, toRecord, type Seat, type Session } from '../src/session/session.ts';
 import { openPage, type Look, type Page } from './chrome.ts';
 
 const DESK = { width: 1440, height: 900 };
@@ -46,24 +46,36 @@ const TURN = `
   });
 `;
 
-/** A game against one computer, played by the network until the person's last move is next. */
-function nearlyWon(): Session {
+/** A game played by the network, up to the first turn of the first potter that is wanted. */
+function played(seats: readonly Seat[], wanted: (now: Game, next: Game) => boolean): Session {
   const [w, rng] = [loadWeights(), new Rng(1)];
   for (let seed = 1; ; seed++) {
     const moves: number[] = [];
-    let game = newGame(2, seed);
-    for (;;) {
+    for (let game = newGame(seats.length, seed); game.phase !== 'over';) {
       const { move } = rank(game, w, rng)[0]!;
       const next = play(game, move);
-      if (next.phase === 'over') {
-        if (game.seat === 0) return { seats: [PERSON, { kind: 'computer', level: 'apprentice', name: 'Rook' }], seed, moves };
-        break;
-      }
+      if (game.seat === 0 && wanted(game, next)) return { seats, seed, moves };
       game = next;
       moves.push(move);
     }
   }
 }
+const nearlyWon = () => played([PERSON, { kind: 'computer', level: 'apprentice', name: 'Rook' }], (_, next) => next.phase === 'over');
+const fullTable = () => played([PERSON, PERSON, PERSON, PERSON], ({ players }) => players[0]!.pins.length === 3 && players.every(({ renown }) => renown > 9));
+
+/** What covers something else on the table, or is cut off. */
+const CROWDED = `
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const parts = [...document.querySelectorAll('.potter, .tools, .kiln > .sign, .collector, .slot, .terrace .sign, .jar, .workshop, .tray, .lesson, .pins > *')]
+    .map((el) => ({ el, box: el.getBoundingClientRect() })).filter(({ box }) => box.width > 0);
+  const name = (el) => '.' + el.className.split(' ')[0] + ' (' + el.textContent.trim().slice(0, 20) + ')';
+  const covered = parts.flatMap((a, i) => parts.slice(i + 1)
+    .filter((b) => !a.el.contains(b.el) && Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 1 && Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 1)
+    .map((b) => name(a.el) + ' and ' + name(b.el)));
+  const outside = parts.filter(({ el, box }) => box.bottom > innerHeight || (box.right > innerWidth && !el.closest('.people'))).map(({ el }) => name(el) + ' leaves the window');
+  const cut = [...document.querySelectorAll('.potter b')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => name(b.parentElement) + ' is cut');
+  return [...covered, ...outside, ...cut];
+`;
 
 describe('playtest', { concurrency: 3 }, () => {
   let server: PreviewServer;
@@ -160,6 +172,15 @@ describe('playtest', { concurrency: 3 }, () => {
       await until('two moves', () => saved().moves.length === 2);
     `);
   });
+
+  // With less motion nothing is still on its way to its place when it is measured.
+  visit('a full table in windows of ten sizes', { ...DESK, still: true }, async (page) => {
+    await page.run(`await press('Continue'); await until('a turn', () => button('Hint'));`);
+    for (const [width, height] of [[1920, 950], [1440, 900], [1440, 789], [1280, 720], [1366, 625], [1180, 820], [1024, 600], [820, 1180], [390, 844], [844, 390]] as const) {
+      await page.resize(width, height);
+      assert.deepEqual(await page.run(CROWDED), [], `${width} by ${height}`);
+    }
+  }, fullTable());
 
   visit("today's kiln with less motion", { ...DESK, still: true }, async (page) => {
     await page.run(`await press("Today's kiln"); ${TURN}`);

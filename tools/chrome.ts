@@ -26,6 +26,7 @@ export interface Page {
   run(code: string): Promise<any>;
   /** Presses a real key, by its name in the browser, such as Tab or Enter. */
   press(key: string): Promise<void>;
+  resize(width: number, height: number): Promise<void>;
   /** A PNG of the window, or of one element. */
   picture(selector?: string): Promise<Buffer>;
   /** Everything the page complained about so far. */
@@ -97,9 +98,13 @@ export async function openPage(url: string, { width, height, dark, still, flat, 
       return result.value;
     };
 
+    const resize = async (width: number, height: number) => {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 768 });
+    };
+
     await send('Page.enable');
     await send('Runtime.enable');
-    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 768 });
+    await resize(width, height);
     await send('Emulation.setEmulatedMedia', {
       features: [
         { name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' },
@@ -114,6 +119,7 @@ export async function openPage(url: string, { width, height, dark, still, flat, 
     return {
       errors,
       close,
+      resize,
       run: (code) => evaluate(`(async () => { ${code} })()`),
       async press(key) {
         const params = { key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: KEYS[key], text: key === 'Enter' ? '\r' : key === ' ' ? ' ' : undefined };
