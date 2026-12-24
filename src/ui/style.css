@@ -237,7 +237,7 @@ button.quiet { border-color: transparent; background: transparent; }
 .jar:disabled .glaze-jar { opacity: 0.72; }
 .glaze-jar { flex: none; height: clamp(40px, calc(var(--card-w) * 0.43), 62px); width: auto; }
 .glaze-level { transition: transform 420ms var(--ease); }
-.jar-text { display: grid; justify-items: start; line-height: 1.1; font-size: 13px; }
+.jar-text { display: grid; justify-items: start; line-height: 1.1; font-size: clamp(11.5px, calc(var(--card-w) * 0.103), 13px); }
 .jar-text .lettering { font-size: 29px; line-height: 1; }
 
 /* My workshop. Finished pots stand on the edge of the bench, in front of the town. */
@@ -276,7 +276,8 @@ button.quiet { border-color: transparent; background: transparent; }
 .shelf button { width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: none; }
 .shelf button:hover:not(:disabled) { background: none; translate: 0 -4px; }
 .shelf svg { flex: none; width: calc(100% + 8px); height: auto; }
-.workshop .shelf { position: absolute; right: 26px; bottom: calc(100% - 8px); max-width: 46%; }
+/* The jars end five cards from the left, and the shelf never reaches them. */
+.workshop .shelf { position: absolute; right: 26px; bottom: calc(100% - 8px); max-width: calc(100vw - 5 * var(--card-w) - 4 * var(--gap) - 72px); }
 .workshop .shelf svg { filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.5)); }
 
 /* Plates above the table */
