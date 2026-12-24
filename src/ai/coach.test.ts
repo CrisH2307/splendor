@@ -38,9 +38,10 @@ test('a hint says when the kiln opens, who comes and who wins', () => {
   game.kilnSeats = [0, 1];
   game.kilnSeams = [0, 0];
   assert.equal(explain(game, load(0)), 'It opens the kiln, and 2 pots of yours come home.');
-  game.collectors = [COLLECTORS.find((c) => c.mended === 3 && c.forms.every((n) => n === 0))!.id];
-  game.players[0]!.mended = 3;
-  assert.match(explain(game, load(0)), /The Clock Mender comes to you\.$/);
+  const mender = COLLECTORS.find((c) => c.mended > 0 && c.forms.every((n) => n === 0))!;
+  game.collectors = [mender.id];
+  game.players[0]!.mended = mender.mended;
+  assert.ok(explain(game, load(0)).endsWith(`${mender.name} comes to you.`));
   game.players[0]!.renown = 40;
   assert.equal(explain(game, load(0)), 'It opens the kiln and wins the game.');
 });
