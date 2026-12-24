@@ -52,8 +52,8 @@ export async function review({ seats, moves }: Session, frames: readonly Game[],
 }
 
 /**
- * The habit that costs beginners and masters alike the most, if this game shows it. docs/PLAY.md tells how it was
- * found, and how seldom a master's game shows it.
+ * One of two habits that lose games for beginners and masters alike, if this game shows it. Few other habits can be
+ * seen in a single game. docs/PLAY.md tells what they cost, and how seldom a master's game shows them.
  */
 export function habitOf({ moves }: Session, frames: readonly Game[], seat: number): string | null {
   const isLoad = (move: number) => move >= LOAD && move < RINSE;
