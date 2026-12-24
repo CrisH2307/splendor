@@ -244,7 +244,7 @@ function Workshop(p: TableProps & { me: Player; aim: number | null }) {
         <h3>Learned</h3>
         <ul class="lessons">
           {me.mastery.map((n, g) => (
-            <li class={`lesson${n > 0 ? '' : ' is-none'}`} key={g}><Dab glaze={g} empty={n === 0} /><b>{n}</b><span class="sr-only"> {GLAZE_NAME(g)}</span></li>
+            <li class={`lesson${n > 0 ? '' : ' is-none'}`} key={g}><Dab glaze={g} empty={n === 0} /><b>{n > 0 ? `-${n}` : n}</b><span class="sr-only"> {GLAZE_NAME(g)}</span></li>
           ))}
         </ul>
       </div>

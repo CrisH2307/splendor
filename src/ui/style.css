@@ -512,9 +512,9 @@ input[type='range'] { width: 100%; }
   .tray { --hole: auto; justify-content: space-between; gap: 3px; padding: 5px 6px; }
   .hole { flex: 0 1 34px; aspect-ratio: 1; height: auto; }
   .hole.is-spent { translate: 0 -4px; }
-  .lessons { gap: 6px; }
-  .lesson { gap: 2px; font-size: 15px; }
-  .lesson svg { width: 19px; height: 19px; }
+  .lessons { gap: 4px; }
+  .lesson { gap: 2px; font-size: 14px; }
+  .lesson svg { width: 18px; height: 18px; }
   .board { --card-w: 50px; --card-h: 62px; }
   .pins { gap: 5px; }
   .pins .price { display: none; }
