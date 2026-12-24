@@ -48,11 +48,14 @@ function ceramic(u: Uniforms, props: THREE.MeshStandardMaterialParameters): THRE
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.89, 0.83), uRaw * 0.6);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.64, 0.56, 0.47), uRaw * 0.72);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.98, 0.92), smoothstep(0.35, 1.0, uHeat));`,
       )
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.92, uRaw);`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += heatGlow(uHeat);`);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n 
+        // The edges, seen at a slant, look a little cooler, so a white hot pot still has a shape.
+        float slant = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+        totalEmissiveRadiance += heatGlow(uHeat * (1.0 - 0.45 * slant * slant));`);
   };
   return material;
 }
