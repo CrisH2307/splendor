@@ -458,7 +458,12 @@ input[type='range'] { width: 100%; }
   .start-sound { top: auto; bottom: 20px; }
 }
 
-/* Upright tablets: every sketch stays in sight, so the cards share the height that is left. */
+/* With four potters the name makes room, so everybody can read what the others just did. */
+@media (max-width: 1379px) {
+  .topbar:has(.potter:nth-child(4)) .wordmark { display: none; }
+}
+
+/* Upright tablets: every sketch stays in sight. The cards share the height that is left, and all of the width. */
 @media (max-aspect-ratio: 1/1) and (min-width: 701px) {
   .table {
     --card-h: clamp(102px, calc((76dvh - 400px) / 3.9), 200px);
