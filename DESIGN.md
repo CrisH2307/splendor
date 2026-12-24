@@ -109,8 +109,8 @@ Two things share the screen, and they never mix:
 
 - **The painting.** Sky, peaks, meadow, red roofs and the kiln, in thick brush strokes. It is there to be looked at.
 - **The enamel.** White signs and plates, like the ones on a mountain trail. Everything a player has to read or press
-  is on one of them. Nothing readable sits straight on the painting. The name of the game and one line below it on
-  the start page may, because they carry their own dark edge.
+  is on one of them. Nothing readable sits straight on the painting. The name of the game may, and so may the line
+  below it on the start page, because they carry their own dark edge.
 
 The look stays away from what this subject always gets: cream paper with a serif, a dark workshop with an orange
 glow, and borrowed Japanese scenery. Mending pots with gold is a Japanese craft. It is named with respect and shown
