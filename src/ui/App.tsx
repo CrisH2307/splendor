@@ -26,9 +26,6 @@ const store: KeyValue = {
   removeItem: (key) => { try { localStorage.removeItem(key); } catch { /* nothing to remove */ } },
 };
 
-/** The tips this person has already been told. */
-const TOLD = 'goldseam.told';
-
 const NOTHING: ReadonlySet<number> = new Set();
 const advise = (game: Game, move: number): string => `${order(game, move)}. ${explain(game, move)}`;
 const randomSeed = (): number => Math.floor(Math.random() * 0x100000000);
@@ -38,6 +35,16 @@ function useSwitch(key: string): [on: boolean, flip: () => void] {
   const [on, setOn] = useState(() => store.getItem(key) !== '0');
   useEffect(() => store.setItem(key, on ? '1' : '0'), [on]);
   return [on, () => setOn(!on)];
+}
+
+/** Words the browser remembers. */
+function useWords(key: string): [words: ReadonlySet<string>, add: (word: string) => void] {
+  const [words, setWords] = useState<ReadonlySet<string>>(() => new Set((store.getItem(key) ?? '').split(' ').filter(Boolean)));
+  return [words, (word) => {
+    const all = new Set(words).add(word);
+    setWords(all);
+    store.setItem(key, [...all].join(' '));
+  }];
 }
 
 export function App() {
@@ -56,7 +63,8 @@ export function App() {
   const [visit, setVisit] = useState<number | null>(null);
   const [advice, setAdvice] = useState<{ game: Game; move: number; text: string } | null>(null);
   const [tipsOn, flipTips] = useSwitch('goldseam.tips');
-  const [told, setTold] = useState<ReadonlySet<string>>(() => new Set((store.getItem(TOLD) ?? '').split(' ').filter(Boolean)));
+  /** The tips this person has already been told. */
+  const [told, tell] = useWords('goldseam.told');
   /** The position whose tip has been put away. One tip in a turn is enough. */
   const [heard, setHeard] = useState<Game | null>(null);
   const [replayAt, setReplayAt] = useState(0);
@@ -176,9 +184,7 @@ export function App() {
     : null), [screen, session, game, tipsOn, myTurn, heard, told]);
 
   function remember(id: string) {
-    const all = new Set(told).add(id);
-    setTold(all);
-    store.setItem(TOLD, [...all].join(' '));
+    tell(id);
     setHeard(game);
   }
 
