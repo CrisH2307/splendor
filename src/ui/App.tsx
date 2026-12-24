@@ -7,7 +7,7 @@ import { newGame, type Game } from '../engine/game.ts';
 import type { Stage } from '../scene/api.ts';
 import { createStage } from '../scene/index.ts';
 import { LAND } from '../scene/seasons.ts';
-import { cabinetOf, wordOf } from '../session/cabinet.ts';
+import { cabinetOf, withWords, wordOf } from '../session/cabinet.ts';
 import { decode, encode } from '../session/code.ts';
 import { tipFor } from '../session/guide.ts';
 import { PUZZLES } from '../session/puzzles.data.ts';
@@ -41,12 +41,12 @@ function useSwitch(key: string): [on: boolean, flip: () => void] {
   return [on, () => setOn(!on)];
 }
 
-/** Words the browser remembers. */
+/** Words the browser remembers, the newest last. */
 function useWords(key: string): [words: ReadonlySet<string>, add: (...more: string[]) => void] {
   const [words, setWords] = useState<ReadonlySet<string>>(() => new Set((store.getItem(key) ?? '').split(' ').filter(Boolean)));
   return [words, (...more) => {
-    const all = new Set([...words, ...more]);
-    if (all.size === words.size) return;
+    const all = withWords(words, more);
+    if ([...all].join() === [...words].join()) return;
     setWords(all);
     store.setItem(key, [...all].join(' '));
   }];
