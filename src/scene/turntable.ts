@@ -28,7 +28,7 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
   scene.add(sun);
 
   const stoneGeometry = new THREE.CylinderGeometry(1.25, 1.4, STONE_TOP, 56);
-  const stoneMaterial = new THREE.MeshStandardMaterial({ color: SCENE.rockLight, roughness: 0.85 });
+  const stoneMaterial = new THREE.MeshStandardMaterial({ color: SCENE.road, roughness: 0.85 });
   const stone = new THREE.Mesh(stoneGeometry, stoneMaterial);
   stone.position.y = STONE_TOP / 2 - 0.02;
   scene.add(stone);
@@ -40,8 +40,9 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
   let pot: Pot | null = null;
   let raf = 0;
   let last = performance.now();
-  const pointers = new Map<number, number>();
+  const pointers = new Map<number, { x: number; y: number }>();
   let pinch = 0;
+  let onScreen = true;
 
   const place = () => {
     camera.position.set(0, 0.72 + zoom * 0.12, zoom);
@@ -64,29 +65,42 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
       turn += (IDLE_TURN * dt) + spin * dt;
     }
     if (pot) pot.group.rotation.y = turn;
-    renderer.render(scene, camera);
+    if (onScreen) renderer.render(scene, camera);
   };
+  const start = () => {
+    if (raf) return;
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+  };
+  const stop = () => {
+    cancelAnimationFrame(raf);
+    raf = 0;
+  };
+  const onVisibility = () => (document.hidden ? stop() : start());
+  const watch = new IntersectionObserver(([entry]) => {
+    onScreen = entry?.isIntersecting ?? true;
+  });
 
   const onDown = (e: PointerEvent) => {
-    pointers.set(e.pointerId, e.clientX);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     canvas.setPointerCapture(e.pointerId);
     spin = 0;
     pinch = pointers.size === 2 ? pinchGap() : 0;
   };
   const pinchGap = () => {
     const [a, b] = [...pointers.values()];
-    return Math.abs((a ?? 0) - (b ?? 0)) || 1;
+    return Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.y ?? 0) - (b?.y ?? 0)) || 1;
   };
   const onMove = (e: PointerEvent) => {
-    if (!pointers.has(e.pointerId)) return;
-    const before = pointers.get(e.pointerId)!;
-    pointers.set(e.pointerId, e.clientX);
+    const before = pointers.get(e.pointerId);
+    if (!before) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) {
       const gap = pinchGap();
       zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * (pinch / gap)));
       pinch = gap;
     } else {
-      const dx = e.clientX - before;
+      const dx = e.clientX - before.x;
       turn += dx * 0.012;
       spin = dx * 12;
     }
@@ -108,9 +122,11 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
   canvas.addEventListener('pointercancel', onUp);
   canvas.addEventListener('wheel', onWheel, { passive: false });
   window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', onVisibility);
+  watch.observe(canvas);
   resize();
   place();
-  raf = requestAnimationFrame(frame);
+  start();
 
   return {
     show(sketch, seams) {
@@ -124,7 +140,9 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
       scene.add(pot.group);
     },
     dispose() {
-      cancelAnimationFrame(raf);
+      stop();
+      watch.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
