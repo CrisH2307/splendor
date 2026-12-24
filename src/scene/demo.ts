@@ -146,5 +146,13 @@ document.querySelectorAll<HTMLButtonElement>('button[data-action]').forEach((but
   button.addEventListener('click', () => void actions[button.dataset.action!]?.());
 });
 
-Object.assign(window, { demo: { play: actions.opening, skip: actions.skip, empty: actions.empty } });
+/** The console can dispose the stage and build it again, to check that nothing is left behind. */
+const rebuild = async () => {
+  stage?.dispose();
+  stage = null;
+  const old = $<HTMLCanvasElement>('stage');
+  old.replaceWith(old.cloneNode(false));
+  await town();
+};
+Object.assign(window, { demo: { play: actions.opening, skip: actions.skip, empty: actions.empty, rebuild } });
 void town();
