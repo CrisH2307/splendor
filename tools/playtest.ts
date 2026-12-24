@@ -112,7 +112,7 @@ describe('playtest', { concurrency: 3 }, () => {
     await page.run(`location.hash = 'game=${link.slice(0, 5)}'; await until('the notice', () => document.querySelector('.notice')?.textContent.includes('damaged'));`);
   }, nearlyWon());
 
-  visit('only keys: start a game, look at a sketch, take a jar', { width: 1280, height: 720 }, async (page) => {
+  visit('only keys: start a game, look at a sketch, read the rules, take a jar', { width: 1280, height: 720 }, async (page) => {
     const tabTo = async (selector: string) => {
       for (let i = 0; i < 60; i++) {
         if (await page.run(`return document.activeElement.matches(${JSON.stringify(selector)})`)) return;
@@ -128,6 +128,10 @@ describe('playtest', { concurrency: 3 }, () => {
     await tabTo('.deal button');
     await page.press('Escape');
     assert.ok(await page.run(`await until('the sketch alone', () => !document.querySelector('.deal')); return document.activeElement.matches('.sketch');`), 'the focus goes back to the sketch');
+    await tabTo('[aria-label=Menu]');
+    await page.press('Enter');
+    await page.run(`await press('How to play'); await press('Close');`);
+    assert.ok(await page.run(`await until('no plate', () => !document.querySelector('dialog')); return document.activeElement.ariaLabel === 'Menu';`), 'the focus goes back to the menu button');
     await tabTo('.jar');
     await page.press('Enter');
     await page.run(`await until('the move', () => saved().moves.length > 0);`);
