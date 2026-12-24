@@ -116,8 +116,8 @@ function drawn(width: number, height: number, draw: (ctx: CanvasRenderingContext
   return map;
 }
 
-/** The firelight on the ground in front of a chamber. */
-const glowTexture = () => drawn(64, 64, (ctx) => {
+/** Firelight, for the ground in front of a chamber and the air around a hot pot. */
+export const glowTexture = () => drawn(64, 64, (ctx) => {
   const light = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
   light.addColorStop(0, '#ff9440');
   light.addColorStop(0.5, '#7a3410');

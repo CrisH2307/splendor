@@ -3,11 +3,11 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { kilnSize, type Game, type GameEvent } from '../engine/game.ts';
 import type { Stage, StageOptions } from './api.ts';
 import { buildHill, SCENE } from './hill.ts';
-import { brickTexture, buildKiln, pennant, type Kiln } from './kiln.ts';
+import { brickTexture, buildKiln, glowTexture, pennant, type Kiln } from './kiln.ts';
 import { chamberY, fireBox, KILN, kilnBox } from './layout.ts';
 import { buildPot, type Pot } from './pot.ts';
 import { Painter } from './paint.ts';
-import { closeAt, doorAt, firingOf, flameAt, FLIGHT_SECONDS, flightAt, glintAt, heatAt, ironAt, LOAD_SECONDS, nightAt, openSeconds, rawAt, seamsAt } from './timeline.ts';
+import { closeAt, doorAt, firingOf, flameAt, FLIGHT_SECONDS, flightAt, glintAt, heatAt, ironAt, LOAD_SECONDS, nightAt, openSeconds, outAt, rawAt, seamsAt } from './timeline.ts';
 import { CRACK, heightAt } from './world.ts';
 
 const FOV = 32;
@@ -17,6 +17,8 @@ const MOST_PIXELS = 3840 * 2160;
 const FRAME_GAP = 1000 / 30;
 /** The view never leans in further than this, or the brush strokes would look like tiles. */
 const MOST_NEAR = 1.7;
+/** From the floor of a chamber to the ledge in front of it, where a hot pot cools. */
+const STEP_OUT = new THREE.Vector3(0, -0.12, 0.95);
 /** Which way each potter's pots fly: seat 0 down toward the viewer, the others to the right. */
 const FLIGHT: readonly THREE.Vector3[] = [new THREE.Vector3(0.8, -7, 6), new THREE.Vector3(16, 0.6, 2), new THREE.Vector3(16, 1.6, -1), new THREE.Vector3(16, 2.4, -2)];
 const VIEW = new THREE.Vector3(-0.2, 0.06, 1).normalize();
@@ -53,6 +55,8 @@ interface Slot {
   readonly seams: number;
   readonly pot: Pot;
   readonly pen: THREE.Mesh;
+  /** The light of a hot pot in the air around it. */
+  readonly halo: THREE.Sprite;
 }
 
 interface Step {
@@ -109,6 +113,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   const hill = buildHill();
   world.add(hill.group);
   const bricks = brickTexture();
+  const ember = glowTexture();
   const painter = new Painter(renderer);
   const glint = glintSprite();
   live.add(glint.sprite);
@@ -261,6 +266,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     slot.pot.dispose();
     slot.pen.geometry.dispose();
     (slot.pen.material as THREE.Material).dispose();
+    slot.halo.material.dispose();
   }
 
   function disposeSlot(spot: number): void {
@@ -286,8 +292,12 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     const roof = chamberY(spot) + KILN.mouth + 0.6 - pot.group.position.y;
     pen.position.set(0, roof / scale, 0);
     pen.scale.setScalar(1.4 / scale);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: ember, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.position.y = pot.top / 2;
+    halo.scale.setScalar(3.4 / scale);
+    pot.group.add(halo);
     live.add(pot.group);
-    const slot = { sketch, seat, seams, pot, pen };
+    const slot = { sketch, seat, seams, pot, pen, halo };
     slots[spot] = slot;
     return slot;
   }
@@ -352,11 +362,15 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
           kiln!.setDoor(spot, doorAt(f, t), ironAt(f, t));
           const slot = taken[spot];
           if (!slot) continue;
-          slot.pot.set(rawAt(f, t), heatAt(f, t));
-          slot.pot.grow(seamsAt(f, t));
-          const p = flightAt(f, t);
-          slot.pot.group.position.copy(starts[spot]!).addScaledVector(FLIGHT[slot.seat] ?? FLIGHT[0]!, p);
-          slot.pot.group.visible = p < 1;
+          const { pot, pen, halo } = slot;
+          const [heat, out, p] = [heatAt(f, t), outAt(f, t), flightAt(f, t)];
+          pot.set(rawAt(f, t), heat);
+          pot.grow(seamsAt(f, t));
+          halo.material.opacity = heat;
+          pot.group.position.copy(starts[spot]!).addScaledVector(STEP_OUT, out).addScaledVector(FLIGHT[slot.seat] ?? FLIGHT[0]!, p);
+          pot.group.visible = p < 1;
+          // The pennant stays on the roof while its pot comes out below.
+          pen.position.z = (-STEP_OUT.z * out) / pot.group.scale.x;
         }
       },
       finish() {
@@ -531,6 +545,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       kiln?.dispose();
       hill.dispose();
       bricks.dispose();
+      ember.dispose();
       glint.dispose();
       painter.dispose();
       live.environment?.dispose();
