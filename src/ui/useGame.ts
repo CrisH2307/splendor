@@ -10,6 +10,7 @@ import {
   canPlay, canUndo, clearSession, eventsOf, positions, present, saveSession, undo, whileFiring, withMove,
   type KeyValue, type Session,
 } from '../session/session.ts';
+import { sendFlights } from './flights.tsx';
 
 /** Pause before a computer potter moves, so people can follow it. */
 const PACE = 700;
@@ -82,6 +83,7 @@ export function useGame(stage: { readonly current: Stage | null }, thinker: Thin
     const opens = events.some((e) => e.t === 'open');
     const mine = run.current += 1;
     const next = withMove(cur, move);
+    sendFlights(before, move, stage.current);
     change({ session: next, acting: true, firing: opens ? whileFiring(before, after, events) : null });
     keep(next);
 

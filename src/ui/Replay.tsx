@@ -3,6 +3,7 @@ import { Icon } from '../art/index.tsx';
 import type { Game } from '../engine/game.ts';
 import type { Stage } from '../scene/api.ts';
 import { eventsOf, type Session } from '../session/session.ts';
+import { sendFlights } from './flights.tsx';
 import { Pennant } from './parts.tsx';
 import { cap, deed, seatName } from './text.ts';
 import { wait } from './useGame.ts';
@@ -25,6 +26,7 @@ export function ReplayBar({ session, frames, at, go, stage, stageOn, onDone }: {
     shown.current = at;
     const town = stage.current;
     if (!forward) town?.show(frames[at]!);
+    else sendFlights(frames[at - 1]!, session.moves[at - 1]!, town);
     const acted = forward && town ? town.play(eventsOf(frames[at - 1]!, session.moves[at - 1]!).events, frames[at]!) : Promise.resolve();
     let left = false;
     void acted.then(() => wait(PACE)).then(() => {
