@@ -81,8 +81,11 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   let current: Step | null = null;
   let elapsed = 0;
   let settled: (() => void) | null = null;
+  /** False while the canvas is scrolled or covered off screen, so no frames are drawn for nobody. */
+  let onScreen = true;
 
   const setKiln = (count: number) => {
+    for (let spot = 0; spot < slots.length; spot++) disposeSlot(spot);
     kiln?.dispose();
     spots = count;
     kiln = buildKiln(count, bricks);
@@ -110,7 +113,8 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     const focal = h / 2 / tan;
     const elevation = Math.asin(VIEW.y);
     const visibleY = half[1]! * Math.cos(elevation) + half[2]! * Math.sin(elevation);
-    const fill = 0.5;
+    // Portrait screens give the kiln more of the width, so it reads on a phone.
+    const fill = h > w ? 0.78 : 0.5;
     const needX = (half[0]! * focal) / ((a.width / 2) * fill);
     const needY = (visibleY * focal) / ((a.height / 2) * fill);
     const distance = Math.max(needX, needY, 6);
@@ -283,7 +287,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       camera.lookAt(target);
       for (const listener of listeners) listener();
     }
-    if (busy || dirty || !still) {
+    if (onScreen && (busy || dirty || !still)) {
       dirty = false;
       renderer.render(scene, camera);
     }
@@ -300,6 +304,11 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   };
   const onVisibility = () => (document.hidden ? stop() : start());
   const onResize = () => fit();
+  const watch = new IntersectionObserver(([entry]) => {
+    onScreen = entry?.isIntersecting ?? true;
+    dirty = true;
+  });
+  watch.observe(canvas);
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('resize', onResize);
 
@@ -360,6 +369,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       stop();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', onResize);
+      watch.disconnect();
       queue = [];
       current = null;
       settled = null;
