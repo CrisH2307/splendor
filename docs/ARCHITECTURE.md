@@ -90,8 +90,8 @@ them.
   painting fades into the other and the view leans in. Nothing is painted again for that. The page shows a
   smaller part of the same painting, and the camera of the live things narrows to the same part.
 - **Four seasons.** The month decides the colours of the land. They stand in one small table
-  (`src/scene/seasons.ts`), and nothing else in the town changes. In winter a few hundred flakes fall while the
-  kiln burns.
+  (`src/scene/seasons.ts`), and nothing else in the town changes. In winter up to 480 flakes fall while the kiln
+  burns, fewer in a small window.
 - **A still picture costs nothing.** It is painted again only when the window, the open view or the kiln
   changes its size, or when the browser gives lost graphics back. Pots, doors, fire and smoke are live 3D in
   front of it. The painting keeps its depth, so a pot can stand behind a painted wall.
@@ -117,7 +117,7 @@ npm test
 ```
 
 checks the rules, links and saves, the rivals, the coach, the tips, the puzzles, the pots and the music in about
-a second.
+two seconds.
 
 ```bash
 npm run playtest

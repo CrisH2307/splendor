@@ -84,6 +84,6 @@ All of it is in [the rules](docs/RULES.md).
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the page and reloads it when you change something |
-| `npm test` | Checks the rules, the rivals, the puzzles, the pots and the music in about a second |
+| `npm test` | Checks the rules, the rivals, the puzzles, the pots and the music in two seconds |
 | `npm run playtest` | Builds the page and plays it in a real Chrome |
 | `npm run build` | Writes the finished page to `dist`. Any web server can show it |
