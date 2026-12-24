@@ -129,6 +129,11 @@ builds the page and plays it in a real Chrome: a first game, the end of a game o
 won, the cabinet, a game link, puzzles, only with keys, two friends without 3D, and with less motion. It also
 puts a full table into windows of ten sizes and checks that nothing covers anything else.
 
+## Online
+
+The page lives on GitHub Pages. The branch `gh-pages` holds the finished page and nothing else. `npm run deploy`
+tests and builds `main` and adds the result to that branch as one commit, which names the commit it was made from.
+
 ## Tools
 
 | Command | What it does |
