@@ -1,7 +1,5 @@
 import type { Stage, StageOptions, Turntable } from './api.ts';
 
-export type { Stage, StageOptions, Turntable } from './api.ts';
-
 /** True when the browser can draw 3D. Checked before three.js is loaded at all. */
 function canDraw3D(): boolean {
   try {

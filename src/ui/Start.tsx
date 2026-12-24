@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { LEVELS, type Level } from '../ai/client.ts';
+import { LEVELS, type Level } from '../ai/levels.ts';
 import { Icon, KilnDrawing, Lettering, Wordmark } from '../art/index.tsx';
 import { PERSON, type Seat } from '../session/session.ts';
 import { Pennant } from './parts.tsx';

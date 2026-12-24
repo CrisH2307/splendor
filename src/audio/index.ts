@@ -2,8 +2,6 @@ import { BAR, type Cache, scheduleBar } from './music.ts';
 import { output, playBuffer, toBuffer } from './output.ts';
 import { renderSound, type Sound } from './sounds.ts';
 
-export type { Sound } from './sounds.ts';
-
 const FADE = 0.15;
 const LOOKAHEAD = 0.3;
 const TICK_MS = 50;

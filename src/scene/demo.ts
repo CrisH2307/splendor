@@ -3,7 +3,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { LOAD, LOAD_PINNED } from '../engine/moves.ts';
 import { legalMoves, newGame, play, type Game, type GameEvent } from '../engine/game.ts';
 import { SKETCHES } from '../engine/content.ts';
-import { createStage, createTurntable, type Stage, type Turntable } from './index.ts';
+import type { Stage, Turntable } from './api.ts';
+import { createStage, createTurntable } from './index.ts';
 import { buildPot, type Pot } from './pot.ts';
 import { SCENE } from './hill.ts';
 

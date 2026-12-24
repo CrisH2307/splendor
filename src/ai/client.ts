@@ -5,9 +5,6 @@ import { judge } from './net.ts';
 import type { Thought } from './search.ts';
 import { loadWeights } from './weights.ts';
 
-export { LEVELS, type Level } from './levels.ts';
-export type { Thought } from './search.ts';
-
 export interface Thinker {
   /** Never looks at the hidden draws. Rejects with an AbortError when cancelled. */
   think(game: Game, mind: Mind, signal?: AbortSignal): Promise<Thought>;
