@@ -11,7 +11,7 @@ const AROUND = [-1, 0, 1].flatMap((dj) => [-1, 0, 1].map((di) => [di, dj] as con
  * Land that rises while water cuts it, until ridges and valleys appear. In each round every place sends its
  * rain to its steepest lower neighbour. The more water passes, the closer the ground is pulled down to that
  * neighbour. Going from the lowest place up solves this exactly, so a few big rounds are enough.
- * (The stream power law, solved as in Braun and Willett 2013.)
+ * (The stream power law. docs/ARCHITECTURE.md names the paper.)
  */
 export function wear(cols: number, rows: number, rise: (i: number, j: number) => number, rounds: number): Float32Array {
   const n = cols * rows;
