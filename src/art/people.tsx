@@ -60,7 +60,7 @@ function Hat({ kind, color }: { kind: HatKind; color: string }) {
 export function CollectorPortrait({ id, size = 64 }: { id: number; size?: number }) {
   const p = PEOPLE[id] ?? PEOPLE[0]!;
   const bw = p.wide ? 22 : 17;
-  const headR = p.old ? 10 : 11;
+  const headR = p.old ? 11 : 12.5;
   const hatColor = p.hat === 'brim' || p.hat === 'bowler' ? '#3b251c' : p.hat === 'straw' ? '#e8d9a8' : INK;
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" data-collector={id} aria-hidden="true">
