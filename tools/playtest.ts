@@ -9,10 +9,13 @@ import { after, before, describe, it } from 'node:test';
 import { preview, type PreviewServer } from 'vite';
 import { rank } from '../src/ai/policy.ts';
 import { loadWeights } from '../src/ai/weights.ts';
-import { newGame, play, type Game } from '../src/engine/game.ts';
+import { legalMoves, newGame, play, type Game } from '../src/engine/game.ts';
+import { PIN } from '../src/engine/moves.ts';
 import { Rng } from '../src/engine/rng.ts';
 import { encode } from '../src/session/code.ts';
-import { PERSON, toRecord, type Seat, type Session } from '../src/session/session.ts';
+import { PUZZLES } from '../src/session/puzzles.data.ts';
+import { answerTo, idOf, puzzleSession } from '../src/session/puzzles.ts';
+import { PERSON, present, toRecord, type Seat, type Session } from '../src/session/session.ts';
 import { openPage, type Look, type Page } from './chrome.ts';
 
 const DESK = { width: 1440, height: 900 };
@@ -87,9 +90,9 @@ describe('playtest', { concurrency: 3 }, () => {
   });
   after(() => server.close());
 
-  const visit = (name: string, look: Look, steps: (page: Page) => Promise<void>, session?: Session) => it(name, async () => {
+  const visit = (name: string, look: Look, steps: (page: Page) => Promise<void>, session?: Session, solved: readonly string[] = []) => it(name, async () => {
     const save = session ? `localStorage.setItem('goldseam.game', ${JSON.stringify(JSON.stringify(session))});` : '';
-    const page = await openPage(url, { ...look, before: HELPERS + save });
+    const page = await openPage(url, { ...look, before: `${HELPERS}${save} localStorage.setItem('goldseam.solved', '${solved.join(' ')}');` });
     try {
       await steps(page);
       assert.deepEqual(page.errors, []);
@@ -131,6 +134,27 @@ describe('playtest', { concurrency: 3 }, () => {
     assert.deepEqual(await page.run('return saved()'), mine);
     await page.run(`location.hash = 'game=${link.slice(0, 5)}'; await until('the notice', () => document.querySelector('.notice')?.textContent.includes('damaged'));`);
   }, nearlyWon());
+
+  const puzzle = (at: number) => present(puzzleSession(PUZZLES[at]!, ['Rook', 'Wren', 'Sable']));
+  const byJar = PUZZLES.findIndex((p, at) => answerTo(p, puzzle(at)) < PIN);
+  visit('puzzles: a wrong jar, the right one, the answer to the next, and the saved game stays', PHONE, async (page) => {
+    const best = answerTo(PUZZLES[byJar]!, puzzle(byJar));
+    const wrong = legalMoves(puzzle(byJar)).find((move) => move < PIN && move !== best)!;
+    const mine = await page.run('return saved()');
+    const take = (glaze: number, verdict: string) => `document.querySelectorAll('.jar')[${glaze}].click(); ${hear(verdict)}`;
+    const hear = (verdict: string) => `await until('the verdict', () => { (button('Skip') ?? button('Go on'))?.click(); return document.querySelector('.message')?.textContent.includes('${verdict}'); });`;
+    await page.run(`
+      await press('Puzzles');
+      await until('the one that is left', () => button('Hint') && document.querySelector('.message')?.textContent.startsWith('Puzzle ${byJar + 1} of ${PUZZLES.length}.'));
+      ${take(wrong, 'There is a better move')}
+      await press('Try again');
+      await until('the same turn', () => button('Hint'));
+      ${take(best, 'No other move')}
+      await press('Next puzzle'); await press('Hint'); await press('Do it'); ${hear('No other move')}
+    `);
+    assert.deepEqual(new Set((await page.run(`return localStorage.getItem('goldseam.solved')`)).split(' ')), new Set(PUZZLES.map(idOf)));
+    assert.deepEqual(await page.run('return saved()'), mine);
+  }, nearlyWon(), PUZZLES.filter((_, at) => at !== byJar).map(idOf));
 
   visit('only keys: start a game, look at a sketch, read the rules, take a jar', { width: 1280, height: 720 }, async (page) => {
     const tabTo = async (selector: string) => {
