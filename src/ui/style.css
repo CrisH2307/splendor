@@ -412,10 +412,12 @@ input[type='range'] { width: 100%; }
 .lede { font-size: min(5vw, clamp(20px, 2.1vw, 30px)); color: #fff; margin-top: 10px; }
 .start-view { position: fixed; left: 53vw; right: 3.5vw; top: 36vh; bottom: 23vh; pointer-events: none; }
 .signpost { position: relative; flex: 1 0 auto; width: min(340px, 100%); margin-top: clamp(22px, 5.5vh, 54px); display: grid; gap: 11px; place-content: start; }
-.signpost::before {
+/* The second post is for sideways phones. */
+.signpost::before, .signpost::after {
   content: ''; position: absolute; left: 46px; top: -18px; bottom: calc(-1 * var(--foot)); width: 17px; z-index: -1;
   background: linear-gradient(90deg, #a98662 0 64%, #7d5f43 64%); border: 2px solid var(--ink); border-radius: 5px 5px 0 0;
 }
+.signpost::after { display: none; }
 .signpost .sign { height: 54px; min-height: 0; border: 0; border-radius: 0; background: none; color: var(--ink); font-size: 25px; padding: 0 40px 0 20px; }
 .signpost .sign:nth-child(even) { margin-left: 22px; }
 .signpost .sign.is-main { --sign: var(--brick); color: #fff; height: 74px; font-size: 38px; padding: 0 52px 0 24px; }
@@ -673,7 +675,9 @@ input[type='range'] { width: 100%; }
   .kiln-drawing { inset: 0 0 0 30%; width: 70%; height: 100%; }
   .board { --card-w: clamp(40px, 6vw, 50px); }
   .start { padding-top: 12px; }
-  .signpost { margin-top: 14px; gap: 7px; }
+  /* Two posts side by side, three signs on each. */
+  .signpost { width: auto; margin-top: 14px; gap: 7px 14px; grid: repeat(3, auto) / auto-flow 232px; align-items: center; }
+  .signpost::after { display: block; left: 292px; }
   .signpost .sign { height: 42px; }
   .signpost .sign.is-main { height: 54px; }
 }
