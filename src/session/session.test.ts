@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { legalMoves } from '../engine/game.ts';
+import { LOAD } from '../engine/moves.ts';
+import { kilnSize, legalMoves } from '../engine/game.ts';
 import { createThinker } from '../ai/client.ts';
 import { scheduleComputer } from './driver.ts';
 import {
-  PERSON, canUndo, clearSession, fromRecord, loadSession, newSession, present, saveSession, todaySeed, toRecord,
-  undo, withMove, type KeyValue, type Session,
+  PERSON, canUndo, clearSession, eventsOf, fromRecord, loadSession, newSession, present, saveSession, todaySeed, toRecord,
+  undo, whileFiring, withMove, type KeyValue, type Session,
 } from './session.ts';
 
 function memory(): KeyValue & { data: Map<string, string> } {
@@ -83,4 +84,25 @@ test('a computer seat moves once after its pause, and a cancelled one never move
   });
   await new Promise((done) => setTimeout(done, 20));
   assert.equal(asked, false, 'a person is never moved for');
+});
+
+test('while the kiln fires the table shows the last pot in, and gives no result away', () => {
+  let session = newSession([PERSON, PERSON], 5);
+  for (let i = 0; i < 400; i++) {
+    const before = present(session);
+    const moves = legalMoves(before);
+    const move = moves.findLast((m) => m >= LOAD) ?? moves[0]!;
+    const { after, events } = eventsOf(before, move);
+    if (events.some((e) => e.t === 'open')) {
+      const firing = whileFiring(before, after, events);
+      assert.equal(firing.kiln.length, kilnSize(before));
+      assert.deepEqual(firing.players.map((p) => p.renown), before.players.map((p) => p.renown));
+      assert.deepEqual(firing.players.map((p) => p.pots.length), before.players.map((p) => p.pots.length));
+      assert.deepEqual(firing.players.map((p) => p.dabs), after.players.map((p) => p.dabs), 'the last pot is paid for');
+      assert.deepEqual(firing.collectors, before.collectors);
+      return;
+    }
+    session = withMove(session, move);
+  }
+  assert.fail('the kiln never opened');
 });

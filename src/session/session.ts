@@ -1,3 +1,4 @@
+import { GOLD } from '../engine/content.ts';
 import { legalMoves, play as playMove, type Game, type GameEvent } from '../engine/game.ts';
 import type { Level } from '../ai/client.ts';
 import { states, type GameRecord } from './code.ts';
@@ -75,6 +76,26 @@ export function eventsOf(game: Game, move: number): { after: Game; events: GameE
   const events: GameEvent[] = [];
   const after = playMove(game, move, events);
   return { after, events };
+}
+
+/**
+ * The table while the kiln fires: the last pot is in and paid for, but what comes out is still
+ * behind the doors, so the page does not give the result away before the picture has shown it.
+ */
+export function whileFiring(before: Game, after: Game, events: readonly GameEvent[]): Game {
+  const load = events.find((e) => e.t === 'load')!;
+  const { dabs, pins } = after.players[load.seat]!;
+  return {
+    ...after,
+    seat: before.seat,
+    phase: before.phase,
+    winner: before.winner,
+    collectors: before.collectors,
+    players: before.players.map((p, seat) => (seat === load.seat ? { ...p, dabs, pins } : p)),
+    kiln: [...before.kiln, load.sketch],
+    kilnSeats: [...before.kilnSeats, load.seat],
+    kilnSeams: [...before.kilnSeams, load.paid[GOLD]!],
+  };
 }
 
 export interface KeyValue {
