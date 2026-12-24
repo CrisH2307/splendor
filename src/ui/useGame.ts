@@ -33,9 +33,11 @@ interface State {
   readonly firing: Game | null;
   readonly acting: boolean;
   readonly opening: Opening | null;
+  /** A shared game or a puzzle. It is not kept, so the saved game stays. */
+  readonly guest: boolean;
 }
 
-const CLOSED: State = { session: null, settled: null, firing: null, acting: false, opening: null };
+const CLOSED: State = { session: null, settled: null, firing: null, acting: false, opening: null, guest: false };
 
 /** Plays the sounds at their times. The returned function drops those still to come. */
 function playCues(cues: readonly Cue[]): () => void {
@@ -61,15 +63,16 @@ export function useGame(stage: { readonly current: Stage | null }, store: KeyVal
     setState(now.current);
   }
 
-  /** Shows this game as it stands. A move still being acted out is dropped. A guest is only looked at, so the saved game stays. */
+  /** Shows this game as it stands. A move still being acted out is dropped. */
   function open(next: Session | null, guest = false) {
     run.current += 1;
     stage.current?.skip();
-    change({ ...CLOSED, session: next, settled: next && present(next) });
-    if (next && !guest) keep(next);
+    change({ ...CLOSED, session: next, settled: next && present(next), guest });
+    if (next) keep(next);
   }
 
   function keep(next: Session) {
+    if (now.current.guest) return;
     if (present(next).phase === 'over') clearSession(store);
     else saveSession(store, next);
   }
