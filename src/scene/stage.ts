@@ -432,6 +432,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     quality = next;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'high' ? 2 : 1));
     worldLights.sun.castShadow = quality === 'high';
+    painter.setQuality(quality);
     paintLater();
   }
 
