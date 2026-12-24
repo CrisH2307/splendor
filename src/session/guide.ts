@@ -56,7 +56,7 @@ const LESSONS: readonly (readonly [id: string, lesson: Lesson])[] = [
   ['load', (game, seat) => {
     const me = game.players[seat]!;
     const slot = slotWith(game, (id) => shortfall(me, id) === 0, (id) => -SKETCHES[id]!.renown);
-    return slot < 0 ? null : { text: `You can pay for this ${nameOf(game.table[slot]!)}. Pick it, then load it into the kiln.`, point: `slot:${slot}` };
+    return slot < 0 ? null : { text: `The red kiln means that you can pay for this ${nameOf(game.table[slot]!)}. Pick it, then load it.`, point: `slot:${slot}` };
   }],
   ['waiting', (game, seat) => {
     const left = kilnSize(game) - game.kiln.length;
@@ -68,7 +68,7 @@ const LESSONS: readonly (readonly [id: string, lesson: Lesson])[] = [
     const me = game.players[seat]!;
     const slot = slotWith(game, (id) => shortfall(me, id) > 0 && canLoad(me, id), (id) => shortfall(me, id));
     return slot < 0 || me.dabs[GOLD] === 0 ? null
-      : { text: `Gold stands in for the glaze you miss here. A pot mended with gold brings one more renown, but it teaches you nothing.`, point: `slot:${slot}` };
+      : { text: `The gold seam means that your gold can stand in for the glaze you miss here. A mended pot brings one more renown, but it teaches you nothing.`, point: `slot:${slot}` };
   }],
   ['pin', (game, seat, names) => {
     const me = game.players[seat]!;
