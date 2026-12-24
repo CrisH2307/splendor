@@ -28,7 +28,7 @@ uniform mat4 uVP; uniform vec2 size;
 varying vec3 vWorld; varying vec3 vNormal; varying float vDepth;
 void main(){
   vec3 n = normalize(vNormal);
-  vec3 T = abs(n.y) > 0.7 ? vec3(n.x * n.y, n.y * n.y - 1.0, n.z * n.y) : vec3(0.0, 1.0, 0.0);
+  vec3 T = abs(n.y) > 0.7 ? vec3(n.x * n.y, n.y * n.y - 1.0, n.z * n.y) : vec3(-n.z, 0.0, n.x);
   float len = length(T);
   vec2 dir = vec2(1.0, 0.0);
   if (len > 0.02) {

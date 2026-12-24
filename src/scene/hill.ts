@@ -63,6 +63,15 @@ function ribbon(points: readonly XZ[], width: (t: number) => number, lift: numbe
 }
 
 /** The ground: one mesh from the height grid, painted by height, slope and what lies on it. */
+/** Meadow past the front edge of the terrain, so a low camera sees grass to the bottom of the frame. */
+function frontMeadow(): THREE.Mesh {
+  const plane = new THREE.PlaneGeometry(600, 480).rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(plane, new THREE.MeshLambertMaterial({ color: SCENE.meadow }));
+  // It starts under the terrain's front edge, so no seam shows between them.
+  mesh.position.set(0, -1, 170);
+  return mesh;
+}
+
 function terrain(): THREE.Mesh {
   const g = ground();
   const { x0, z0, step, cols, rows } = GRID;
@@ -160,60 +169,6 @@ function sails(): THREE.Mesh[] {
   });
 }
 
-/**
- * A range as a height field: a jagged ridge line built from ridged noise, lit by the sun so
- * the side that faces it is warm and the other side cool. Snow sits above the snowline.
- */
-function range(z0: number, z1: number, lo: number, hi: number, seed: number, snowLine: number): THREE.Mesh {
-  const cols = 220;
-  const rows = 10;
-  const xs = 700;
-  const positions: number[] = [];
-  const colours: number[] = [];
-  const indices: number[] = [];
-  const rock = new THREE.Color(SCENE.rock);
-  const rockLight = new THREE.Color(SCENE.rockLight);
-  const warm = new THREE.Color('#d9a58a');
-  const snow = new THREE.Color(SCENE.snow);
-  const forest = new THREE.Color('#2c5e62');
-  const c = new THREE.Color();
-  for (let r = 0; r <= rows; r++) {
-    const t = r / rows;
-    const z = z0 + (z1 - z0) * t;
-    for (let i = 0; i <= cols; i++) {
-      const x = -xs / 2 + (i / cols) * xs;
-      const ridge = 1 - Math.abs(2 * fbm(x * 0.022 + seed, z * 0.03, seed) - 1);
-      const sharp = ridge * ridge * ridge;
-      const detail = fbm(x * 0.14 + seed * 3, z * 0.2, seed + 5);
-      const base = lo + (hi - lo) * (0.3 + 0.7 * sharp) * (0.85 + 0.3 * detail);
-      const top = base * (0.55 + 0.45 * t) + 2;
-      positions.push(x, top, z);
-      const shade = fbm(x * 0.09, z * 0.11, seed + 9);
-      c.copy(rock).lerp(rockLight, shade * 0.7).lerp(warm, clamp01(0.5 - t * 0.4) * shade * 0.5).lerp(forest, (0.35 - t * 0.2) * 0.4);
-      if (top > snowLine) c.lerp(snow, clamp01((top - snowLine) * 0.6 + 0.2));
-      colours.push(c.r, c.g, c.b);
-    }
-  }
-  const skirt = positions.length / 3;
-  for (let i = 0; i <= cols; i++) {
-    positions.push(positions[i * 3]!, -40, positions[i * 3 + 2]!);
-    colours.push(0.18, 0.2, 0.36);
-    if (i < cols) indices.push(i, skirt + i, i + 1, i + 1, skirt + i, skirt + i + 1);
-  }
-  for (let r = 0; r < rows; r++) {
-    for (let i = 0; i < cols; i++) {
-      const a = r * (cols + 1) + i;
-      const d = a + cols + 1;
-      indices.push(a, d, a + 1, a + 1, d, d + 1);
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-}
 
 /** Pale blue air at the feet of the ranges, so they stand in haze and not on a strip of sky. */
 function haze(): { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial } {
@@ -230,16 +185,139 @@ function haze(): { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial } {
   const map = new THREE.CanvasTexture(canvas);
   const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, color: SCENE.skyLow });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(760, 30), material);
-  mesh.position.set(0, 3, -60);
+  mesh.position.set(0, 3, -180);
+  mesh.scale.set(1.6, 1.6, 1);
   return { mesh, material };
 }
 
-/** Far ranges in layers, each further one paler through the haze. */
+type Vec = { x: number; y: number; z: number };
+
+/** The peaks behind the town. Each has a ridge that runs from its summit toward the viewer. */
+const PEAKS = [
+  { x: -58, z: -146, top: 34, half: 30, lean: 0.2 },
+  { x: -34, z: -158, top: 40, half: 36, lean: -0.3 },
+  { x: -14, z: -150, top: 46, half: 34, lean: 0.1 },
+  { x: 16, z: -162, top: 42, half: 32, lean: -0.2 },
+  { x: 40, z: -146, top: 44, half: 30, lean: 0.3 },
+  { x: 64, z: -152, top: 30, half: 26, lean: -0.1 },
+  { x: -46, z: -140, top: 28, half: 22, lean: 0.4 },
+  { x: -2, z: -138, top: 30, half: 20, lean: -0.4 },
+  { x: 28, z: -142, top: 34, half: 22, lean: 0.2 },
+  { x: 52, z: -134, top: 22, half: 18, lean: 0.3 },
+] as const;
+const PEAK_BASE = -12;
+const PEAK_CUTS = 9;
+const LIGHT = { snow: new THREE.Color('#fff4e4'), rock: new THREE.Color('#a9a3b8') };
+const SHADE = { snow: new THREE.Color('#9fb0da'), rock: new THREE.Color('#6f7aa6') };
+
+/** Snow above a line that dips lower in the gullies, so the tongues run down. */
+function peakColour(p: Vec, top: number, lit: boolean, seed: number): THREE.Color {
+  const height = (p.y - PEAK_BASE) / (top - PEAK_BASE);
+  const gully = fbm(p.x * 0.09, p.z * 0.09, seed);
+  const snow = height > 0.66 - 0.3 * (gully - 0.5);
+  return snow ? (lit ? LIGHT.snow : SHADE.snow) : lit ? LIGHT.rock : SHADE.rock;
+}
+
+/** Cuts one flat triangle into small ones, so each small piece takes its own snow or rock colour. */
+function facet(a: Vec, b: Vec, c: Vec, colourAt: (p: Vec) => THREE.Color, out: number[], colours: number[]): void {
+  const n = PEAK_CUTS;
+  const point = (i: number, j: number): Vec => ({
+    x: a.x + (b.x - a.x) * (j / n) + (c.x - a.x) * (i / n),
+    y: a.y + (b.y - a.y) * (j / n) + (c.y - a.y) * (i / n),
+    z: a.z + (b.z - a.z) * (j / n) + (c.z - a.z) * (i / n),
+  });
+  const push = (p: Vec) => {
+    out.push(p.x, p.y, p.z);
+    const col = colourAt(p);
+    colours.push(col.r, col.g, col.b);
+  };
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n - i; j++) {
+      push(point(i, j)); push(point(i, j + 1)); push(point(i + 1, j));
+      if (j < n - i - 1) { push(point(i, j + 1)); push(point(i + 1, j + 1)); push(point(i + 1, j)); }
+    }
+  }
+}
+
+/** One peak: a lit face to the front left and a shaded face to the right, split by the ridge to the front. */
+function peak(spec: (typeof PEAKS)[number], seed: number): THREE.Mesh {
+  const { x, z, top, half, lean } = spec;
+  const S: Vec = { x: x + lean * half * 0.2, y: top, z };
+  const F: Vec = { x: x + lean * half, y: PEAK_BASE, z: z + 34 };
+  /** The outline from the foot up to the summit, with jagged steps so no two flanks match. */
+  const flank = (side: number): Vec[] => {
+    const reach = side < 0 ? half : half * 0.85;
+    const pts: Vec[] = [{ x: x + side * reach, y: PEAK_BASE, z: z + 6 }];
+    for (let k = 1; k <= 3; k++) {
+      const t = k / 4;
+      const jx = hash(k, seed + side * 7) - 0.5;
+      const jy = hash(k + 9, seed + side * 3) - 0.5;
+      pts.push({
+        x: x + side * reach * (1 - t) ** 1.3 + jx * half * 0.8 * (1 - t),
+        y: PEAK_BASE + (top - PEAK_BASE) * t * (1 + 0.45 * jy),
+        z: z + 6 - 4 * t,
+      });
+    }
+    return pts;
+  };
+  const positions: number[] = [];
+  const colours: number[] = [];
+  const litAt = (p: Vec) => peakColour(p, top, true, seed);
+  const shadeAt = (p: Vec) => peakColour(p, top, false, seed);
+  const fan = (chain: Vec[], colourAt: (p: Vec) => THREE.Color) => {
+    for (let i = 0; i < chain.length - 1; i++) facet(S, chain[i]!, chain[i + 1]!, colourAt, positions, colours);
+  };
+  fan([F, ...flank(-1)], litAt);
+  fan([F, ...flank(1)], shadeAt);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  geometry.computeVertexNormals();
+  // The sun lights the faces well past their paint, so the material dims them back to the palette.
+  return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(0.62, 0.62, 0.62) }));
+}
+
+/** A row of wooded hills along the far edge of the valley, lighter at the top edge. */
+function foothills(z: number, height: number, seed: number, colour: string): THREE.Mesh {
+  const cols = 160;
+  const xs = 420;
+  const low = new THREE.Color(colour);
+  const high = low.clone().lerp(new THREE.Color('#e8f2f4'), 0.3);
+  const pine = new THREE.Color(SCENE.pine);
+  const positions: number[] = [];
+  const colours: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i <= cols; i++) {
+    const x = -xs / 2 + (i / cols) * xs;
+    const top = height * (0.55 + 0.45 * fbm(x * 0.035, z * 0.02, seed)) + 2 * fbm(x * 0.25, z * 0.1, seed + 4);
+    const wood = low.clone().lerp(pine, 0.5 * fbm(x * 0.4, z * 0.3, seed + 2));
+    positions.push(x, PEAK_BASE, z, x, top, z);
+    colours.push(wood.r, wood.g, wood.b, high.r, high.g, high.b);
+    if (i < cols) {
+      const a = i * 2;
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }));
+}
+
+/** The far country: peaks, then two rows of wooded hills with a band of haze between them. */
 function ranges(): THREE.Group {
   const group = new THREE.Group();
-  group.add(range(-64, -92, 8, 24, 3.1, 26));
-  group.add(range(-96, -128, 16, 36, 7.7, 30));
-  group.add(range(-132, -172, 26, 48, 12.4, 36));
+  PEAKS.forEach((spec, i) => group.add(peak(spec, 3.1 + i * 1.7)));
+  group.add(foothills(-96, 14, 7.7, '#7fa6b5'));
+  const haze = new THREE.Mesh(
+    new THREE.PlaneGeometry(440, 12),
+    new THREE.MeshBasicMaterial({ color: '#d6e6ee', fog: false, transparent: true, opacity: 0.9 }),
+  );
+  haze.position.set(0, PEAK_BASE + 6, -82);
+  group.add(haze);
+  group.add(foothills(-66, 9, 12.4, '#5c8c7c'));
   return group;
 }
 
@@ -529,6 +607,7 @@ export function buildHill(quality: 'low' | 'high'): Hill {
     mist.mesh,
     ranges(),
     terrain(),
+    frontMeadow(),
     lake(),
     ribbon(TRACK, () => 0.5, 0.03, SCENE.road),
     ribbon(PATH, () => 0.55, 0.035, '#d9c9a0'),
