@@ -1,10 +1,9 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { PLATE, seamsOf } from '../art/marks.ts';
 import type { PotRecipe } from '../art/recipe.ts';
-import { Rng } from '../engine/rng.ts';
 
-export type V3 = readonly [number, number, number];
-export type Profile = readonly (readonly [number, number])[];
+type V3 = readonly [number, number, number];
+type Profile = readonly (readonly [number, number])[];
 
 export interface Range {
   readonly start: number;
@@ -15,20 +14,35 @@ export interface Range {
 
 export interface PotShape {
   readonly body: THREE.BufferGeometry;
-  /** Lid and limbs, one mesh in the plain glaze colour. */
-  readonly plain: THREE.BufferGeometry | null;
+  /** Spout, handles and lugs, in the plain glaze colour. */
+  readonly limbs: THREE.BufferGeometry | null;
   readonly seams: THREE.BufferGeometry | null;
   readonly seamRanges: readonly Range[];
+}
+
+/** The line that is turned on the wheel. `lip` is the place in it where the outside wall ends. */
+export interface BodyProfile {
+  readonly points: Profile;
   readonly lip: number;
 }
 
-/** The outside wall, then the inside down to the floor. A lid hides the inside, so it is left out there. */
-export function bodyProfile(recipe: PotRecipe): Profile {
-  return [...recipe.wall, ...recipe.inner];
-}
+/** Longer steps would stretch the painted glaze. */
+const STEP = 0.03;
 
-export function latheOf(profile: Profile, segments = 48): THREE.LatheGeometry {
-  return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), segments);
+/** The outside wall, then the inside down to the floor, or the lid that hides it. */
+export function bodyProfile(recipe: PotRecipe): BodyProfile {
+  const points: [number, number][] = [];
+  const add = (part: Profile) => {
+    for (const [r, y] of part) {
+      const [r0, y0] = points.at(-1) ?? [r, y];
+      const steps = Math.max(1, Math.ceil(Math.hypot(r - r0, y - y0) / STEP));
+      for (let s = 1; s <= steps; s++) points.push([r0 + ((r - r0) * s) / steps, y0 + ((y - y0) * s) / steps]);
+    }
+  };
+  add(recipe.wall);
+  const lip = points.length - 1;
+  add(recipe.lid.length > 0 ? recipe.lid : recipe.inner);
+  return { points, lip };
 }
 
 interface Mesh {
@@ -74,7 +88,7 @@ function sweep(path: readonly V3[], r0: number, r1: number, ref: (p: V3) => V3, 
     for (let k = 0; k < sides; k++) {
       const a = i * (sides + 1) + k;
       const b = a + sides + 1;
-      out.indices.push(a, b, a + 1, b, b + 1, a + 1);
+      out.indices.push(a, a + 1, b, b, a + 1, b + 1);
     }
   }
   return out;
@@ -103,75 +117,53 @@ function join(meshes: readonly Mesh[]): { geometry: THREE.BufferGeometry; ranges
   return { geometry, ranges };
 }
 
-/** Radius of the outer wall at a height, from the first wall piece that reaches it. */
-export function radiusAt(wall: Profile, y: number): number {
-  for (let i = 0; i < wall.length - 1; i++) {
-    const [r0, y0] = wall[i]!;
-    const [r1, y1] = wall[i + 1]!;
-    if (y0 !== y1 && (y - y0) * (y - y1) <= 0) return r0 + ((y - y0) / (y1 - y0)) * (r1 - r0);
+/** Where a profile crosses `at`, read off its other coordinate. `by` is 0 to look up a radius, 1 to look up a height. */
+function crossing(profile: Profile, at: number, by: 0 | 1): number {
+  const other = by === 0 ? 1 : 0;
+  for (let i = 0; i < profile.length - 1; i++) {
+    const [a, b] = [profile[i]!, profile[i + 1]!];
+    if (a[by] !== b[by] && (at - a[by]) * (at - b[by]) <= 0) return a[other] + ((at - a[by]) / (b[by] - a[by])) * (b[other] - a[other]);
   }
-  return wall.at(-1)![0];
+  return profile.at(-1)![other];
 }
 
-const SEAM_RADIUS = 0.0045;
-const SEAM_SIDES = 5;
-const CRACK_STEPS = 18;
+const SEAM_WIDTH = 0.0085;
+/** The gold stands a little proud of the glaze. */
+const PROUD = 0.002;
 
-/** Gold cracks: a main line down from the lip with a branch off it, each on the outside of the pot. */
-export function seamPaths(recipe: PotRecipe, cracks: number): { path: V3[]; order: number }[] {
-  const rng = new Rng(recipe.seed + 401);
-  const wall = recipe.wall;
-  const lip = wall.at(-1)![1];
-  const pieces: { path: V3[]; order: number }[] = [];
-  const point = (theta: number, y: number): V3 => {
-    const r = radiusAt(wall, y) + 0.002;
-    return [r * Math.sin(theta), y, r * Math.cos(theta)];
+/** Lays the gold on the side of the pot that faces the viewer, where the drawing has it. */
+function layGold(recipe: PotRecipe, gold: number): { path: V3[]; order: number }[] {
+  const { wall, inner } = recipe;
+  const plate = recipe.form === PLATE;
+  const rim = plate ? inner[0]![0] : 0;
+  // Corners in flat coordinates first, so the lines between them bend the way the drawing's do.
+  const flat = ([a, b]: readonly [number, number]): readonly [number, number] =>
+    plate ? [Math.sin(a) * b * rim, -Math.cos(a) * b * rim] : [a, b];
+  const lift = ([a, b]: readonly [number, number]): V3 => {
+    if (plate) return [a, crossing(inner, Math.hypot(a, b), 0) + PROUD, b];
+    const r = crossing(wall, b, 1) + PROUD;
+    return [r * a, b, r * Math.sqrt(1 - a * a)];
   };
-  for (let c = 0; c < cracks; c++) {
-    const start = rng.next() * Math.PI * 2;
-    const phase = rng.next() * 6;
-    const depth = lip * (0.55 + rng.next() * 0.35);
-    const theta = (t: number) => start + 0.1 * Math.sin(t * 4 + phase);
-    const main: V3[] = [];
-    for (let s = 0; s <= CRACK_STEPS; s++) {
-      const t = s / CRACK_STEPS;
-      main.push(point(theta(t), lip * 0.97 - depth * t));
-    }
-    pieces.push({ path: main, order: c });
-    const fork = Math.floor(CRACK_STEPS * (0.4 + rng.next() * 0.2));
-    const side = rng.next() < 0.5 ? -0.5 : 0.5;
-    const forkY = lip * 0.97 - depth * (fork / CRACK_STEPS);
-    const branch: V3[] = [];
-    for (let s = 0; s <= 6; s++) {
-      const t = s / 6;
-      branch.push(point(theta(fork / CRACK_STEPS) + side * t, forkY - lip * 0.22 * t));
-    }
-    pieces.push({ path: branch, order: c });
-  }
-  return pieces;
+  return seamsOf(recipe, gold).flatMap((seam, order) => seam.map((line) => {
+    const corners = line.map(flat);
+    const path = corners.slice(1).flatMap(([a1, b1], i) => {
+      const [a0, b0] = corners[i]!;
+      return Array.from({ length: 6 }, (_, s) => lift([a0 + ((a1 - a0) * s) / 6, b0 + ((b1 - b0) * s) / 6]));
+    });
+    return { path: [...path, lift(corners.at(-1)!)], order };
+  }));
 }
 
-/** Builds the geometry of one pot, from its recipe. `cracks` is how many gold seams it has (0 to 4). */
-export function buildPotShape(recipe: PotRecipe, cracks: number): PotShape {
-  const wall = recipe.wall;
-  const lip = wall.at(-1)![1];
-  const body = latheOf(bodyProfile(recipe));
-  const plainParts: THREE.BufferGeometry[] = [];
-  if (recipe.lid.length > 1) plainParts.push(latheOf(recipe.lid, 48));
-  if (recipe.limbs.length) {
-    const tubes = recipe.limbs.map((limb) => sweep(limb.path.map(([x, y]) => [x, y, 0] as const), limb.from, limb.to, () => [0, 0, 1], 10));
-    plainParts.push(join(tubes).geometry);
-  }
-  const plain = plainParts.length ? mergeGeometries(plainParts) : null;
-
-  const pieces = seamPaths(recipe, cracks);
-  let seams: THREE.BufferGeometry | null = null;
-  let seamRanges: Range[] = [];
-  if (pieces.length) {
-    const meshes = pieces.map((p) => sweep(p.path, SEAM_RADIUS, SEAM_RADIUS, (q) => [q[0], 0, q[2]], SEAM_SIDES));
-    const joined = join(meshes);
-    seams = joined.geometry;
-    seamRanges = joined.ranges.map((r, i) => ({ ...r, order: pieces[i]!.order }));
-  }
-  return { body, plain, seams, seamRanges, lip };
+/** Builds the geometry of one pot from its recipe, with `segments` sides. `gold` is how many seams it has. */
+export function buildPotShape(recipe: PotRecipe, gold: number, segments: number): PotShape {
+  const body = new THREE.LatheGeometry(bodyProfile(recipe).points.map(([r, y]) => new THREE.Vector2(r, y)), segments);
+  const limbs = recipe.limbs.length > 0
+    ? join(recipe.limbs.map((limb) => sweep(limb.path.map(([x, y]) => [x, y, 0] as const), limb.from, limb.to, () => [0, 0, 1], 12))).geometry
+    : null;
+  const lines = layGold(recipe, gold);
+  if (lines.length === 0) return { body, limbs, seams: null, seamRanges: [] };
+  const up: V3 = [0, 1, 0];
+  const { geometry, ranges } = join(lines.map(({ path }) =>
+    sweep(path, SEAM_WIDTH, SEAM_WIDTH * 0.55, recipe.form === PLATE ? () => up : ([x, , z]) => [x, 0, z], 6)));
+  return { body, limbs, seams: geometry, seamRanges: ranges.map((range, i) => ({ ...range, order: lines[i]!.order })) };
 }
