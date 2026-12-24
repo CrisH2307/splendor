@@ -61,12 +61,12 @@ export function useGame(stage: { readonly current: Stage | null }, thinker: Thin
     setState(now.current);
   }
 
-  /** Shows this game as it stands. A move still being acted out is dropped. */
-  function open(next: Session | null) {
+  /** Shows this game as it stands. A move still being acted out is dropped. A guest is only looked at, so the saved game stays. */
+  function open(next: Session | null, guest = false) {
     run.current += 1;
     stage.current?.skip();
     change({ ...CLOSED, session: next, settled: next && present(next) });
-    if (next) keep(next);
+    if (next && !guest) keep(next);
   }
 
   function keep(next: Session) {

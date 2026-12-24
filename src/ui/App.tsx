@@ -111,7 +111,7 @@ export function App() {
       const code = /game=([\w-]+)/.exec(location.hash)?.[1];
       if (!code) return;
       try {
-        play.open(fromRecord(decode(code)));
+        play.open(fromRecord(decode(code)), true);
         setReplayAt(0);
         setScreen('replay');
       } catch {
