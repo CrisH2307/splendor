@@ -25,7 +25,7 @@ export function chances(game: Game): number[] {
 async function ask(question: Question, signal?: AbortSignal): Promise<Thought | string> {
   signal?.throwIfAborted();
   // Some browsers refuse workers. A short stutter is better than a rival who never moves.
-  const here = () => answer(question, w);
+  const here = async () => answer(question, w);
   let worker: Worker;
   try {
     worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
