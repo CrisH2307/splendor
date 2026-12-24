@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Goldseam art gallery</title>
+<style>
+  body { margin: 0; font-family: "Overpass Variable", "Segoe UI", system-ui, sans-serif; color: #14323b; background: #2e6db4; }
+  main { padding: 24px; display: grid; gap: 20px; }
+  section { background: #f7fbfc; border-radius: 10px; padding: 16px; box-shadow: 0 2px 0 rgba(20,50,59,.18); }
+  section.sky { background: #8fc3e8; }
+  h2 { margin: 0 0 12px; font-size: 18px; font-weight: 700; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module" src="./gallery.tsx"></script>
+</body>
+</html>
