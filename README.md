@@ -25,7 +25,8 @@ Then open the address it prints.
 
 - Play against one to three rivals, with friends at the same screen, or both.
 - Today's kiln deals the same game to everybody.
-- Tips explain your first game while you play it. Whenever it is your turn, you can ask for a hint.
+- Tips explain your first game while you play it. Whenever it is your turn, you can ask the coach for a hint,
+  and it says what the move is good for.
 - After a game, a chart shows how everybody's chances moved, and a coach points at the turns that cost you
   the most.
 - Go back to any turn and play on from there, or send the whole game as a link.
@@ -64,6 +65,8 @@ All of it is in [the rules](docs/RULES.md).
   from it.
 - **Rivals that taught themselves.** A small neural network learned the game by playing against itself. Rivals
   come in four strengths, and the strongest tries out up to 3,000 futures before every move.
+- **A coach that finds the reason.** It takes one thing out of the game, such as a sketch, a collector or the
+  gold, and searches again. The thing without which a move loses most of its lead is the reason you are told.
 - **Rules tuned by measuring.** The network played thousands of games for every question: which seat wins, which
   price is too low, which collector never comes.
 
