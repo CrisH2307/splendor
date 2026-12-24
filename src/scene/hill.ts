@@ -31,7 +31,7 @@ const TOWER = { x: -7.5, z: -6 } as const;
 /** The meadow round the town is kept open, so the houses show from the hill. */
 const VILLAGE = { x: -5, z: -8, r: 10 } as const;
 const CHURCH = { x: 17.5, z: -22 } as const;
-const KILN_ZONE = { x0: 2.2, x1: 10.5, z0: -3.2, z1: 4.6 } as const;
+const KILN_ZONE = { x0: 1.6, x1: 13.4, z0: -3.2, z1: 4.6 } as const;
 
 /** Forest and village placement is seeded, so every visit and every paint agrees. */
 const pick = (i: number, salt: number) => hash(i, salt);
@@ -63,7 +63,6 @@ function ribbon(points: readonly XZ[], width: (t: number) => number, lift: numbe
   return new THREE.Mesh(geometry, material);
 }
 
-/** The ground: one mesh from the height grid, painted by height, slope and what lies on it. */
 /** Meadow past the front edge of the terrain, so a low camera sees grass to the bottom of the frame. */
 function frontMeadow(): THREE.Mesh {
   const plane = new THREE.PlaneGeometry(600, 480).rotateX(-Math.PI / 2);
@@ -73,6 +72,7 @@ function frontMeadow(): THREE.Mesh {
   return mesh;
 }
 
+/** The ground: one mesh from the height grid, painted by height, slope and what lies on it. */
 function terrain(): THREE.Mesh {
   const g = ground();
   const { x0, z0, step, cols, rows } = GRID;
@@ -106,6 +106,8 @@ function terrain(): THREE.Mesh {
       if (h > 3.2 && fbm(x * 0.2 + 5, z * 0.2, 6) > 0.45) c.lerp(pine, 0.85);
       if (slope > 0.9) c.lerp(rock, clamp01((slope - 0.9) * 0.9));
       if (h > 9) c.lerp(new THREE.Color(SCENE.rockLight), clamp01((h - 9) * 0.1));
+      // The last strip turns into the plain meadow that goes on in front of it.
+      c.lerp(meadow, ease(30, 48, z));
       const dPit = Math.hypot(x + 4.5, z - 6);
       if (dPit < 2.6) c.lerp(clay, ease(2.6, 1.6, dPit) * 0.9);
       if (g.river[k]! < 0.9) c.copy(water);

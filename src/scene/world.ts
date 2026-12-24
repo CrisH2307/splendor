@@ -69,8 +69,10 @@ function nearest(buckets: Buckets, x: number, z: number): number {
 function rawHeight(x: number, z: number): number {
   const dome = 0.5 + 6.5 * Math.exp(-((x - 4) ** 2) / (2 * 16 * 16) - ((z + 30) ** 2) / (2 * 20 * 20));
   const rolling = dome + 1.3 * fbm(x * 0.11 + 3, z * 0.11, 1) + 0.45 * fbm(x * 0.4 + 7, z * 0.4, 8);
-  const bench = benchY(x) + 0.05 * (fbm(x * 0.5, z * 0.5, 2) - 0.5);
-  const flat = Math.exp(-((x - (KILN.x + 3.5)) ** 2) / (2 * 6 ** 2) - ((z - KILN.z) ** 2) / (2 * 2.6 ** 2));
+  // In front of the kiln the ground falls away, so nothing hides the floor of a chamber.
+  const front = Math.max(0, z - KILN.z);
+  const bench = benchY(x) + 0.05 * (fbm(x * 0.5, z * 0.5, 2) - 0.5) - 0.1 * front;
+  const flat = Math.exp(-((x - (KILN.x + 3.5)) ** 2) / (2 * 6 ** 2) - ((z - KILN.z) ** 2) / (2 * (front > 0 ? 4.5 : 2.6) ** 2));
   return rolling + (bench - rolling) * flat;
 }
 
