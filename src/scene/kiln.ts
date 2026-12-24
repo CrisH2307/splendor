@@ -82,8 +82,8 @@ export interface Kiln {
   setFlame(spot: number, level: number): void;
   /** `open` is 0 for a shut door and 1 for one gone down into the floor. `hot` is how red its iron is. */
   setDoor(spot: number, open: number, hot: number): void;
-  /** Moves the smoke on. */
-  update(seconds: number): void;
+  /** Moves smoke, sparks and fire on. Puffs have no size of their own in the world, so they are told how near the view is. */
+  update(seconds: number, nearer: number): void;
   dispose(): void;
 }
 
@@ -323,9 +323,16 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
   body.add(chimney);
   disposables.push(chimneyGeometry);
 
-  const puffs = smoke(chimneyX, chimneyBase + chimneyHeight, chimneyZ);
-  live.add(puffs.points);
-  disposables.push(puffs.points.geometry, puffs.points.material as THREE.Material, puffs.map);
+  const chimneyTop = chimneyBase + chimneyHeight;
+  const puffs = smoke(chimneyX, chimneyTop, chimneyZ);
+  const flying = sparks(chimneyX, chimneyTop, chimneyZ);
+  const blaze = new THREE.SpriteMaterial({ ...additive, map: glow });
+  const crown = new THREE.Sprite(blaze);
+  crown.position.set(chimneyX, chimneyTop + 0.2, chimneyZ);
+  crown.scale.setScalar(2.6);
+  live.add(puffs.points, crown, flying.points);
+  for (const { points } of [puffs, flying]) disposables.push(points.geometry, points.material);
+  disposables.push(puffs.map, flying.map, blaze);
 
   let time = 0;
   /** Fire is never still, and only some of its light gets past a shut door. */
@@ -355,10 +362,14 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
       Object.assign(levels[spot]!, { open, hot });
       burn(spot);
     },
-    update(seconds) {
-      puffs.step(seconds);
+    update(seconds, nearer) {
       time += seconds;
       for (let spot = 0; spot < spots; spot++) if (levels[spot]!.flame > 0) burn(spot);
+      // The more chambers burn, the more comes out at the top.
+      const blast = levels.reduce((sum, { flame }) => sum + flame, 0) / spots;
+      puffs.step(seconds, blast, nearer);
+      flying.step(seconds, blast, nearer);
+      blaze.opacity = blast * (0.8 + 0.2 * Math.sin(time * 23));
     },
     dispose() {
       body.traverse((o) => {
@@ -388,8 +399,15 @@ const cloudTexture = () => drawn(128, 128, (ctx) => {
   }
 });
 
+interface Cloud {
+  readonly points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
+  readonly map: THREE.Texture;
+  /** `blast` is how strong the fire is, from 0 to 1. */
+  step(seconds: number, blast: number, nearer: number): void;
+}
+
 /** Soft puffs that rise and drift, one draw call. */
-function smoke(x: number, y: number, z: number): { points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>; map: THREE.Texture; step(seconds: number): void } {
+function smoke(x: number, y: number, z: number): Cloud {
   const count = 40;
   const map = cloudTexture();
   const positions = new Float32Array(count * 3);
@@ -407,13 +425,58 @@ function smoke(x: number, y: number, z: number): { points: THREE.Points<THREE.Bu
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   const material = new THREE.PointsMaterial({ map, color: SCENE.snow, size: 4.2, transparent: true, opacity: 0.2, depthWrite: false });
+  const [cold, lit] = [new THREE.Color(SCENE.snow), new THREE.Color('#ff9a5c')];
   return {
     points: new THREE.Points(geometry, material),
     map,
-    step(seconds) {
+    step(seconds, blast, nearer) {
       time += seconds;
+      material.size = 4.2 * nearer;
+      material.color.lerpColors(cold, lit, 0.6 * blast);
       for (let i = 0; i < count; i++) place(i);
       geometry.attributes.position!.needsUpdate = true;
+    },
+  };
+}
+
+/** Sparks that fly up from the chimney while the kiln burns. */
+function sparks(x: number, y: number, z: number): Cloud {
+  const count = 110;
+  const map = drawn(32, 32, (ctx) => {
+    const dot = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    dot.addColorStop(0, '#ffffff');
+    dot.addColorStop(0.4, '#ffffff');
+    dot.addColorStop(1, '#000000');
+    ctx.fillStyle = dot;
+    ctx.fillRect(0, 0, 32, 32);
+  });
+  const geometry = new THREE.BufferGeometry();
+  const positions = new THREE.BufferAttribute(new Float32Array(count * 3), 3);
+  const colours = new THREE.BufferAttribute(new Float32Array(count * 3), 3);
+  geometry.setAttribute('position', positions);
+  geometry.setAttribute('color', colours);
+  const material = new THREE.PointsMaterial({ map, size: 0.2, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  let time = 0;
+  return {
+    points,
+    map,
+    step(seconds, blast, nearer) {
+      points.visible = blast > 0;
+      if (!points.visible) return;
+      time += seconds;
+      material.size = 0.2 * nearer;
+      for (let i = 0; i < count; i++) {
+        const life = (hash(i, 32) + time * (0.5 + 0.5 * hash(i, 31))) % 1;
+        const turn = life * 6 + hash(i, 33) * 6.28;
+        const wide = 0.25 + life * 1.1;
+        positions.setXYZ(i, x + life * 0.6 + Math.sin(turn) * wide * hash(i, 34), y + life * (2 + 3 * hash(i, 35)), z + Math.cos(turn) * wide * 0.5);
+        // Each one starts yellow and dies red, and not all of them fly in a weak fire.
+        const bright = hash(i, 36) < blast ? (1 - life) * (0.7 + 0.3 * Math.sin(time * 30 + i * 7)) : 0;
+        colours.setXYZ(i, bright * 1.6, bright * (1 - 0.75 * life), bright * 0.35 * (1 - life));
+      }
+      positions.needsUpdate = colours.needsUpdate = true;
     },
   };
 }

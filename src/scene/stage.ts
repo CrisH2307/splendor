@@ -442,7 +442,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     const busy = current !== null || queue.length > 0;
     tickQueue(dt);
     clock += dt;
-    kiln?.update(dt);
+    kiln?.update(dt, 1 / part.z);
     moveGlint(clock);
     if (stale && now >= restUntil) paintNow();
     else if (busy || now - lastDraw >= FRAME_GAP) draw();
