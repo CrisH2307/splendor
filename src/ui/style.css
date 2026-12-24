@@ -11,7 +11,6 @@
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--ink);
   accent-color: var(--ink);
-  caret-color: var(--brick);
   scrollbar-color: var(--ink-soft) transparent;
   scrollbar-width: thin;
   -webkit-font-smoothing: antialiased;
