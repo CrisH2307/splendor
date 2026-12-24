@@ -79,6 +79,30 @@ Every deal is played once from each seat, so luck of the deal and of the seat ca
 node tools/arena.ts elder master --games 200
 ```
 
+## Rivals that fit you
+
+A game is worth playing when you can win it and can lose it. So the rivals of a quick game stand on a ladder
+with eight rungs, from one apprentice up to two elders. After a win the next ones come, after a loss the ones
+before. This is the up and down method, first used to test explosives [11]. One step up and one step down
+settle where both happen equally often [12], so nobody has to be asked how good they are.
+
+To see whether it works, players of known strength climbed the ladder a hundred times, 30 games each. The
+simple player of the last table loads the best pot it can and otherwise gathers for the closest one, as
+somebody might who has just read the rules.
+
+| Player | Wins against two journeymen | Wins on the ladder, after ten games |
+|---|---|---|
+| Journeyman | 33%, an even share | 50.5% ± 2.2 |
+| The simple player | 9.8% ± 1.7 | 46.4% ± 2.2 |
+| Apprentice | 1.9% ± 0.8 | 37.4% ± 2.1 |
+
+The first column is how a quick game used to be. An apprentice stays below one half because nobody weaker
+waits at the bottom.
+
+```bash
+node tools/ladder.ts simple journeyman
+```
+
 ## Can its chances be trusted?
 
 The win chart after a game and the coach both show chances, so they have to mean something. In 10,000 games
@@ -183,3 +207,5 @@ still gives the same reasons.
 8. [Generating Creative Chess Puzzles](https://arxiv.org/abs/2510.23881), NeurIPS 2025
 9. [Explain Your Move: Understanding Agent Actions Using Specific and Relevant Feature Attribution](https://arxiv.org/abs/1912.12191), ICLR 2020
 10. [Towards Piece-by-Piece Explanations for Chess Positions with SHAP](https://arxiv.org/abs/2510.25775), 2025
+11. [A Method for Obtaining and Analyzing Sensitivity Data](https://doi.org/10.1080/01621459.1948.10483254), Journal of the American Statistical Association, 1948
+12. [Transformed Up-Down Methods in Psychoacoustics](https://doi.org/10.1121/1.1912375), The Journal of the Acoustical Society of America, 1971

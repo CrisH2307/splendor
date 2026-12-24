@@ -26,7 +26,7 @@ A folder may use everything below it and nothing above it. `engine` uses nothing
 |---|---|
 | `src/engine` | The rules, the deck and the collectors. No page, no clock, no chance of its own |
 | `src/ai` | The network, the search, and the words of the coach |
-| `src/session` | A game in progress: seats, saves, links, undo, tips, puzzles, and the story of a finished game |
+| `src/session` | A game in progress: seats, saves, links, undo, tips, puzzles, the story of a finished game, and who comes to the next |
 | `src/art` | Pots, people, signs and letters as flat drawings |
 | `src/scene` | The painted town, the kiln at work, and the pot you can turn around |
 | `src/audio` | Every sound, and the music |
@@ -125,9 +125,9 @@ two seconds.
 npm run playtest
 ```
 
-builds the page and plays it in a real Chrome: a first game, the end of a game on a phone, the cabinet, a game
-link, puzzles, only with keys, two friends without 3D, and with less motion. It also puts a full table into windows
-of ten sizes and checks that nothing covers anything else.
+builds the page and plays it in a real Chrome: a first game, the end of a game on a phone, a quick game that is
+won, the cabinet, a game link, puzzles, only with keys, two friends without 3D, and with less motion. It also
+puts a full table into windows of ten sizes and checks that nothing covers anything else.
 
 ## Tools
 
@@ -135,6 +135,7 @@ of ten sizes and checks that nothing covers anything else.
 |---|---|
 | `node tools/train.ts --minutes 10` | Trains the network by playing against itself, and replaces the one in the game |
 | `node tools/arena.ts elder master --games 200` | Lets two rivals play a match |
+| `node tools/ladder.ts` | Lets players climb from quick game to quick game, and counts how often they win |
 | `node tools/balance.ts --seats 3` | Measures how fair the rules are |
 | `node tools/forge.ts` | Looks for better prices |
 | `node tools/puzzles.ts check` | Proves every puzzle in the game again |
