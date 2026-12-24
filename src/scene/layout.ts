@@ -1,0 +1,37 @@
+/**
+ * Where things stand in the 3D town. The kiln is a row of chambers on one bench that climbs
+ * the hill. The camera is fitted to the kiln, so these numbers are the whole layout.
+ */
+export const KILN = {
+  x: 3,
+  z: 0.6,
+  /** Across the hill, from one chamber to the next. */
+  gap: 1.95,
+  /** How much higher each chamber sits than the one before. */
+  rise: 0.44,
+  /** Mouth of a chamber, from the floor to the top of its arch. */
+  mouth: 1.7,
+  width: 1.5,
+} as const;
+
+/** Height of the bench at x. The hill is flattened into it around the kiln. */
+export function benchY(x: number): number {
+  return 2.2 + ((x - KILN.x) * KILN.rise) / KILN.gap;
+}
+
+export function chamberX(spot: number): number {
+  return KILN.x + spot * KILN.gap;
+}
+
+/** The floor of a chamber's mouth. */
+export function chamberY(spot: number): number {
+  return benchY(chamberX(spot));
+}
+
+/** The box the kiln, its pots and their pennants fill, for fitting the camera. */
+export function kilnBox(spots: number): { min: [number, number, number]; max: [number, number, number] } {
+  return {
+    min: [chamberX(0) - KILN.width, chamberY(0) - 0.3, KILN.z - 1.2],
+    max: [chamberX(spots - 1) + KILN.width, chamberY(spots - 1) + KILN.mouth + 0.9, KILN.z + 1.4],
+  };
+}
