@@ -20,12 +20,12 @@ function smooth(points: readonly XZ[], rounds = 3): XZ[] {
 }
 
 /** The crack in the hill, from the front edge past the kiln and up toward the peaks. The gold road is laid in it. */
-export const CRACK = smooth([[-19, 24], [-13, 13], [-7, 6.5], [-1, 4.8], [4, 4], [8, 2.8], [11, -1], [12.5, -9], [11, -19], [12, -30], [9, -42], [5, -54], [0, -66], [-3, -80]]);
+export const CRACK = smooth([[-12, 27], [-5, 19], [1, 12.5], [8, 8.5], [10, 3], [7, -2], [9, -9], [15, -15], [17.5, -22], [12, -32], [6, -44], [2, -56], [-2, -70], [-6, -84]]);
 export const RIVER = smooth([[-31, 40], [-27, 26], [-24, 14], [-21, 2], [-20, -8], [-22, -26], [-25, -40]]);
-export const SIDE_CRACKS = [smooth([[2, 4.3], [0, 8], [-3, 12]], 2), smooth([[7, 3], [9, 8], [12, 11]], 2)];
+export const SIDE_CRACKS = [smooth([[1, 12.5], [-1, 15], [-4, 17.5]], 2), smooth([[8.5, 8.5], [11, 11], [14.5, 12.5]], 2), smooth([[10, 3], [13, 1], [15.5, -2]], 2)];
 export const PATH = smooth([[-17, 15], [-12, 8], [-8, 2], [-4, -4]]);
 export const TRACK = smooth([[-34, 22], [-24, 14], [-16, 8], [-10, -1], [-8, -12], [-5, -22], [-2, -34], [1, -44]]);
-export const LAKE = { x: -23, z: 3, r: 3.4 } as const;
+export const LAKE = { x: -4, z: 2, r: 2.8 } as const;
 /** The lake's water level. The ground around it rises above this. */
 export const WATER = 1.6;
 

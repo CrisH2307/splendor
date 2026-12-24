@@ -11,37 +11,40 @@ export const SCENE = {
   skyLow: '#ddeff6',
   snow: '#f7fbfc',
   ink: '#14323b',
-  meadowLight: '#9cc75a',
-  meadow: '#2f7a3e',
+  meadowLight: '#7daa4b',
+  meadow: '#3e7b47',
   pine: '#17463c',
   rock: '#4b4f86',
   rockLight: '#a59bc4',
   road: '#e9dcc0',
   water: '#2e6db4',
+  lakePale: '#8fe0d4',
+  lakeDeep: '#2a62a8',
   brick: '#c8452e',
   iron: '#466069',
-  straw: '#b8a06a',
+  straw: '#d2cba4',
   crackDark: '#3a2a22',
 } as const;
 
 const TOWER = { x: -7.5, z: -6 } as const;
 /** The meadow round the town is kept open, so the houses show from the hill. */
 const VILLAGE = { x: -5, z: -8, r: 10 } as const;
-const HALL = { x: -13, z: -21, turn: 0.5 } as const;
 const CHURCH = { x: 17.5, z: -22 } as const;
 const KILN_ZONE = { x0: 2.2, x1: 10.5, z0: -3.2, z1: 4.6 } as const;
 
 /** Forest and village placement is seeded, so every visit and every paint agrees. */
 const pick = (i: number, salt: number) => hash(i, salt);
 
-function ribbon(points: readonly XZ[], width: (t: number) => number, lift: number, colour: THREE.ColorRepresentation): THREE.Mesh {
+function ribbon(points: readonly XZ[], width: (t: number) => number, lift: number, colour: THREE.ColorRepresentation, jagged = false, unlit = false): THREE.Mesh {
   const positions: number[] = [];
   const indices: number[] = [];
   points.forEach(([x, z], i) => {
     const [ax, az] = points[Math.max(0, i - 1)]!;
     const [bx, bz] = points[Math.min(points.length - 1, i + 1)]!;
     const len = Math.hypot(bx - ax, bz - az) || 1;
-    const half = width(i / (points.length - 1)) * 0.5;
+    // A crack is ragged: the width jumps from point to point.
+    const jag = jagged ? 0.55 + 0.9 * pick(i, 77) : 1;
+    const half = (width(i / (points.length - 1)) * jag) * 0.5;
     const nx = (-(bz - az) / len) * half;
     const nz = ((bx - ax) / len) * half;
     const y = heightAt(x, z) + lift;
@@ -55,7 +58,8 @@ function ribbon(points: readonly XZ[], width: (t: number) => number, lift: numbe
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: colour, side: THREE.DoubleSide }));
+  const material = unlit ? new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ color: colour, side: THREE.DoubleSide });
+  return new THREE.Mesh(geometry, material);
 }
 
 /** The ground: one mesh from the height grid, painted by height, slope and what lies on it. */
@@ -85,9 +89,10 @@ function terrain(): THREE.Mesh {
       const slope = Math.hypot((g.h[j * cols + ip]! - g.h[j * cols + im]!) / (2 * step), (g.h[jp * cols + i]! - g.h[jm * cols + i]!) / (2 * step));
       const patch = fbm(x * 0.06 + 11, z * 0.06, 9);
       // Mown meadows are stripes on a patch of lighter grass; the rest is deeper grass.
-      const mown = Math.sin((x * 0.8 + z * 0.55) * 1.7) > 0 ? light : meadow;
+      // Mown stripes are thin and follow the contours, so they bend with the slope.
+      const mown = Math.sin((h * 2.6 + x * 0.09 + z * 0.06) * 3.4) > 0.45 ? light : meadow;
       c.copy(meadow).lerp(light, fbm(x * 0.2, z * 0.2, 4) * 0.6);
-      if (patch > 0.42) c.lerp(mown, 0.6);
+      if (patch > 0.42) c.lerp(mown, 0.7);
       if (h > 3.2 && fbm(x * 0.2 + 5, z * 0.2, 6) > 0.45) c.lerp(pine, 0.85);
       if (slope > 0.9) c.lerp(rock, clamp01((slope - 0.9) * 0.9));
       if (h > 9) c.lerp(new THREE.Color(SCENE.rockLight), clamp01((h - 9) * 0.1));
@@ -127,15 +132,32 @@ function lake(): THREE.Mesh {
   const geometry = new THREE.CircleGeometry(LAKE.r + 0.8, 48).rotateX(-Math.PI / 2).translate(LAKE.x, WATER, LAKE.z);
   const pos = geometry.attributes.position!;
   const colours: number[] = [];
-  const centre = new THREE.Color(SCENE.skyMid);
-  const rim = new THREE.Color(SCENE.water);
+  const pale = new THREE.Color(SCENE.lakePale);
+  const deep = new THREE.Color(SCENE.lakeDeep);
   for (let i = 0; i < pos.count; i++) {
     const d = Math.hypot(pos.getX(i) - LAKE.x, pos.getZ(i) - LAKE.z) / LAKE.r;
-    const c = centre.clone().lerp(rim, ease(0.4, 1.05, d));
+    // The far side of the water carries the light of the sky, the near shore is deep.
+    const far = clamp01((LAKE.z - pos.getZ(i)) / LAKE.r * 0.5 + 0.5);
+    const c = deep.clone().lerp(pale, clamp01(far * 0.8 - ease(0.7, 1.05, d) * 0.5));
     colours.push(c.r, c.g, c.b);
   }
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-  return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  mesh.add(...sails());
+  return mesh;
+}
+
+/** Two white sails on the lake, small triangles lying on the water. */
+function sails(): THREE.Mesh[] {
+  const sail = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.9, 0.1), new THREE.Vector2(0.05, 1.1)]));
+  const white = new THREE.MeshLambertMaterial({ color: SCENE.snow, side: THREE.DoubleSide });
+  return [[-1.2, -0.6, 0.4], [1.1, 0.9, -0.5]].map(([dx, dz, turn]) => {
+    const mesh = new THREE.Mesh(sail, white);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.rotation.z = turn!;
+    mesh.position.set(LAKE.x + dx!, WATER + 0.12, LAKE.z + dz!);
+    return mesh;
+  });
 }
 
 /**
@@ -256,13 +278,13 @@ interface Placed {
 }
 
 /** Forest in masses with clearings, on the slopes that the meadows and the village do not use. */
-function forest(count: number, houses: readonly Placed[]): THREE.InstancedMesh {
+function forest(count: number, houses: readonly Placed[], box: { x0: number; x1: number; z0: number; z1: number }): THREE.InstancedMesh {
   const spots: { x: number; y: number; z: number; s: number; turn: number; tone: number }[] = [];
   for (let i = 0; i < count * 6 && spots.length < count; i++) {
-    const x = -62 + pick(i, 11) * 96;
-    const z = -84 + pick(i, 12) * 84;
+    const x = box.x0 + pick(i, 11) * (box.x1 - box.x0);
+    const z = box.z0 + pick(i, 12) * (box.z1 - box.z0);
     const density = fbm(x * 0.045 + 21, z * 0.045, 6);
-    if (density < 0.5) continue;
+    if (density < 0.5 || (z > -2 && density < 0.62)) continue;
     const h = heightAt(x, z);
     if (h < 1.4) continue;
     const g = ground();
@@ -301,7 +323,7 @@ function scatter(count: number, salt: number, site: (i: number) => XZ, spread: n
     const z = sz + (pick(i, salt + 1) - 0.5) * spread * 0.7;
     const k = Math.round((z - GRID.z0) / GRID.step) * GRID.cols + Math.round((x - GRID.x0) / GRID.step);
     if (g.track[k]! < 2 || g.crack[k]! < 2.4 || g.river[k]! < 2.2 || g.lake[k]! < 0.6 || inKiln(x, z)) continue;
-    if (Math.hypot(x - TOWER.x, z - TOWER.z) < 2.4 || Math.hypot(x - HALL.x, z - HALL.z) < 4 || Math.hypot(x - CHURCH.x, z - CHURCH.z) < 3) continue;
+    if (Math.hypot(x - TOWER.x, z - TOWER.z) < 2.4 || Math.hypot(x - CHURCH.x, z - CHURCH.z) < 3) continue;
     if (placed.some((p) => Math.hypot(p.x - x, p.z - z) < 1.25)) continue;
     const y = heightAt(x, z);
     if (y > 6) continue;
@@ -331,7 +353,7 @@ function village(count: number): { walls: THREE.InstancedMesh; roofs: THREE.Inst
   const q = new THREE.Quaternion();
   const c = new THREE.Color();
   const walltone = ['#f3eee2', '#efe6d4', '#f7f2ea', '#e9e2d0'];
-  const roofTone = ['#c8452e', '#a8452e', '#d8733a', '#8e3a2a', '#b85a3a'];
+  const roofTone = ['#c8452e', '#b53d2a', '#a8382a', '#8a3324', '#c24a33'];
   placed.forEach((p, i) => {
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.turn);
     house.compose(new THREE.Vector3(p.x, p.y, p.z), q, new THREE.Vector3(1, 1, 1));
@@ -361,41 +383,37 @@ function landmarks(): THREE.Group {
   tower.position.set(TOWER.x, heightAt(TOWER.x, TOWER.z) + 1.7, TOWER.z);
   const spire = new THREE.Mesh(new THREE.ConeGeometry(0.66, 1.4, 4).rotateY(Math.PI / 4), roof);
   spire.position.set(TOWER.x, heightAt(TOWER.x, TOWER.z) + 4.1, TOWER.z);
-  const hall = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.2, 1.4), snow);
-  body.position.y = 0.6;
-  const gable = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-1.8, 0), new THREE.Vector2(1.8, 0), new THREE.Vector2(0, 0.9)]), { depth: 1.6, bevelEnabled: false }).translate(0, 0, -0.8), roof);
-  gable.position.y = 1.2;
-  hall.add(body, gable);
-  hall.position.set(HALL.x, heightAt(HALL.x, HALL.z), HALL.z);
-  hall.rotation.y = HALL.turn;
   const churchY = heightAt(CHURCH.x, CHURCH.z);
-  const nave = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.6, 1.2), snow);
-  nave.position.set(CHURCH.x, churchY + 0.8, CHURCH.z);
-  const belfry = new THREE.Mesh(new THREE.BoxGeometry(0.9, 4.6, 0.9), snow);
-  belfry.position.set(CHURCH.x + 1.2, churchY + 2.3, CHURCH.z);
-  const steeple = new THREE.Mesh(new THREE.ConeGeometry(0.66, 1.8, 4).rotateY(Math.PI / 4), roof);
-  steeple.position.set(CHURCH.x + 1.2, churchY + 5.4, CHURCH.z);
-  group.add(tower, spire, hall, nave, belfry, steeple);
+  // A nave with a pitched red roof, and the belfry beside it.
+  const nave = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.3, 1.6), snow);
+  nave.position.set(CHURCH.x - 0.6, churchY + 0.65, CHURCH.z);
+  const naveRoof = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-1.4, 0), new THREE.Vector2(1.4, 0), new THREE.Vector2(0, 1.2)]), { depth: 1.9, bevelEnabled: false }).translate(0, 0, -0.95), roof);
+  naveRoof.position.set(CHURCH.x - 0.6, churchY + 1.3, CHURCH.z);
+  const belfry = new THREE.Mesh(new THREE.BoxGeometry(0.9, 4.2, 0.9), snow);
+  belfry.position.set(CHURCH.x + 1.1, churchY + 2.1, CHURCH.z);
+  const steeple = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.6, 4).rotateY(Math.PI / 4), roof);
+  steeple.position.set(CHURCH.x + 1.1, churchY + 5, CHURCH.z);
+  group.add(tower, spire, nave, naveRoof, belfry, steeple);
   for (const mesh of group.children) (mesh as THREE.Mesh).castShadow = true;
   return group;
 }
 
-/** Hay stacks and hedges on the open meadows, in muted straw so none of them reads as gold. */
-function meadowThings(count: number): THREE.InstancedMesh {
+
+/** A few haystacks on the open meadows, pale straw in round heaps. */
+function haystacks(count: number): THREE.InstancedMesh {
   const spots: Placed[] = [];
   for (let i = 0; i < count * 12 && spots.length < count; i++) {
-    const x = -58 + pick(i, 41) * 90;
-    const z = -60 + pick(i, 42) * 56;
+    const x = -40 + pick(i, 41) * 70;
+    const z = -6 + pick(i, 42) * 20;
     if (fbm(x * 0.06 + 11, z * 0.06, 9) < 0.55) continue;
     const g = ground();
     const k = Math.round((z - GRID.z0) / GRID.step) * GRID.cols + Math.round((x - GRID.x0) / GRID.step);
-    if (g.track[k]! < 2 || g.crack[k]! < 2 || g.river[k]! < 2 || g.lake[k]! < 0.6 || inKiln(x, z)) continue;
+    if (g.track[k]! < 2 || g.crack[k]! < 2.2 || g.river[k]! < 2 || g.lake[k]! < 0.6 || inKiln(x, z)) continue;
     const y = heightAt(x, z);
     if (y < 1 || y > 6) continue;
     spots.push({ x, y, z, turn: 0 });
   }
-  const mesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.34, 0.4, 0.5, 9).translate(0, 0.25, 0), new THREE.MeshLambertMaterial({ color: SCENE.straw }), spots.length);
+  const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 1).scale(1, 0.8, 1).translate(0, 0.14, 0), new THREE.MeshLambertMaterial({ color: SCENE.straw }), spots.length);
   const m = new THREE.Matrix4();
   spots.forEach((s, i) => mesh.setMatrixAt(i, m.makeTranslation(s.x, s.y, s.z)));
   return mesh;
@@ -424,22 +442,6 @@ function bushes(count: number): THREE.InstancedMesh {
   return mesh;
 }
 
-/** Grazing cows: a white body with a dark patch and a head, a few on the meadow. */
-function cows(): THREE.Group {
-  const group = new THREE.Group();
-  const spots: XZ[] = [[-30, -2], [-28, -4], [-27, 1], [-31, 4], [4, 12], [6, 13.5]];
-  const body = new THREE.BoxGeometry(0.95, 0.55, 0.42).translate(0, 0.5, 0);
-  const head = new THREE.BoxGeometry(0.3, 0.3, 0.3).translate(0.6, 0.66, 0);
-  const merged = mergeGeometries([body, head])!;
-  for (const [x, z] of spots) {
-    const cow = new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ color: 0xf3eee2 }));
-    cow.position.set(x, heightAt(x, z), z);
-    cow.rotation.y = (x * 7.3) % 6.28;
-    cow.castShadow = true;
-    group.add(cow);
-  }
-  return group;
-}
 
 /** A split-rail fence along a line on the meadow, posts and two rails. */
 function fence(from: XZ, to: XZ): THREE.Mesh {
@@ -480,23 +482,25 @@ function barn(x: number, z: number, turn: number): THREE.Group {
   return group;
 }
 
-/** Flower patches on the meadow, small dabs of white, pink and violet. */
+
+/** Wild flowers in drifts: tiny white, pink and violet dabs. The last stroke layer paints them. */
 function flowers(count: number): THREE.InstancedMesh {
   const spots: { x: number; y: number; z: number }[] = [];
-  for (let i = 0; i < count * 10 && spots.length < count; i++) {
-    const x = -34 + pick(i, 71) * 56;
-    const z = -6 + pick(i, 72) * 16;
+  for (let i = 0; i < count * 14 && spots.length < count; i++) {
+    const x = -44 + pick(i, 71) * 78;
+    const z = -2 + pick(i, 72) * 24;
+    if (fbm(x * 0.32 + 3, z * 0.32, 19) < 0.58) continue;
     const g = ground();
     const k = Math.round((z - GRID.z0) / GRID.step) * GRID.cols + Math.round((x - GRID.x0) / GRID.step);
-    if (g.track[k]! < 2 || g.crack[k]! < 2 || g.river[k]! < 2 || g.lake[k]! < 0.8 || inKiln(x, z)) continue;
+    if (g.track[k]! < 1.4 || g.crack[k]! < 1.8 || g.river[k]! < 1.6 || g.lake[k]! < 0.8 || inKiln(x, z)) continue;
     spots.push({ x, y: heightAt(x, z), z });
   }
-  const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length);
+  const mesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.06, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length);
   const m = new THREE.Matrix4();
   const c = new THREE.Color();
-  const tones = ['#f4f1e8', '#c85a9a', '#7a6ad0'];
+  const tones = ['#f7f4ee', '#f0c8d8', '#e0609e', '#9a7ee6'];
   spots.forEach((s, i) => {
-    mesh.setMatrixAt(i, m.makeTranslation(s.x, s.y + 0.1, s.z));
+    mesh.setMatrixAt(i, m.makeTranslation(s.x, s.y + 0.08, s.z));
     mesh.setColorAt(i, c.set(tones[Math.floor(pick(i, 73) * tones.length)]!));
   });
   return mesh;
@@ -528,21 +532,24 @@ export function buildHill(quality: 'low' | 'high'): Hill {
     lake(),
     ribbon(TRACK, () => 0.5, 0.03, SCENE.road),
     ribbon(PATH, () => 0.55, 0.035, '#d9c9a0'),
-    ribbon(CRACK, (t) => 2.4 * (1 - t) ** 1.1 + 0.3, 0.1, SCENE.crackDark),
-    ribbon(CRACK, (t) => 1.6 * (1 - t) ** 1.1 + 0.14, 0.2, GOLD_TONES.body),
-    ...SIDE_CRACKS.map((side) => ribbon(side, (t) => 0.3 * (1 - t) + 0.08, 0.24, GOLD_TONES.body)),
+    // The torn earth, then the gold laid in the crack from its edge to its light.
+    ribbon(CRACK, (t) => 2.6 * (1 - t) ** 1.1 + 0.5, 0.08, SCENE.crackDark, true),
+    ribbon(CRACK, (t) => 1.7 * (1 - t) ** 1.1 + 0.3, 0.14, GOLD_TONES.pool, true, true),
+    ribbon(CRACK, (t) => 1.25 * (1 - t) ** 1.1 + 0.2, 0.2, GOLD_TONES.body, true, true),
+    ribbon(CRACK, (t) => 0.45 * (1 - t) ** 1.1 + 0.08, 0.26, GOLD_TONES.thin, true, true),
+    ...SIDE_CRACKS.map((side) => ribbon(side, (t) => 0.5 * (1 - t) + 0.12, 0.24, GOLD_TONES.body, true, true)),
     fence([-22, -2], [-6, -5]),
     barn(-24, 2, 0.3),
-    barn(20, 9, -0.4),
-    flowers(160),
-    cows(),
+    flowers(1400),
+    haystacks(12),
     village_.walls,
     village_.roofs,
     village_.windows,
     village_.chimneys,
     landmarks(),
-    forest(Math.round(7000 * k), village_.placed),
-    meadowThings(Math.round(70 * k)),
+    forest(Math.round(7000 * k), village_.placed, { x0: -62, x1: 34, z0: -84, z1: 0 }),
+    forest(Math.round(70 * k), village_.placed, { x0: -46, x1: -18, z0: 8, z1: 18 }),
+    forest(Math.round(50 * k), village_.placed, { x0: 18, x1: 34, z0: 6, z1: 16 }),
     bushes(Math.round(260 * k)),
   ];
   group.add(...parts);
