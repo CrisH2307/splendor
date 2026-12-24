@@ -29,7 +29,6 @@ export function buildTurntable(canvas: HTMLCanvasElement): Turntable {
   const idle = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : IDLE_TURN;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
