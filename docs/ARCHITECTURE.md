@@ -113,15 +113,15 @@ seed, in scales of five or six notes, and it gets busier as the kiln fills up.
 npm test
 ```
 
-checks the rules, links and saves, the rivals, the coach, the tips, the pots and the music in about half a
-second.
+checks the rules, links and saves, the rivals, the coach, the tips, the pots and the music in about a second.
 
 ```bash
 npm run playtest
 ```
 
-builds the page and plays it in a real Chrome, six times in six ways: a first game, the end of a game on a
-phone, a game link, only with keys, two friends without 3D, and with less motion.
+builds the page and plays it in a real Chrome: a first game, the end of a game on a phone, a game link, only
+with keys, two friends without 3D, and with less motion. It also puts a full table into windows of ten sizes and
+checks that nothing covers anything else.
 
 ## Tools
 
