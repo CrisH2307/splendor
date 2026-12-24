@@ -1,14 +1,14 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Dab, GlazeJar, Icon, KilnDrawing, Lettering, PotDrawing, SeamMark, Wordmark } from '../art/index.tsx';
 import { SEAT_COLORS } from '../art/palette.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
 import { GOLD, SKETCHES } from '../engine/content.ts';
 import { EMPTY, SLOT_TIER, canLoad, fits, held, isPleased, kilnSize, price, shortfall, type Game, type Player } from '../engine/game.ts';
-import { LOAD, LOAD_PINNED, PIN, RINSE, readMove } from '../engine/moves.ts';
+import { LOAD, LOAD_PINNED, PIN, RINSE } from '../engine/moves.ts';
 import type { Session } from '../session/session.ts';
 import { CollectorCard, Pennant, SketchCard, needs, range } from './parts.tsx';
-import { GLAZE_NAME, TIER_NAME, amounts, isYou, plural, potName, seatName } from './text.ts';
+import { GLAZE_NAME, TIER_NAME, amounts, cap, isYou, plural, potName, seatName } from './text.ts';
 import type { Mark } from './traces.ts';
 
 export interface TableProps {
@@ -24,8 +24,8 @@ export interface TableProps {
   marks: readonly Mark[];
   /** The sketch somebody is looking at. */
   picked: number | null;
-  /** The move a hint or a lesson points at. */
-  advice: number | null;
+  /** What a hint or a tip is about, for example 'jar:2', 'slot:7' or 'kiln'. */
+  point: string | null;
   message: ComponentChildren;
   stageOn: boolean;
   /** The part of the window that belongs to the kiln. */
@@ -46,7 +46,7 @@ export function Table(p: TableProps) {
   const spots = kilnSize(game);
   const left = spots - game.kiln.length;
   const [aim, setAim] = useState<number | null>(null);
-  const advice = p.advice === null ? null : readMove(p.advice);
+  const pointed = (what: string) => (p.point === what ? ' is-advised' : '');
   const others = (test: (player: Player) => boolean) =>
     game.players.flatMap((other, seat) => (seat !== viewSeat && test(other) ? [{ seat, name: seatName(session.seats, seat) }] : []));
   const markOf = (kind: Mark['kind'], index: number) => p.marks.find((m) => m.kind === kind && m.index === index);
@@ -70,14 +70,14 @@ export function Table(p: TableProps) {
         <div class="kiln-view" ref={(el) => { p.viewRef.current = el; }} />
         {p.stageOn ? null : <KilnDrawing spots={spots} pots={game.kiln.map((sketch, i) => ({ sketch, seams: game.kilnSeams[i]!, seat: game.kilnSeats[i]! }))} />}
         <p class="sr-only">{inKiln.length > 0 ? `In the kiln: ${inKiln.join(', ')}.` : 'The kiln is empty.'}</p>
-        <div class="sign"><Lettering text={left === 1 ? 'Last spot' : `${left} of ${spots} spots left`} /></div>
+        <div class={`sign${pointed('kiln')}`}><Lettering text={left === 1 ? 'Last spot' : `${left} of ${spots} spots left`} /></div>
         {p.skip ? <button type="button" class="skip" onClick={p.skip}>Skip</button> : null}
         {p.message}
       </section>
 
       <div class="field">
         <ul class="people" aria-label="Collectors in town">
-          {game.collectors.map((id) => <CollectorCard key={id} id={id} player={me} rivals={others((other) => isPleased(COLLECTORS[id]!, other))} />)}
+          {game.collectors.map((id) => <CollectorCard key={id} id={id} pointed={p.point === `collector:${id}`} player={me} rivals={others((other) => isPleased(COLLECTORS[id]!, other))} />)}
         </ul>
 
         <section class="sketches" aria-label="Sketches">
@@ -88,9 +88,8 @@ export function Table(p: TableProps) {
                 if (sketch === EMPTY) return <span class="gap" key={slot} />;
                 const selected = p.picked === sketch;
                 const mark = markOf('slot', slot);
-                const advised = (advice?.kind === 'pin' || advice?.kind === 'load') && advice.slot === slot;
                 return (
-                  <div class={`slot${mark ? ' is-marked' : ''}${advised ? ' is-advised' : ''}`} key={sketch} data-slot={slot} style={mark && seatStyle(mark.seat)}>
+                  <div class={`slot${mark ? ' is-marked' : ''}${pointed(`slot:${slot}`)}`} key={sketch} data-slot={slot} style={{ '--i': slot, ...(mark && seatStyle(mark.seat)) }}>
                     <SketchCard sketch={sketch} player={me} rivals={others((other) => canLoad(other, sketch))} selected={selected}
                       onPick={() => p.pick(selected ? null : sketch)} />
                     {selected ? <Deal {...p} sketch={sketch} load={LOAD + slot} pin={PIN + slot} /> : null}
@@ -110,11 +109,11 @@ export function Table(p: TableProps) {
           const room = fits(game, viewSeat, g);
           return (
             <button type="button" key={g} data-jar={g} disabled={!legal.has(g)} onClick={() => p.act(g)}
-              class={`jar${mark ? ' is-marked' : ''}${advice?.kind === 'gather' && advice.glaze === g ? ' is-advised' : ''}`} style={mark && seatStyle(mark.seat)}
+              class={`jar${mark ? ' is-marked' : ''}${pointed(`jar:${g}`)}`} style={mark && seatStyle(mark.seat)}
               onPointerEnter={() => setAim(g)} onPointerLeave={() => setAim(null)} onFocus={() => setAim(g)} onBlur={() => setAim(null)}
               aria-label={`Take ${room < count ? `${room} of ${count}` : count} ${GLAZE_NAME(g).toLowerCase()}`}>
               <GlazeJar glaze={g} count={count} />
-              <span class="jar-text"><Lettering text={`${count}`} /><span>{GLAZE_NAME(g)}</span></span>
+              <span class="jar-text"><span class="bump" key={count}><Lettering text={`${count}`} /></span><span>{GLAZE_NAME(g)}</span></span>
             </button>
           );
         })}
@@ -125,19 +124,20 @@ export function Table(p: TableProps) {
   );
 }
 
-function PotterPlate({ seat, session, game, deeds, viewSeat, look }: TableProps & { seat: number }) {
+function PotterPlate({ seat, session, game, deeds, viewSeat, look, point }: TableProps & { seat: number }) {
   const player = game.players[seat]!;
+  const chair = session.seats[seat]!;
   const name = seatName(session.seats, seat);
   const over = game.phase === 'over';
   const active = (over ? game.winner : game.seat) === seat;
-  const status = active ? (over ? 'Winner' : session.seats[seat]!.kind === 'computer' ? 'Thinking' : 'Your turn') : deeds[seat] ?? '';
+  const status = active ? (over ? 'Winner' : chair.kind === 'computer' ? 'Thinking' : 'Your turn') : deeds[seat] ?? (chair.kind === 'computer' ? cap(chair.level) : '');
   return (
-    <button type="button" class={`potter${active ? ' is-active' : ''}`} style={{ ...seatStyle(seat), '--share': Math.min(1, player.renown / game.rules.target) }}
+    <button type="button" class={`potter${active ? ' is-active' : ''}${point === `potter:${seat}` ? ' is-advised' : ''}`} style={{ ...seatStyle(seat), '--share': Math.min(1, player.renown / game.rules.target) }}
       aria-pressed={viewSeat === seat} data-potter={seat} title={`Look at ${isYou(session.seats, seat) ? 'your' : `${name}'s`} workshop`} onClick={() => look(seat)}>
       <Pennant seat={seat} />
       <span class="potter-text"><b>{name}</b><span>{status}</span></span>
       <span class="sr-only">{`${player.renown} of ${game.rules.target} renown`}</span>
-      <span class="potter-renown" aria-hidden="true"><Lettering text={`${player.renown}`} weight={10} /></span>
+      <span class="potter-renown bump" key={player.renown} aria-hidden="true"><Lettering text={`${player.renown}`} weight={10} /></span>
     </button>
   );
 }
@@ -175,42 +175,48 @@ function Deal({ game, viewSeat, session, legal, sketch, load, pin, act, pick }: 
 }
 
 function Workshop(p: TableProps & { me: Player; aim: number | null }) {
-  const { game, me, legal, picked, aim, viewSeat, session, advice } = p;
+  const { game, me, legal, picked, aim, viewSeat, session } = p;
+  const pointed = (what: string) => (p.point === what ? ' is-advised' : '');
   const bench = game.rules.bench;
   const visiting = viewSeat !== p.homeSeat;
   const chosen = picked !== null && (game.table.includes(picked) || me.pins.includes(picked)) ? picked : EMPTY;
   const spend = chosen !== EMPTY && canLoad(me, chosen) ? price(me, chosen) : null;
   const coming = aim === null ? 0 : fits(game, viewSeat, aim);
-  const lies = me.dabs.flatMap((n, g) => range(n).map((i) => ({ g, spent: spend !== null && i >= n - spend[g]! })));
-  const tip = advice === null ? null : readMove(advice);
+  // The dabs that were here before the last change, so the new ones can land on the bench.
+  const seen = useRef({ seat: viewSeat, dabs: me.dabs, had: me.dabs });
+  if (seen.current.dabs !== me.dabs || seen.current.seat !== viewSeat) {
+    seen.current = { seat: viewSeat, dabs: me.dabs, had: seen.current.seat === viewSeat ? seen.current.dabs : me.dabs };
+  }
+  const { had } = seen.current;
+  const lies = me.dabs.flatMap((n, g) => range(n).map((i) => ({ g, i, fresh: i >= had[g]!, spent: spend !== null && i >= n - spend[g]! })));
   const name = seatName(session.seats, viewSeat);
 
   return (
-    <footer class={`workshop plate${visiting ? ' is-visit' : ''}`} style={seatStyle(viewSeat)} aria-label={isYou(session.seats, viewSeat) ? 'Your workshop' : `${name}'s workshop`}>
+    <footer class={`workshop plate${visiting ? ' is-visit' : ''}`} style={seatStyle(viewSeat)} data-owner={viewSeat} aria-label={isYou(session.seats, viewSeat) ? 'Your workshop' : `${name}'s workshop`}>
       <ul class="shelf" aria-label={`${plural(me.pots.length, 'pot')} on the shelf`}>
         {me.pots.map((sketch, i) => <li key={i} title={`${potName(sketch)}${me.seams[i]! > 0 ? ', mended' : ''}`}><PotDrawing id={sketch} seams={me.seams[i]} /></li>)}
       </ul>
 
       <div class="own">
         <h2><Pennant seat={viewSeat} />{name}</h2>
-        <p class="own-renown"><Lettering text={`${me.renown}`} weight={10.5} /><span>of {game.rules.target} renown</span></p>
+        <p class="own-renown"><span class="bump" key={me.renown}><Lettering text={`${me.renown}`} weight={10.5} /></span><span>of {game.rules.target} renown</span></p>
         {visiting ? <button type="button" class="back" onClick={() => p.look(p.homeSeat)}>Back to mine</button> : null}
       </div>
 
-      <div class="bench">
+      <div class={`bench${pointed('bench')}`}>
         <h3>
           Bench <span>{held(me)} of {bench}</span>
           {legal.has(RINSE) ? <>Nothing else is possible. <button type="button" class="primary" onClick={() => p.act(RINSE)}>Rinse the bench</button></>
             : aim !== null && coming < game.jars[aim]! ? <em>{plural(game.jars[aim]! - coming, 'dab')} will not fit and will stay in the jar.</em> : null}
         </h3>
         <div class="tray" data-tray>
-          {lies.map(({ g, spent }, i) => <span class={`hole${spent ? ' is-spent' : ''}`} key={i}><Dab glaze={g} /></span>)}
+          {lies.map(({ g, i, fresh, spent }) => <span class={`hole${spent ? ' is-spent' : ''}${fresh ? ' is-fresh' : ''}`} key={`${viewSeat}${g}${i}`}><Dab glaze={g} /></span>)}
           {range(coming).map((i) => <span class="hole is-coming" key={`c${i}`}><Dab glaze={aim!} /></span>)}
           {range(bench - lies.length - coming).map((i) => <span class="hole" key={`e${i}`} />)}
         </div>
       </div>
 
-      <div class="learned" title="Every whole pot on the shelf makes its glaze one dab cheaper.">
+      <div class={`learned${pointed('learned')}`} title="Every whole pot on the shelf makes its glaze one dab cheaper.">
         <h3>Learned</h3>
         <ul class="lessons">
           {me.mastery.map((n, g) => (
@@ -225,7 +231,7 @@ function Workshop(p: TableProps & { me: Player; aim: number | null }) {
           {me.pins.map((sketch, i) => {
             const selected = picked === sketch;
             return (
-              <div class={`slot${tip?.kind === 'loadPinned' && tip.index === i ? ' is-advised' : ''}`} key={sketch} data-pin={i}>
+              <div class={`slot${pointed(`pin:${i}`)}`} key={sketch} data-pin={i}>
                 <SketchCard sketch={sketch} player={me} selected={selected} onPick={() => p.pick(selected ? null : sketch)} />
                 {selected ? <Deal {...p} sketch={sketch} load={LOAD_PINNED + i} pin={null} /> : null}
               </div>

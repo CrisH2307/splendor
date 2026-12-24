@@ -63,7 +63,9 @@ export function SketchCard({ sketch, player, rivals = [], selected = false, onPi
 }
 
 /** A collector at their window. Each wish is one mark, filled once the potter has it. */
-export function CollectorCard({ id, player, rivals }: { id: number; player: Player; rivals: readonly { seat: number; name: string }[] }) {
+export function CollectorCard({ id, player, rivals, pointed }: {
+  id: number; player: Player; rivals: readonly { seat: number; name: string }[]; pointed: boolean;
+}) {
   const c = COLLECTORS[id]!;
   const wishes = [
     ...c.glazes.flatMap((want, g) => range(want).map((i) => ({ key: `g${g}${i}`, done: i < player.mastery[g]!, mark: (done: boolean) => <Dab glaze={g} empty={!done} /> }))),
@@ -78,7 +80,7 @@ export function CollectorCard({ id, player, rivals }: { id: number; player: Play
   const pleased = isPleased(c, player);
   return (
     <li class="collector" data-collector={id} title={`${c.name} wants ${wants}`}>
-      <div class={`arch${pleased ? ' is-pleased' : ''}`}>
+      <div class={`arch${pleased ? ' is-pleased' : ''}${pointed ? ' is-advised' : ''}`}>
       <span class="sr-only">{`${c.name} brings ${c.renown} renown for ${wants}. ${pleased ? 'Will visit you at the next opening.' : ''}`}</span>
       <span class="window" aria-hidden="true"><Square /><CollectorPortrait id={id} size={96} /></span>
       <span class="shield" aria-hidden="true"><Lettering text={`${c.renown}`} weight={11} /></span>

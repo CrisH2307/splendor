@@ -27,3 +27,14 @@ export function marksBetween(frames: readonly Game[], moves: readonly number[], 
   }
   return marks;
 }
+
+/** What on the table a move is about, for example 'jar:2' or 'slot:7'. */
+export function pointOf(move: number): string {
+  const info = readMove(move);
+  switch (info.kind) {
+    case 'gather': return `jar:${info.glaze}`;
+    case 'loadPinned': return `pin:${info.index}`;
+    case 'rinse': return 'bench';
+    default: return `slot:${info.slot}`;
+  }
+}

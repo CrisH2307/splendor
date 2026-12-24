@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { explain } from '../ai/coach.ts';
 import { createThinker } from '../ai/client.ts';
@@ -7,12 +8,14 @@ import { newGame, type Game } from '../engine/game.ts';
 import type { Stage } from '../scene/api.ts';
 import { createStage } from '../scene/index.ts';
 import { decode, encode } from '../session/code.ts';
+import { tipFor } from '../session/guide.ts';
 import { fromRecord, loadSession, newSession, toRecord, todaySeed, type KeyValue, type Seat } from '../session/session.ts';
 import { EndPlate, HelpPlate, MenuPlate, OpeningPlate } from './Plates.tsx';
 import { ReplayBar } from './Replay.tsx';
 import { Start } from './Start.tsx';
 import { Table } from './Table.tsx';
-import { deedsAt, marksBetween } from './traces.ts';
+import { seatName } from './text.ts';
+import { deedsAt, marksBetween, pointOf } from './traces.ts';
 import { useGame } from './useGame.ts';
 
 const store: KeyValue = {
@@ -20,6 +23,9 @@ const store: KeyValue = {
   setItem: (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode: play on without saving */ } },
   removeItem: (key) => { try { localStorage.removeItem(key); } catch { /* nothing to remove */ } },
 };
+
+/** The tips this person has already been told. */
+const TOLD = 'goldseam.told';
 
 const NOTHING: ReadonlySet<number> = new Set();
 const randomSeed = (): number => Math.floor(Math.random() * 0x100000000);
@@ -43,6 +49,10 @@ export function App() {
   /** A neighbour whose workshop is on show. */
   const [visit, setVisit] = useState<number | null>(null);
   const [advice, setAdvice] = useState<{ game: Game; move: number; text: string } | null>(null);
+  const [tipsOn, flipTips] = useSwitch('goldseam.tips');
+  const [told, setTold] = useState<ReadonlySet<string>>(() => new Set((store.getItem(TOLD) ?? '').split(' ').filter(Boolean)));
+  /** The position whose tip has been put away. One tip in a turn is enough. */
+  const [heard, setHeard] = useState<Game | null>(null);
   const [replayAt, setReplayAt] = useState(0);
 
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -144,6 +154,18 @@ export function App() {
   const myTurn = play.legal.size > 0;
   useEffect(() => { if (myTurn) setVisit(null); }, [myTurn]);
 
+  const hinted = advice !== null && advice.game === game && myTurn ? advice : null;
+  const tip = useMemo(() => (screen === 'play' && session && game && tipsOn && myTurn && heard !== game
+    ? tipFor(game, game.seat, session.seats.map((_, seat) => seatName(session.seats, seat)), told)
+    : null), [screen, session, game, tipsOn, myTurn, heard, told]);
+
+  function remember(id: string) {
+    const all = new Set(told).add(id);
+    setTold(all);
+    store.setItem(TOLD, [...all].join(' '));
+    setHeard(game);
+  }
+
   function begin(seats: readonly Seat[], seed: number) {
     play.open(newSession(seats, seed));
     enter('play');
@@ -168,6 +190,7 @@ export function App() {
   }
 
   function act(move: number) {
+    if (tip && !hinted) remember(tip.id);
     setPicked(null);
     play.act(move);
   }
@@ -191,7 +214,12 @@ export function App() {
   }
 
   const table = screen === 'replay' ? frames[replayAt] : play.table;
-  const told = advice !== null && advice.game === game && myTurn ? advice : null;
+  const note = (text: string, buttons: ComponentChildren) => (
+    <div class="message plate" role="status" key={text}>
+      <p>{text}</p>
+      <div class="message-buttons">{buttons}</div>
+    </div>
+  );
 
   return (
     <div class="app" data-stage={stageOn ? 'on' : 'off'}>
@@ -201,6 +229,7 @@ export function App() {
       {screen === 'start' ? (
         <Start
           saved={loadSession(store) !== null}
+          fresh={tipsOn && told.size === 0}
           viewRef={view}
           soundOn={soundOn}
           onSound={flipSound}
@@ -233,16 +262,18 @@ export function App() {
             deeds={deedsAt(frames, moves, at)}
             marks={marksBetween(frames, moves, screen === 'replay' ? Math.max(0, at - 1) : quiet, at)}
             picked={picked}
-            advice={told?.move ?? null}
-            message={told ? (
-              <div class="message plate" role="status">
-                <p>{told.text}</p>
-                <div class="message-buttons">
-                  <button type="button" class="primary" onClick={() => act(told.move)}>Do it</button>
-                  <button type="button" onClick={() => setAdvice(null)}>Not now</button>
-                </div>
-              </div>
-            ) : null}
+            point={hinted ? pointOf(hinted.move) : tip?.point ?? null}
+            message={hinted ? note(hinted.text, (
+              <>
+                <button type="button" class="primary" onClick={() => act(hinted.move)}>Do it</button>
+                <button type="button" onClick={() => setAdvice(null)}>Not now</button>
+              </>
+            )) : tip ? note(tip.text, (
+              <>
+                <button type="button" onClick={() => remember(tip.id)}>Got it</button>
+                <button type="button" class="quiet" onClick={flipTips}>No more tips</button>
+              </>
+            )) : null}
             stageOn={stageOn}
             viewRef={view}
             tools={
@@ -283,6 +314,8 @@ export function App() {
         <MenuPlate
           musicOn={musicOn}
           onMusic={flipMusic}
+          tipsOn={tipsOn}
+          onTips={flipTips}
           onHelp={() => setPlate('help')}
           onWatch={screen === 'play' && frames.length > 1 ? () => watch(0) : null}
           onCopy={() => void copyLink()}
