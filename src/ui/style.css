@@ -393,7 +393,7 @@ input[type='range'] { width: 100%; }
 .start { --foot: clamp(20px, 5vh, 52px); position: fixed; inset: 0; overflow: auto; display: flex; flex-direction: column; padding: var(--foot) clamp(20px, 4.2vw, 68px); }
 .start .wordmark svg, .start h1 svg { max-width: 100%; height: auto; width: min(780px, 88vw); }
 .start h1 { filter: drop-shadow(0 4px 3px rgb(20 50 59 / 0.35)); }
-.lede { font-size: clamp(20px, 2.1vw, 30px); color: #fff; margin-top: 10px; }
+.lede { font-size: min(5vw, clamp(20px, 2.1vw, 30px)); color: #fff; margin-top: 10px; }
 .start-view { position: fixed; left: 53vw; right: 3.5vw; top: 36vh; bottom: 23vh; pointer-events: none; }
 .signpost { position: relative; flex: 1 0 auto; width: min(340px, 100%); margin-top: clamp(22px, 5.5vh, 54px); display: grid; gap: 11px; place-content: start; }
 .signpost::before {
