@@ -261,7 +261,9 @@ export function App() {
           onSound={flipSound}
           onBegin={(seats, daily) => begin(seats, daily ? todaySeed(new Date()) : randomSeed())}
           onContinue={() => {
-            play.open(loadSession(store));
+            const saved = loadSession(store);
+            if (!saved) return setNotice('That game is not saved any more.');
+            play.open(saved);
             enter('play');
           }}
           onHelp={() => setPlate('help')}
