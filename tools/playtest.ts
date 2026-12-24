@@ -155,9 +155,11 @@ describe('playtest', { concurrency: 3 }, () => {
   }, nearlyWon());
 
   const puzzle = (at: number) => present(puzzleSession(PUZZLES[at]!, ['Rook', 'Wren', 'Sable']));
-  const byJar = PUZZLES.findIndex((p, at) => answerTo(p, puzzle(at)) < PIN);
-  visit('puzzles: a wrong jar, the right one, the answer to the next, and the saved game stays', PHONE, async (page) => {
-    const best = answerTo(PUZZLES[byJar]!, puzzle(byJar));
+  const solved = (at: number) => answerTo(PUZZLES[at]!, puzzle(at));
+  /** Solved by taking a jar, and the answer to the next one ends the game. */
+  const byJar = PUZZLES.findIndex((_, at) => solved(at) < PIN && play(puzzle(at + 1), solved(at + 1)).phase === 'over');
+  visit('puzzles: a wrong jar, the right one, an answer that ends the game, and the saved game stays', PHONE, async (page) => {
+    const best = solved(byJar);
     const wrong = legalMoves(puzzle(byJar)).find((move) => move < PIN && move !== best)!;
     const mine = await page.run('return saved()');
     const take = (glaze: number, verdict: string) => `document.querySelectorAll('.jar')[${glaze}].click(); ${hear(verdict)}`;
