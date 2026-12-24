@@ -12,6 +12,7 @@ const coach = (gap: number, asked: string[] = []): Thinker => ({
     const ranked = legalMoves(game).map((move, i) => ({ move, win: 0.9 - gap * i }));
     return { move: ranked[0]!.move, win: [], ranked };
   },
+  explain: async (_, move, names, __, instead) => `${names.join(' and ')}: ${move}, not ${instead}`,
 });
 
 /** Two people and a computer in the second chair. Each pick counts through the legal moves. */

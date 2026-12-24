@@ -5,8 +5,12 @@ import { judge } from './net.ts';
 import type { Thought } from './search.ts';
 import { loadWeights } from './weights.ts';
 
-/** Never looks at the hidden draws. Rejects with an AbortError when cancelled. */
-export interface Thinker { think(game: Game, mind: Mind, signal?: AbortSignal): Promise<Thought> }
+/** Neither looks at the hidden draws. Both reject with an AbortError when cancelled. */
+export interface Thinker {
+  think(game: Game, mind: Mind, signal?: AbortSignal): Promise<Thought>;
+  /** Says what a move is good for, compared with the one that was played instead, or else with all others. */
+  explain(game: Game, move: number, names: readonly string[], signal?: AbortSignal, instead?: number): Promise<string>;
+}
 
 const w = loadWeights();
 
@@ -18,7 +22,7 @@ export function chances(game: Game): number[] {
 }
 
 /** Every question gets its own worker: the page never stutters, and a thought can be dropped at any moment. */
-async function ask(question: Question, signal?: AbortSignal): Promise<Thought> {
+async function ask(question: Question, signal?: AbortSignal): Promise<Thought | string> {
   signal?.throwIfAborted();
   // Some browsers refuse workers. A short stutter is better than a rival who never moves.
   const here = () => answer(question, w);
@@ -29,9 +33,9 @@ async function ask(question: Question, signal?: AbortSignal): Promise<Thought> {
     return here();
   }
   try {
-    return await new Promise<Thought>((done, fail) => {
+    return await new Promise<Thought | string>((done, fail) => {
       signal?.addEventListener('abort', () => fail(signal.reason), { once: true });
-      worker.onmessage = ({ data }: MessageEvent<Thought>) => done(data);
+      worker.onmessage = ({ data }: MessageEvent<Thought | string>) => done(data);
       worker.onerror = () => done(here());
       worker.postMessage(question);
     });
@@ -41,5 +45,6 @@ async function ask(question: Question, signal?: AbortSignal): Promise<Thought> {
 }
 
 export const thinker: Thinker = {
-  think: (game, mind, signal) => ask({ game, mind, seed: Math.floor(Math.random() * 4294967296) }, signal),
+  think: (game, mind, signal) => ask({ game, mind, seed: Math.floor(Math.random() * 4294967296) }, signal) as Promise<Thought>,
+  explain: (game, move, names, signal, instead) => ask({ game, move, names, instead }, signal) as Promise<string>,
 };

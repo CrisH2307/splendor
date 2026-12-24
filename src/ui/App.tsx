@@ -1,6 +1,5 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { explain } from '../ai/coach.ts';
 import { thinker } from '../ai/client.ts';
 import { Icon } from '../art/index.tsx';
 import { audio } from '../audio/index.ts';
@@ -21,7 +20,7 @@ import type { Finished } from './parts.tsx';
 import { ReplayBar } from './Replay.tsx';
 import { Start } from './Start.tsx';
 import { Table } from './Table.tsx';
-import { RIVAL_NAMES, order, seatName, winsText } from './text.ts';
+import { RIVAL_NAMES, namesOf, order, seatName, winsText } from './text.ts';
 import { deedsAt, marksBetween, pointOf } from './traces.ts';
 import { useGame } from './useGame.ts';
 
@@ -32,7 +31,6 @@ const store: KeyValue = {
 };
 
 const NOTHING: ReadonlySet<number> = new Set();
-const advise = (game: Game, move: number): string => `${order(game, move)}. ${explain(game, move)}`;
 const randomSeed = (): number => Math.floor(Math.random() * 0x100000000);
 
 /** A switch the browser remembers. */
@@ -280,8 +278,9 @@ export function App() {
       return setAdvice({ game, move, text: `${order(game, move)}. ${puzzle.why}` });
     }
     const { move } = await thinker.think(game, 'coach');
+    const why = await thinker.explain(game, move, namesOf(session!.seats));
     // The thought can arrive after somebody has moved or left.
-    if (latest.current === game) setAdvice({ game, move, text: advise(game, move) });
+    if (latest.current === game) setAdvice({ game, move, text: `${order(game, move)}. ${why}` });
   }
 
   async function copyLink() {
@@ -358,7 +357,7 @@ export function App() {
             resting={tried !== null && (right || myTurn)}
             picked={picked}
             point={visit !== null ? null : shown ? pointOf(shown.better) : hinted ? pointOf(hinted.move) : tip?.point ?? null}
-            message={shown ? note(advise(table, shown.better), (
+            message={shown ? note(`${order(table, shown.better)}.`, (
               <button type="button" class="primary" onClick={() => playFrom(shown.at)}>Play on from here</button>
             )) : puzzle && tried ? (!judgedNow ? null : right ? note(
               `Your chances are ${tried.mine}% now. No other move gives you more than ${tried.other}%. ${puzzle.why}${PUZZLES.every((p) => solved.has(idOf(p))) ? ` You have solved all ${PUZZLES.length} puzzles.` : ''}`,
