@@ -44,7 +44,7 @@ type Node = Map<number, Edge>;
 
 /** Names a move by what it takes, not where it lies, so it stays the same after a new deal. */
 function nameOf(game: Game, move: number): number {
-  if (move < PIN) return game.dishes[move]!.reduce((name, glaze) => name * 6 + glaze + 1, 0);
+  if (move < PIN) return move;
   if (move < LOAD) return 1000 + game.table[move - PIN]!;
   if (move < LOAD_PINNED) return 2000 + game.table[move - LOAD]!;
   if (move < GIVE_BACK) return 2000 + game.players[game.seat]!.pins[move - LOAD_PINNED]!;
