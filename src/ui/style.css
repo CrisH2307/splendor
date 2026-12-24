@@ -553,6 +553,11 @@ input[type='range'] { width: 100%; }
   .tray { max-width: 480px; }
 }
 @media (max-height: 719px), (max-height: 859px) and (max-width: 1240px) { .terrace .sign { display: none; } }
+@media (max-height: 719px) and (min-aspect-ratio: 1/1) {
+  .signpost { gap: 8px; }
+  .signpost .sign { height: 42px; font-size: 20px; }
+  .signpost .sign.is-main { height: 56px; font-size: 29px; }
+}
 
 /* Phones, either way up. */
 @media (max-width: 700px), (max-height: 560px) {
