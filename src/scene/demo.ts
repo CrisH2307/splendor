@@ -5,6 +5,7 @@ import { legalMoves, newGame, play, type Game, type GameEvent } from '../engine/
 import { SKETCHES } from '../engine/content.ts';
 import { createStage, createTurntable, type Stage, type Turntable } from './index.ts';
 import { buildPot, type Pot } from './pot.ts';
+import { SCENE } from './hill.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const body = document.body;
@@ -21,25 +22,32 @@ function policy(state: Game): number {
 }
 
 /** Plays real moves until the kiln opens. Returns the position before that move, its events and the result. */
-function openingFrom(seats: number, seed: number): { before: Game; events: GameEvent[]; after: Game } {
+type Opening = { before: Game; events: GameEvent[]; after: Game };
+
+/** Plays real moves until the kiln opens. Null when this seed does not open within the limit. */
+function openingFrom(seats: number, seed: number): Opening | null {
   let state = newGame(seats, seed);
-  for (let n = 0; n < 400; n++) {
+  for (let n = 0; n < 3000; n++) {
     const log: GameEvent[] = [];
     const next = play(state, policy(state), log);
     if (log.some((e) => e.t === 'open')) return { before: state, events: log, after: next };
     state = next;
   }
-  throw new Error('No opening found');
+  return null;
 }
 
 /** The first opening with several mended pots, so the gold runs in somewhere to see. */
-function showyOpening(): { before: Game; events: GameEvent[]; after: Game } {
-  for (let seed = 1; seed < 200; seed++) {
+function showyOpening(): Opening {
+  let first: Opening | null = null;
+  for (let seed = 1; seed <= 60; seed++) {
     const found = openingFrom(4, seed);
+    if (!found) continue;
+    first ??= found;
     const open = found.events.find((e): e is Extract<GameEvent, { t: 'open' }> => e.t === 'open')!;
     if (open.pots.filter((p) => p.seams > 0).length >= 2) return found;
   }
-  return openingFrom(4, 1);
+  if (first) return first;
+  throw new Error('No kiln opening found in 60 seeds');
 }
 
 function someGame(): Game {
@@ -71,6 +79,7 @@ function wall(): void {
   renderer.setSize(innerWidth, innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.setClearColor(SCENE.skyLow);
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -89,8 +98,11 @@ function wall(): void {
     pots.push(pot);
   });
   const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 100);
-  camera.position.set(0, -2.4, 13.5);
-  camera.lookAt(0, -2.4, 0);
+  const rows = Math.ceil(SKETCHES.length / columns);
+  const middle = -((rows - 1) * 1.25) / 2;
+  const halfHeight = (rows * 1.25) / 2 + 1.6;
+  camera.position.set(0, middle, halfHeight / Math.tan((15 * Math.PI) / 180));
+  camera.lookAt(0, middle, 0);
   renderer.render(scene, camera);
 }
 
