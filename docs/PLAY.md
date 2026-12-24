@@ -9,12 +9,15 @@ node tools/habits.ts
 
 ## What a habit costs
 
-Every habit was tried by two players at a table for three.
+Every habit was tried twice at a table for three: once by a master, and once by a beginner. The other two
+potters never have it.
 
 - The master is the third of the [four rivals](AI.md#the-four-rivals) and meets two other masters. An even
   share would be 33 percent.
 - The beginner follows two simple rules: load the best pot you can pay for, and if there is none, gather for
   the closest good one. It meets two apprentices. These are also the rivals of your first game.
+
+<img src="pictures/habits.svg" alt="Games won out of 100 with each of twelve habits, by a master among masters and by a beginner among apprentices.">
 
 | Habit | A master wins | A beginner wins |
 |---|---|---|
