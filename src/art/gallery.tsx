@@ -1,13 +1,26 @@
 import { render } from 'preact';
 import { SKETCHES } from '../engine/content.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
-import { CollectorPortrait, Dab, FormIcon, Icon, ICONS, PotDrawing, Wordmark } from './index.tsx';
+import { CollectorPortrait, Dab, FormIcon, Icon, ICONS, Lettering, PotDrawing, Wordmark } from './index.tsx';
 
 const ids = SKETCHES.map((_, i) => i);
 
 function App() {
   return (
     <main>
+      <section class="sky">
+        <h2>Lettering</h2>
+        <div class="row"><Wordmark height={110} /></div>
+        <div style={{ fontSize: '40px', lineHeight: 1.3 }}>
+          <Lettering text="The kiln opens" /> <br />
+          <Lettering text="Quick game" /> <Lettering text="Today's kiln" /> <Lettering text="How to play?" /> <br />
+          <Lettering text="0123456789" /> <Lettering text="17 of 18" /> <br />
+          <Lettering text="Hamburgefonstiv jkpqwxyz" /> <br />
+          <Lettering text="ABCDEFGHIJKLMNOPQRSTUVWXYZ" />
+        </div>
+        <div style={{ fontSize: '20px' }}><Lettering text="Porcelain" /> <Lettering text="Stoneware" /> <Lettering text="Earthenware" /> <Lettering text="Rook wins by 3" /></div>
+        <div style={{ fontSize: '30px', background: '#3e7b47', padding: '10px' }}><Lettering text="Goldseam town" edge="#16336b" /></div>
+      </section>
       <section>
         <h2>Pots at 240px</h2>
         <div class="row">
