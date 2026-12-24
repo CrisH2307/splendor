@@ -240,7 +240,7 @@ button.quiet { border-color: transparent; background: transparent; }
 
 .jars { grid-area: jars; display: grid; grid-template-columns: repeat(5, var(--card-w)); gap: var(--gap); }
 .jar {
-  position: relative; min-height: 0; padding: 7px 4px; gap: 6px; justify-content: center;
+  position: relative; min-height: 0; padding: 7px 4px; gap: 6px; justify-content: center; container-type: inline-size;
   border: 0; border-radius: 10px; background: var(--snow); box-shadow: var(--lift);
 }
 .jar:hover:not(:disabled) { translate: 0 -3px; background: #fff; }
@@ -250,6 +250,8 @@ button.quiet { border-color: transparent; background: transparent; }
 .glaze-level { transition: transform 420ms var(--ease); }
 .jar-text { display: grid; justify-items: start; line-height: 1.1; font-size: clamp(11.5px, calc(var(--card-w) * 0.103), 13px); }
 .jar-text .lettering { font-size: 29px; line-height: 1; }
+@container (max-width: 98px) { .jar-text > :last-child { display: none; } }
+@container (max-width: 50px) { .jar .glaze-jar { height: 30px; } }
 
 /* My workshop. Finished pots stand on the edge of the bench, in front of the town. */
 .workshop {
@@ -510,7 +512,6 @@ input[type='range'] { width: 100%; }
   .tools button { width: 40px; min-height: 40px; }
   .jar { padding: 4px 2px; gap: 5px; border-radius: 8px; }
   .glaze-jar { height: 38px; }
-  .jar-text > :last-child { display: none; }
   .jar-text .lettering { font-size: 24px; }
   .collector { flex: 1 0 auto; width: max-content; max-width: 170px; height: auto; container-type: normal; }
   .collector:is(:first-child, :last-child) { margin: 0; }
