@@ -39,7 +39,7 @@ const LESSONS: readonly (readonly [id: string, lesson: Lesson])[] = [
   ['gather', (game, seat) => {
     const jar = game.jars.indexOf(Math.max(...game.jars));
     return held(game.players[seat]!) === 0 && game.players[seat]!.pots.length === 0
-      ? { text: `Every pot needs glaze. Pick a jar to empty it onto your bench, like the ${GLAZES[jar]!}.`, point: `jar:${jar}` }
+      ? { text: `Every pot needs glaze. Pick a jar, such as the ${GLAZES[jar]!}, to empty it onto your bench.`, point: `jar:${jar}` }
       : null;
   }],
   ['last', (game, seat) => {
@@ -51,7 +51,7 @@ const LESSONS: readonly (readonly [id: string, lesson: Lesson])[] = [
   ['learned', (game, seat) => {
     const glaze = game.players[seat]!.mastery.findIndex((n) => n > 0);
     return glaze < 0 ? null
-      : { text: `Your whole ${GLAZES[glaze]!} pot taught you ${GLAZES[glaze]!}: every sketch now costs you one dab less of it.`, point: 'learned' };
+      : { text: `Your whole ${GLAZES[glaze]!} pot taught you its glaze: every sketch that asks for ${GLAZES[glaze]!} now costs you one dab less.`, point: 'learned' };
   }],
   ['load', (game, seat) => {
     const me = game.players[seat]!;
