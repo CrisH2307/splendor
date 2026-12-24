@@ -5,7 +5,7 @@ import type { Rng } from '../engine/rng.ts';
 import { imagine } from './policy.ts';
 
 /** Plays like a keen beginner: load the best pot it can, else gather toward the closest good one. */
-export function simpleMove(game: Game, rng: Rng): number {
+export function simpleMove(game: Game, rng: Rng, among = legalMoves(game)): number {
   const me = game.players[game.seat]!;
   const worth = (id: number) => 1 + SKETCHES[id]!.renown;
   const sketchOf = (move: number) => (move >= LOAD_PINNED ? me.pins[move - LOAD_PINNED]! : game.table[move - LOAD]!);
@@ -23,7 +23,7 @@ export function simpleMove(game: Game, rng: Rng): number {
     if (move >= LOAD && move < RINSE) return 10 + worth(sketchOf(move));
     return wish(imagine(game, move, rng)) - (move >= PIN && move < LOAD ? 0.5 : 0);
   };
-  return legalMoves(game)
+  return among
     .map((move) => ({ move, value: value(move) + rng.next() * 0.3 }))
     .reduce((a, b) => (b.value > a.value ? b : a)).move;
 }
