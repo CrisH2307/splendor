@@ -545,6 +545,7 @@ input[type='range'] { width: 100%; }
   .standings > li { grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; }
   .standing-renown { grid-row: span 3; font-size: 38px; }
   .opening { padding: 18px 18px 20px; gap: 12px; }
+  .opening h2 { font-size: min(34px, 9vw); }
   .opening-pots li { min-width: 98px; }
   .opening-pots li > svg { width: 92px; height: 92px; }
   .signpost .sign { height: 48px; font-size: 22px; }
