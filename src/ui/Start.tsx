@@ -40,6 +40,7 @@ export function Start({ saved, fresh, flat, viewRef, soundOn, onSound, onBegin, 
 }) {
   const [setup, setSetup] = useState(false);
   const [chairs, setChairs] = useState<readonly Chair[]>(QUICK);
+  const seat = (i: number, chair: Chair) => setChairs((all) => all.with(i, chair));
   const sign = (text: string, act: () => void, main = false) => (
     <button type="button" class={`sign${main ? ' is-main' : ''}`} onClick={act}><Lettering text={text} /></button>
   );
@@ -67,7 +68,7 @@ export function Start({ saved, fresh, flat, viewRef, soundOn, onSound, onBegin, 
               <label key={i}>
                 <Pennant seat={i + 1} />
                 <span>{chair === 'friend' || chair === 'nobody' ? `Chair ${i + 2}` : RIVAL_NAMES[i]}</span>
-                <select value={chair} onChange={(e) => setChairs(chairs.with(i, e.currentTarget.value as Chair))}>
+                <select value={chair} onChange={(e) => seat(i, e.currentTarget.value as Chair)}>
                   {LEVELS.map((level) => <option key={level} value={level}>{cap(level)}, {HOW_HARD[level]}</option>)}
                   <option value="friend">A friend at this screen</option>
                   {i > 0 ? <option value="nobody">Nobody</option> : null}
