@@ -49,9 +49,9 @@ A folder may use everything below it and nothing above it. `engine` uses nothing
 
 ### A game is a short list of numbers
 
-A position is plain data. It is never changed, only replaced by the next one. A whole game is the number of
-potters, the seed of the deal, and the moves. Everything else is worked out again when it is needed, which
-takes far less than a millisecond.
+A position is plain data. In a game it is never changed, only replaced by the next one. (The search plays on
+copies of its own, and those it does change.) A whole game is the number of potters, the seed of the deal, and
+the moves. Everything else is worked out again when it is needed, which takes far less than a millisecond.
 
 Undo, replay, the win chart, the save and the link all come from this one list. In a link a game takes eight
 characters and one more per move.
