@@ -82,16 +82,16 @@ asked of it, and `timeline.ts` says how long things take.
 The hill, the houses, the trees and the kiln are plain 3D shapes made by code. What you see is a painting of
 them.
 
-- **Brush strokes.** The scene is drawn once and then painted over in four layers, with strokes from 60 down
-  to 5 pixels long. Each stroke takes its colour from the picture below it. On the ground it runs down the
-  slope, on trees and walls it runs around them. The two finest layers only touch edges and details. The
-  idea comes from two papers on painterly pictures [1, 2].
+- **Brush strokes.** For each light the scene is drawn once and then painted over in four layers, with strokes
+  from 60 down to 5 pixels long. Each stroke takes its colour from the picture below it. On the ground it runs
+  down the slope, on trees and walls it runs around them. The two finest layers only touch edges and details.
+  The idea comes from two papers on painterly pictures [1, 2].
 - **Two lights.** The town is painted once in the morning and once at dusk. When the kiln fires, one
   painting fades into the other and the view leans in. Nothing is painted again for that. The page shows a
   smaller part of the same painting, and the camera of the live things narrows to the same part.
-- **A still picture costs nothing.** It is painted again only when the window or the kiln changes its size.
-  Pots, doors, fire and smoke are live 3D in front of it. The painting keeps its depth, so a pot can stand
-  behind a painted wall.
+- **A still picture costs nothing.** It is painted again only when the window, the open view or the kiln
+  changes its size, or when the browser gives lost graphics back. Pots, doors, fire and smoke are live 3D in
+  front of it. The painting keeps its depth, so a pot can stand behind a painted wall.
 - **Grown mountains.** The land rises, rain runs down the steepest way, and the more water passes, the deeper
   it cuts. After 40 rounds there are ridges and valleys nobody drew. The method comes from geology [3] and
   has been used for landscapes in computer graphics [4].
