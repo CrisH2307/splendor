@@ -82,8 +82,8 @@ export function App() {
   /** Every pot that ever came home to somebody at this screen. */
   const [made, collect] = useWords('goldseam.pots');
   const pots = useMemo(() => cabinetOf(made), [made]);
-  /** What the move is worth that somebody tried in a puzzle. */
-  const [tried, setTried] = useState<ReturnType<typeof judged> | null>(null);
+  /** What the move is worth that somebody tried in a puzzle, and on which turn. */
+  const [tried, setTried] = useState<ReturnType<typeof judged> & { turn: number } | null>(null);
   const right = tried !== null && tried.mine > tried.other;
 
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -196,7 +196,8 @@ export function App() {
     collect(...play.settled.players.flatMap((p, seat) => (session.seats[seat]!.kind === 'person' ? p.pots.map((sketch, i) => wordOf(sketch, p.seams[i]!)) : [])));
   }, [play.settled]);
 
-  const judgedNow = tried !== null && !play.firing && !play.opening;
+  // The verdict comes once the move has been acted out.
+  const judgedNow = tried !== null && (play.settled?.turn ?? 0) > tried.turn && !play.firing && !play.opening;
   useEffect(() => {
     if (!judgedNow || !right || latest.current?.phase === 'over') return;
     const chime = setTimeout(() => audio.play('visit'), 400);
@@ -262,7 +263,7 @@ export function App() {
     if (tip && !hinted) remember(tip.id);
     if (puzzle) {
       const worth = judged(puzzle, game!, move);
-      setTried(worth);
+      setTried({ ...worth, turn: game!.turn });
       setNotice(null);
       if (worth.mine > worth.other && !hinted) solve(idOf(puzzle));
     }

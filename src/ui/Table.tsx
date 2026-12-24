@@ -23,7 +23,7 @@ export interface TableProps {
   skip: (() => void) | null;
   deeds: readonly (string | null)[];
   marks: readonly Mark[];
-  /** Nobody plays on from here, because a puzzle is solved. */
+  /** Nobody is to move, because a puzzle is solved or waits for another try. */
   resting: boolean;
   /** The sketch somebody is looking at. */
   picked: number | null;
