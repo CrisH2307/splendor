@@ -25,15 +25,16 @@ test('finds the turns that cost a person most, in the order they were played', a
   const session = played([2, 4, 1, 4, 4, 0]);
   const frames = positions(session);
   const asked: string[] = [];
-  const lapses = await review(session, frames, coach(0.1, asked), new AbortController().signal, 2);
+  const lapses = await review(session, frames, ['Ann', 'Rook', 'Ben'], coach(0.1, asked), new AbortController().signal, 2);
   assert.deepEqual(lapses.map(({ at, seat }) => [at, seat]), [[0, 0], [3, 0]]);
   assert.equal(lapses[1]!.better, legalMoves(frames[3]!)[0]);
   assert.ok(Math.abs(lapses[1]!.could - lapses[1]!.played - 0.4) < 1e-9);
+  assert.equal(lapses[1]!.why, `Ann and Rook and Ben: ${lapses[1]!.better}, not ${session.moves[3]}`);
   assert.equal(asked.filter((mind) => mind === 'coach').length, 4, 'the computer needs no coach');
   assert.equal(asked.filter((mind) => mind === 'elder').length, 3, 'only doubtful turns get a long look');
 });
 
 test('stays silent about small differences', async () => {
   const session = played([2, 4, 1]);
-  assert.deepEqual(await review(session, positions(session), coach(0.01), new AbortController().signal), []);
+  assert.deepEqual(await review(session, positions(session), [], coach(0.01), new AbortController().signal), []);
 });

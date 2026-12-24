@@ -187,7 +187,7 @@ export function App() {
   useEffect(() => {
     if (!finished || verdict?.session === finished) return;
     const stop = new AbortController();
-    review(finished, frames, thinker, stop.signal).then((lapses) => setVerdict({ session: finished, lapses }), () => { /* they left */ });
+    review(finished, frames, namesOf(finished.seats), thinker, stop.signal).then((lapses) => setVerdict({ session: finished, lapses }), () => { /* they left */ });
     return () => stop.abort();
   }, [finished]);
 
@@ -357,7 +357,7 @@ export function App() {
             resting={tried !== null && (right || myTurn)}
             picked={picked}
             point={visit !== null ? null : shown ? pointOf(shown.better) : hinted ? pointOf(hinted.move) : tip?.point ?? null}
-            message={shown ? note(`${order(table, shown.better)}.`, (
+            message={shown ? note(`${order(table, shown.better)}. ${shown.why}`, (
               <button type="button" class="primary" onClick={() => playFrom(shown.at)}>Play on from here</button>
             )) : puzzle && tried ? (!judgedNow ? null : right ? note(
               `Your chances are ${tried.mine}% now. No other move gives you more than ${tried.other}%. ${puzzle.why}${PUZZLES.every((p) => solved.has(idOf(p))) ? ` You have solved all ${PUZZLES.length} puzzles.` : ''}`,
