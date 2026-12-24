@@ -532,6 +532,7 @@ input[type='range'] { width: 100%; }
   .kiln { height: clamp(100px, calc(100dvh - 304px - 3 * var(--card-h)), 25dvh); }
   .kiln-view { inset: 30px 0 4px; }
   .kiln > .sign { top: 2px; }
+  .kiln-drawing { inset: 46px 0 0; height: calc(100% - 46px); }
   .tools { top: 52px; }
   .opening-pots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
   .opening-pots li { min-width: 0; font-size: 14px; text-align: center; }
