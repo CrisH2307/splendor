@@ -116,7 +116,7 @@ export function buildPot(sketchId: number, seams: number): Pot {
     const seamGeometry = shape.seams;
     const full = Uint32Array.from(seamGeometry.index!.array);
     const seamMaterial = new THREE.MeshStandardMaterial({
-      color: GOLD_TONES.body, metalness: 1, roughness: 0.22, side: THREE.DoubleSide,
+      color: GOLD_TONES.body, metalness: 0.55, roughness: 0.3, emissive: GOLD_TONES.body, emissiveIntensity: 0.18, side: THREE.DoubleSide,
     });
     group.add(new THREE.Mesh(seamGeometry, seamMaterial));
     disposables.push(seamGeometry, seamMaterial);
