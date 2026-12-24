@@ -9,7 +9,7 @@ import { GLAZE_NAME, potName } from './text.ts';
 export function CabinetPlate({ pots, onPot, onClose }: { pots: ReadonlyMap<number, number>; onPot: (pot: Finished) => void; onClose: () => void }) {
   return (
     <Dialog title="Your pots" kind="cabinet" onClose={onClose}>
-      <p>You have made {pots.size} of {SKETCHES.length}. Take one down and turn it around.</p>
+      <p>You have made {pots.size} of {SKETCHES.length} pots{pots.size < SKETCHES.length ? ', and the pale ones are still missing' : ''}. Take one of yours down and turn it around.</p>
       {GLAZES.map((_, glaze) => {
         const shelf = shelfOf(glaze);
         return (
