@@ -29,8 +29,8 @@ Then open the address it prints.
 - After a game, a chart shows how everybody's chances moved, and a coach points at the turns that cost you
   the most.
 - Go back to any turn and play on from there, or send the whole game as a link.
-- Puzzles put you in the middle of a game where one move is clearly the best. Play another one, and the
-  strongest rivals show you what is wrong with it.
+- In each of 53 puzzles one move is clearly the best. Play another one, and the strongest rivals show you what
+  is wrong with it.
 - Every kind of pot you bring home gets a place in your cabinet. Take one down and turn it around.
 - The town follows the calendar. In winter snow falls while the kiln burns.
 

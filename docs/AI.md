@@ -143,6 +143,9 @@ A puzzle is a turn with one clearly best move that is not the obvious one. Nobod
    by 20 points or more.
 
 450 games had 206 such turns, and 123 of them passed the whole proof. That took 24 minutes on five threads.
+The game has 53 of these, the easy ones first. Each comes with the reason for its move, and every reason was
+checked like the words of the coach: without its cause the lead gets smaller or is gone.
+
 Chess puzzles are found in much the same way: one move is far ahead of the second best, and a short search
 misses what a long one finds [8].
 
