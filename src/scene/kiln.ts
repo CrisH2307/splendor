@@ -57,6 +57,7 @@ function mouthShape(sill: number, width: number, height: number): THREE.Shape {
 }
 
 const SILL = 0.12;
+const BRICK_LIGHT = 1.9;
 const DEPTH = 1.3;
 const STONE = '#b9ae9f';
 const LOG = ['#7a5232', '#8a5e3a', '#6b4628'];
@@ -115,7 +116,8 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
   const body = new THREE.Group();
   const live = new THREE.Group();
   const disposables: { dispose(): void }[] = [];
-  const brick = new THREE.MeshLambertMaterial({ map: bricks });
+  // The brick texture is darker than the painted kiln wants, so the light is pushed up for brick only.
+  const brick = new THREE.MeshLambertMaterial({ map: bricks, color: new THREE.Color(BRICK_LIGHT, BRICK_LIGHT, BRICK_LIGHT) });
   const stone = new THREE.MeshLambertMaterial({ color: STONE });
   const dark = new THREE.MeshBasicMaterial({ color: SCENE.ink });
   const iron = new THREE.MeshLambertMaterial({ color: SCENE.iron, side: THREE.DoubleSide });
