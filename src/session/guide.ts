@@ -94,7 +94,7 @@ const LESSONS: readonly (readonly [id: string, lesson: Lesson])[] = [
   ['target', (game, seat, names) => {
     const ahead = game.players.findIndex((p, s) => s !== seat && p.renown >= game.rules.target - 6);
     return ahead < 0 ? null
-      : { text: `${names[ahead]!} has ${game.players[ahead]!.renown} renown. With ${game.rules.target} or more, the next opening ends the game.`, point: `potter:${ahead}` };
+      : { text: `${names[ahead]!} has ${game.players[ahead]!.renown} renown. The game ends when the kiln opens and somebody has ${game.rules.target}.`, point: `potter:${ahead}` };
   }],
 ];
 
