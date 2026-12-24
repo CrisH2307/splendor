@@ -56,7 +56,7 @@ void main(){
 const STROKE_VERTEX = `
 uniform sampler2D raw; uniform sampler2D guide;
 uniform vec2 size; uniform float cols; uniform float cell; uniform float len; uniform float seed;
-uniform float gate; uniform float edgeLimit; uniform float detailLimit;
+uniform float gate; uniform float edgeLimit; uniform float detailLimit; uniform float jitter;
 varying vec2 vLocal; varying vec3 vColour; varying float vSeed;
 float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float lum(vec2 q){ return dot(texture2D(raw, q / size).rgb, vec3(0.3, 0.59, 0.11)); }
@@ -93,7 +93,8 @@ void main(){
   gl_Position = vec4(q / size * 2.0 - 1.0, 0.0, 1.0);
   vLocal = position.xy;
   vSeed = s0;
-  vColour = texture2D(raw, p / size).rgb * (0.94 + 0.12 * s3);
+  // Each mark is a little lighter or darker and warmer or cooler than the picture under it.
+  vColour = texture2D(raw, p / size).rgb * (1.0 + jitter * (s3 - 0.5)) * vec3(1.0 + 0.06 * (s0 - 0.5), 1.0, 1.0 - 0.08 * (s0 - 0.5));
 }`;
 
 /** Bristle streaks along the stroke, dry ragged ends and sides. */
@@ -106,7 +107,7 @@ void main(){
   float end = rnd(row * 3.1 + vSeed * 53.0);
   if (abs(vLocal.x) > 0.5 - 0.2 * end) discard;
   if (abs(vLocal.y) > 0.5 - 0.1 * streak) discard;
-  gl_FragColor = vec4(vColour * (0.93 + 0.14 * streak), 1.0);
+  gl_FragColor = vec4(vColour * (0.9 + 0.2 * streak), 1.0);
 }`;
 
 /** Canvas grain, a little more light in the light and dark in the dark. Fixed per pixel, so it is still. */
@@ -123,10 +124,10 @@ void main(){
 
 /** Stroke layers from the back forward. Length in design pixels of a 1440 wide frame, and the grid cell as a share of it. */
 const LAYERS = [
-  { len: 60, cell: 0.5, gate: 0, seed: 1, edge: 0, detail: 0 },
-  { len: 28, cell: 0.5, gate: 0, seed: 2, edge: 0, detail: 0 },
-  { len: 12, cell: 0.5, gate: 1, seed: 3, edge: 0.004, detail: 0.1 },
-  { len: 5, cell: 0.8, gate: 1, seed: 4, edge: 0.004, detail: 0.14 },
+  { len: 60, cell: 0.5, gate: 0, seed: 1, edge: 0, detail: 0, jitter: 0.3 },
+  { len: 28, cell: 0.5, gate: 0, seed: 2, edge: 0, detail: 0, jitter: 0.22 },
+  { len: 12, cell: 0.5, gate: 1, seed: 3, edge: 0.004, detail: 0.1, jitter: 0.12 },
+  { len: 5, cell: 0.8, gate: 1, seed: 4, edge: 0.004, detail: 0.14, jitter: 0.1 },
 ] as const;
 
 const GUIDE_CLEAR = new THREE.Color(0.5, 0.5, 0.5);
@@ -209,9 +210,14 @@ export class Painter {
     this.day = new THREE.WebGLRenderTarget(width, height, half);
     this.night = new THREE.WebGLRenderTarget(width, height, half);
     this.layers = LAYERS.map((spec) => {
-      const cell = spec.cell * this.factor * unit;
+      const cell = this.cellOf(spec, unit);
       return this.makeLayer(spec, Math.ceil(width / cell) * Math.ceil(height / cell));
     });
+  }
+
+  /** Grid spacing in pixels: a share of the stroke length, doubled at low quality. */
+  private cellOf(spec: (typeof LAYERS)[number], unit: number): number {
+    return spec.len * spec.cell * this.factor * unit;
   }
 
   private makeLayer(layer: (typeof LAYERS)[number], count: number): Layer {
@@ -232,6 +238,7 @@ export class Painter {
         gate: { value: layer.gate },
         edgeLimit: { value: layer.edge },
         detailLimit: { value: layer.detail },
+        jitter: { value: layer.jitter },
       },
       vertexShader: STROKE_VERTEX,
       fragmentShader: STROKE_FRAGMENT,
@@ -279,7 +286,7 @@ export class Painter {
       renderer.autoClear = false;
       LAYERS.forEach((spec, i) => {
         const layer = this.layers[i]!;
-        const cell = spec.cell * this.factor * unit;
+        const cell = this.cellOf(spec, unit);
         const u = layer.material.uniforms;
         u.raw!.value = raw.texture;
         u.guide!.value = guide.texture;
