@@ -20,15 +20,15 @@ void main(){
 }`;
 
 /**
- * Ground and water run down the slope, so their strokes follow it on screen. Walls and trees stand
- * up, so their strokes run upward. Sky and anything with no direction runs sideways.
+ * Ground, water and the far range are painted down the slope. Walls and trees stand up, so their
+ * strokes run round them. Sky and anything with no direction runs sideways.
  */
 const GUIDE_FRAGMENT = `
 uniform mat4 uVP; uniform vec2 size;
 varying vec3 vWorld; varying vec3 vNormal; varying float vDepth;
 void main(){
   vec3 n = normalize(vNormal);
-  vec3 T = abs(n.y) > 0.7 ? vec3(n.x * n.y, n.y * n.y - 1.0, n.z * n.y) : vec3(-n.z, 0.0, n.x);
+  vec3 T = abs(n.y) > 0.7 || vDepth > 105.0 ? vec3(n.x * n.y, n.y * n.y - 1.0, n.z * n.y) : vec3(-n.z, 0.0, n.x);
   float len = length(T);
   vec2 dir = vec2(1.0, 0.0);
   if (len > 0.02) {
