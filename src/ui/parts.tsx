@@ -22,18 +22,19 @@ export function Chips({ player, sketch }: { player: Player; sketch: number }) {
   return chips.length ? <span class="chips">{chips}</span> : <span class="free">Nothing to pay</span>;
 }
 
-export function SketchCard({ sketch, player, selected, onPick, small = false }: {
-  sketch: number; player: Player; selected: boolean; onPick: () => void; small?: boolean;
+export function SketchCard({ sketch, player, selected, ready, onPick, small = false }: {
+  sketch: number; player: Player; selected: boolean; ready: boolean; onPick: () => void; small?: boolean;
 }) {
   const sk = SKETCHES[sketch]!;
   return (
     <button
       type="button"
-      class={`card${selected ? ' is-selected' : ''}${small ? ' is-small' : ''}`}
+      class={`card${selected ? ' is-selected' : ''}${small ? ' is-small' : ''}${ready ? ' is-ready' : ''}`}
       aria-pressed={selected}
       aria-label={`${TIER_NAME(sk.tier)} sketch. ${GLAZE_NAME(sk.glaze)}, ${FORM_NAME(sk.form)}, ${sk.renown} renown.`}
       onClick={onPick}
     >
+      {ready ? <span class="ready-tag">Load now</span> : null}
       <span class="card-art"><PotDrawing id={sketch} size={small ? 46 : 64} /></span>
       <span class="card-head">
         <b class="renown">{sk.renown}</b>
