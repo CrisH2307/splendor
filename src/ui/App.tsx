@@ -363,7 +363,7 @@ export function App() {
             picked={picked}
             point={visit !== null ? null : shown ? pointOf(shown.better) : hinted ? pointOf(hinted.move) : tip?.point ?? null}
             message={shown ? note(`${order(table, shown.better)}. ${shown.why}`, (
-              <button type="button" class="primary" onClick={() => playFrom(shown.at)}>Play on from here</button>
+              <button type="button" class="primary" onClick={() => playFrom(shown.at)}>Play from here</button>
             )) : puzzle && tried ? (!judgedNow ? null : right ? note(
               `Your chances are ${tried.mine}% now. No other move gives you more than ${tried.other}%. ${puzzle.why}${PUZZLES.every((p) => solved.has(idOf(p))) ? ` You have solved all ${PUZZLES.length} puzzles.` : ''}`,
               <button type="button" class="primary" onClick={() => openPuzzle(nextPuzzle(PUZZLES, puzzleAt + 1, solved))}>Next puzzle</button>,

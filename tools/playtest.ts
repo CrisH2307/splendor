@@ -122,12 +122,12 @@ describe('playtest', { concurrency: 3 }, () => {
     await page.run(`
       await until('the coach', () => !document.querySelector('.story [role=status]')?.textContent.includes('going over'));
       [...document.querySelectorAll('.moments button')].find((b) => b.textContent.includes('Better:')).click();
-      await until('the replay', () => document.querySelector('.replay') && button('Play on from here'));
+      await until('the replay', () => document.querySelector('.replay') && document.querySelector('.message .primary'));
       for (const b of document.querySelectorAll('.replay button')) {
         const { x, y, width, height } = b.getBoundingClientRect();
         if (!b.contains(document.elementFromPoint(x + width / 2, y + height / 2))) throw new Error('Something covers ' + (b.ariaLabel ?? b.textContent));
       }
-      await press('Play on from here');
+      document.querySelector('.message .primary').click();
       await until('the table', () => !document.querySelector('.replay') && saved());
     `);
   }, nearlyWon());
