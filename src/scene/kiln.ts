@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SEAT_COLORS } from '../art/palette.ts';
 import { heightAt, SCENE } from './hill.ts';
+import { hash } from './noise.ts';
 import { chamberX, chamberY, KILN } from './layout.ts';
 
 /** Brick courses, painted on a canvas once and shared by every chamber and the chimney. */
@@ -185,12 +186,14 @@ function smoke(x: number, y: number, z: number): {
   const map = new THREE.CanvasTexture(canvas);
   const positions = new Float32Array(count * 3);
   const phase = Array.from({ length: count }, (_, i) => i / count);
+  const drift = Array.from({ length: count }, (_, i) => hash(i, 21) - 0.5);
+  const sway = Array.from({ length: count }, (_, i) => hash(i, 22) * 6.28);
   let time = 0;
   const place = (i: number) => {
     const life = (phase[i]! + time * 0.07) % 1;
-    positions[i * 3] = x + Math.sin(life * 5 + i) * 0.2 * life + life * 0.4;
+    positions[i * 3] = x + life * (0.5 + drift[i]! * 1.2) + Math.sin(life * 3 + sway[i]!) * 0.25 * life;
     positions[i * 3 + 1] = y + life * 4.6;
-    positions[i * 3 + 2] = z + life * -0.5;
+    positions[i * 3 + 2] = z + life * (drift[i]! * 0.8);
   };
   for (let i = 0; i < count; i++) place(i);
   const geometry = new THREE.BufferGeometry();
