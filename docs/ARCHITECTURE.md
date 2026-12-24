@@ -26,12 +26,12 @@ A folder may use everything below it and nothing above it. `engine` uses nothing
 |---|---|
 | `src/engine` | The rules, the deck and the collectors. No page, no clock, no chance of its own |
 | `src/ai` | The network, the search, and the words of the coach |
-| `src/session` | A game in progress: seats, saves, links, undo, tips, and the story of a finished game |
+| `src/session` | A game in progress: seats, saves, links, undo, tips, puzzles, and the story of a finished game |
 | `src/art` | Pots, people, signs and letters as flat drawings |
 | `src/scene` | The painted town, the kiln at work, and the pot you can turn around |
 | `src/audio` | Every sound, and the music |
 | `src/ui` | The page |
-| `tools` | Training, matches, balance, pictures and the playtest. They run with Node, not in the page |
+| `tools` | Training, matches, balance, puzzles, pictures and the playtest. They run with Node, not in the page |
 
 ## One turn
 
@@ -54,7 +54,7 @@ copies of its own, and those it does change.) A whole game is the number of pott
 the moves. Everything else is worked out again when it is needed, which takes far less than a millisecond.
 
 Undo, replay, the win chart, the save and the link all come from this one list. In a link a game takes eight
-characters and one more per move.
+characters and one more per move. A puzzle is such a list too. It stops at the turn it asks about.
 
 Saves and links come from outside, so every move in them goes through the rules again. One wrong move and the
 whole game is refused.
@@ -113,15 +113,16 @@ seed, in scales of five or six notes, and it gets busier as the kiln fills up.
 npm test
 ```
 
-checks the rules, links and saves, the rivals, the coach, the tips, the pots and the music in about a second.
+checks the rules, links and saves, the rivals, the coach, the tips, the puzzles, the pots and the music in about
+a second.
 
 ```bash
 npm run playtest
 ```
 
-builds the page and plays it in a real Chrome: a first game, the end of a game on a phone, a game link, only
-with keys, two friends without 3D, and with less motion. It also puts a full table into windows of ten sizes and
-checks that nothing covers anything else.
+builds the page and plays it in a real Chrome: a first game, the end of a game on a phone, the cabinet, a game
+link, puzzles, only with keys, two friends without 3D, and with less motion. It also puts a full table into windows
+of ten sizes and checks that nothing covers anything else.
 
 ## Tools
 
@@ -131,6 +132,7 @@ checks that nothing covers anything else.
 | `node tools/arena.ts elder master --games 200` | Lets two rivals play a match |
 | `node tools/balance.ts --seats 3` | Measures how fair the rules are |
 | `node tools/forge.ts` | Looks for better prices |
+| `node tools/puzzles.ts check` | Proves every puzzle in the game again |
 | `node tools/shot.ts <url> <picture.png>` | Takes a picture of a page |
 
 How the rivals think is in [AI.md](AI.md), and how the rules were tuned is in [BALANCE.md](BALANCE.md).
