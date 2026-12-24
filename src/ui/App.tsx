@@ -283,12 +283,14 @@ export function App() {
 
   const table = screen === 'replay' ? frames[replayAt] : play.table;
   const shown = screen === 'replay' && lapse?.at === replayAt ? lapse : null;
-  const note = (text: string, buttons: ComponentChildren) => (
-    <div class="message plate" role="status" key={text}>
+  const note = (text: string, buttons?: ComponentChildren) => (
+    <div class={`message plate${puzzle ? ' is-puzzle' : ''}`} role="status" key={text}>
       <p>{text}</p>
-      <div class="message-buttons">{buttons}</div>
+      {buttons ? <div class="message-buttons">{buttons}</div> : null}
     </div>
   );
+  /** In a puzzle a notice stands in the town, where it hides nothing that matters. */
+  const inTown = puzzle && !tried && !hinted ? notice : null;
 
   return (
     <div class="app" data-town={town}>
@@ -358,7 +360,7 @@ export function App() {
                 <button type="button" onClick={() => remember(tip.id)}>Got it</button>
                 <button type="button" class="quiet" onClick={flipTips}>No more tips</button>
               </>
-            )) : null}
+            )) : inTown ? note(inTown) : null}
             flat={town === 'off'}
             viewRef={view}
             tools={
@@ -413,7 +415,7 @@ export function App() {
         />
       ) : null}
 
-      {notice ? <p class="notice plate" role="status">{notice}</p> : null}
+      {notice && !inTown ? <p class="notice plate" role="status">{notice}</p> : null}
     </div>
   );
 }
