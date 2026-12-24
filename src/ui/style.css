@@ -312,7 +312,8 @@ select:hover { border-color: var(--ink); }
 .standing-shelf svg { flex: 0 1 52px; min-width: 0; margin-right: -9px; }
 
 /* Every potter's share of the chances, stacked. Two pixels of enamel keep the bands apart. */
-.chances { display: grid; gap: 8px; margin-top: 4px; }
+.story, .chances { display: grid; gap: 8px; }
+.story { margin-top: 4px; }
 .chances h3 { font-weight: 750; }
 .chart { position: relative; height: 118px; margin-bottom: 20px; touch-action: pan-y; }
 .chart > svg { width: 100%; height: 100%; }

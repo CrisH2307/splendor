@@ -5,9 +5,10 @@ import { SEAT_COLORS } from '../art/palette.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
 import { SKETCHES } from '../engine/content.ts';
 import { READY, RULES, type Game } from '../engine/game.ts';
+import type { Lapse } from '../session/review.ts';
 import type { Session } from '../session/session.ts';
-import { Chances } from './Chances.tsx';
 import { Pennant } from './parts.tsx';
+import { Story } from './Story.tsx';
 import { GLAZE_NAME, potName, seatName, winsText } from './text.ts';
 import type { Opening } from './useGame.ts';
 
@@ -69,8 +70,11 @@ export function OpeningPlate({ opening: { events, after }, session: { seats }, o
 }
 
 /** Where the renown came from, best potter first. */
-export function EndPlate({ session, frames, onAgain, onWatch, onCopy, onLeave }: {
-  session: Session; frames: readonly Game[]; onAgain: () => void; onWatch: (at: number) => void; onCopy: () => void; onLeave: () => void;
+export function EndPlate({ session, frames, lapses, onAgain, onWatch, onCopy, onLeave }: {
+  session: Session; frames: readonly Game[];
+  /** What the coach found, or null while it is still looking. */
+  lapses: readonly Lapse[] | null;
+  onAgain: () => void; onWatch: (at: number, lapse?: Lapse) => void; onCopy: () => void; onLeave: () => void;
 }) {
   const game = frames.at(-1)!;
   const order = game.players.map((_, seat) => seat).sort((a, b) =>
@@ -95,7 +99,7 @@ export function EndPlate({ session, frames, onAgain, onWatch, onCopy, onLeave }:
           );
         })}
       </ol>
-      <Chances session={session} frames={frames} onWatch={onWatch} />
+      <Story session={session} frames={frames} lapses={lapses} onWatch={onWatch} />
       <div class="buttons">
         <button type="button" class="primary" onClick={onAgain}>Play again</button>
         <button type="button" onClick={() => onWatch(0)}><Icon name="play" /> Watch it again</button>
