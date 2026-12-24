@@ -22,7 +22,7 @@ const FRAMES: Record<string, { x: number; y: number; width: number; height: numb
   start: { x: 760, y: 330, width: 630, height: 360 },
   table: { x: 880, y: 200, width: 544, height: 420 },
   table1180: { x: 700, y: 190, width: 470, height: 370 },
-  phone: { x: 0, y: 120, width: 390, height: 180 },
+  phone: { x: 0, y: 56, width: 390, height: 150 },
 };
 
 /** Takes the first load when there is one, so the kiln fills with real moves. */
@@ -60,8 +60,14 @@ function showyOpening(): Opening {
   throw new Error('No kiln opening found in 60 seeds');
 }
 
+/** `?kiln=sketch:seams,...` loads named pots into the kiln, for checking one shape at a time. */
 function someGame(count: number): Game {
   let state = newGame(count, 2026);
+  const named = params.get('kiln');
+  if (named) {
+    const pairs = named.split(',').map((pair) => pair.split(':').map(Number) as [number, number]);
+    return { ...state, kiln: pairs.map(([id]) => id), kilnSeats: pairs.map(() => 0), kilnSeams: pairs.map(([, seams]) => seams) };
+  }
   while (state.kiln.length < 2) state = play(state, policy(state));
   return state;
 }
