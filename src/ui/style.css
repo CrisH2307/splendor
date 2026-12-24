@@ -32,10 +32,10 @@ svg { display: block; }
 .hill {
   position: fixed; inset: 0;
   background:
-    radial-gradient(120% 60% at 30% 108%, #3e7b47 0 46%, transparent 47%),
-    radial-gradient(90% 46% at 92% 104%, #7daa4b 0 48%, transparent 49%),
-    radial-gradient(70% 38% at 8% 96%, #17463c 0 42%, transparent 43%),
-    linear-gradient(#2e6db4 0%, #8fc3e8 58%, #ddeff6 80%);
+    radial-gradient(120% 60% at 24% 116%, #7daa4b 0 60%, transparent 60.4%),
+    radial-gradient(110% 100% at 82% 118%, #3e7b47 0 70%, transparent 70.3%),
+    radial-gradient(80% 80% at 12% 108%, #17463c 0 66%, transparent 66.3%),
+    linear-gradient(#2e6db4 0%, #8fc3e8 44%, #ddeff6 62%);
 }
 .app[data-town='on'] .hill { display: none; }
 
