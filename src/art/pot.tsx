@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import { useId } from 'preact/compat';
 import { Rng } from '../engine/rng.ts';
+import { PLATE, SPIRAL, seamsOf, wellOf } from './marks.ts';
 import { CLAY, GLAZE_TONES, GOLD_TONES, type Tones } from './palette.ts';
 import { recipeOf, type Point, type PotRecipe } from './recipe.ts';
 
@@ -11,7 +12,6 @@ const P = (x: number, y: number) => `${f(x)} ${f(y)}`;
 const whole = (n: number) => Math.round(n).toString();
 /** How far the mouth of a pot is seen from above. */
 const TILT = 0.3;
-const PLATE = 4;
 
 /** Radius of the outer wall at a height, read from the nearest segment. */
 function radiusAt(wall: readonly Point[], y: number): number {
@@ -68,8 +68,8 @@ function Turned({ pot, seams }: { pot: PotRecipe; seams: number }) {
   // The glaze is the body clipped to everything above the runs line, so the outline is written only once.
   const above = `M${edge.join(' L')} L${f(1.6 * K)} ${f(-(yLip + 1) * K)} L${f(-1.6 * K)} ${f(-(yLip + 1) * K)} Z`;
 
-  // Four cracks at most: more gold still mends the pot, but the drawing stays under 6 KB.
-  const seamPaths = crackPaths(pot, Math.min(seams, 4));
+  const gold = seamsOf(pot, seams).flat().map((line) =>
+    `M${line.map(([across, y]) => `${whole(across * radiusAt(pot.wall, y) * K)} ${whole(-y * K)}`).join('L')}`).join('');
 
   // A line of light down the shoulder, on the side the sun comes from.
   const shine = front.filter(([, y]) => y > yLip * 0.42 && y < yLip * 0.8).map(([r, y]) => P(-r * K * 0.66, -y * K)).join(' L');
@@ -79,7 +79,7 @@ function Turned({ pot, seams }: { pot: PotRecipe; seams: number }) {
       <defs>
         <path id={`body${uid}`} d={body} />
         <clipPath id={`b${uid}`}><use href={`#body${uid}`} /></clipPath>
-        {seams > 0 && <path id={`seam${uid}`} d={seamPaths.join(' ')} />}
+        {seams > 0 && <path id={`seam${uid}`} d={gold} />}
         {pot.limbs.map((limb, i) => (
           <path key={i} id={`limb${uid}${i}`} d={`M${thin(limb.path, 3).map(([x, y]) => P(x * K, -y * K)).join(' L')}`} />
         ))}
@@ -124,7 +124,6 @@ function Limb({ href, limb, tone }: { href: string; limb: PotRecipe['limbs'][num
 /** A plate stands up on a small stand and shows its face: a rim with the motif, and a well where the glaze pools. */
 function Plate({ pot, seams }: { pot: PotRecipe; seams: number }) {
   const tone = GLAZE_TONES[pot.glaze]!;
-  const rng = new Rng(pot.seed ^ 0x91a7);
   const R = pot.radius * K * 1.02;
   const cy = -R - 5;
   const at = (angle: number, r: number) => [Math.sin(angle) * r * R, cy - Math.cos(angle) * r * R] as const;
@@ -133,22 +132,18 @@ function Plate({ pot, seams }: { pot: PotRecipe; seams: number }) {
   const { kind, count } = pot.motif;
   const marks = count + 6;
 
-  // The painter's marks in the well: a few brush strokes or patches, different for each glaze.
-  const strokes = Array.from({ length: 5 }, (_, i) => {
-    const y = 0.3 - i * 0.15;
-    const half = Math.sqrt(Math.max(0, 0.27 - y * y)) * (0.7 + rng.next() * 0.3);
-    const [x1, y1] = [-half * R, cy + y * R];
-    return `M${whole(x1)} ${whole(y1)}Q0 ${whole(y1 - 4 - rng.next() * 5)} ${whole(half * R)} ${whole(y1 + rng.next() * 3)}`;
-  });
-  const patches = Array.from({ length: 4 }, () => at(rng.next() * Math.PI * 2, 0.25 + rng.next() * 0.5));
-
-  const cracks = Array.from({ length: Math.min(seams, 4) }, (_, n) => {
-    let angle = n * 1.9 + rng.next() * 1.2;
-    const line: (readonly [number, number])[] = [at(angle, 1)];
-    for (const r of [0.76, 0.52, 0.27, 0.08]) line.push(at((angle += (rng.next() - 0.5) * 0.7), r));
-    const side = [line[2]!, at(angle + 0.9, 0.72), at(angle + 1.05, 1)];
-    return [line, side].map((points) => `M${points.map(([x, y]) => `${whole(x)} ${whole(y)}`).join('L')}`).join('');
+  const { spiral, sprig, patches } = wellOf(pot);
+  const coil = (start: number) => Array.from({ length: SPIRAL.turns * 8 + 1 }, (_, i) => {
+    const r = SPIRAL.from + ((SPIRAL.to - SPIRAL.from) * i) / (SPIRAL.turns * 8);
+    return `${i === 0 ? 'M' : `A${f(r * R)} ${f(r * R)} 0 0 1 `}${at(start + (i / 8) * Math.PI * 2, r).map(f).join(' ')}`;
   }).join('');
+  const leaves = sprig.map(({ x, y, angle, length }) => {
+    const spot = (along: number, aside: number) =>
+      P((x + Math.sin(angle) * along + Math.cos(angle) * aside) * R, cy + (y - Math.cos(angle) * along + Math.sin(angle) * aside) * R);
+    return `M${spot(0, 0)}Q${spot(length / 2, 0.11)} ${spot(length, 0)}Q${spot(length / 2, -0.11)} ${spot(0, 0)}`;
+  }).join('');
+  const cracks = seamsOf(pot, seams).flat().map((line) =>
+    `M${line.map(([angle, r]) => at(angle, r).map(whole).join(' ')).join('L')}`).join('');
 
   return (
     <>
@@ -159,8 +154,10 @@ function Plate({ pot, seams }: { pot: PotRecipe; seams: number }) {
       <circle cy={f(cy)} r={f(R * 0.9)} stroke={tone.thin} stroke-width="1.8" />
       <circle cy={f(cy)} r={f(R * 0.62)} fill={tone.pool} opacity="0.42" />
       {pot.glaze === 4
-        ? patches.map(([x, y], i) => <ellipse key={i} cx={whole(x)} cy={whole(y)} rx={f(6 + (i % 3) * 2)} ry={f(4 + (i % 2) * 2)} fill={CLAY[0]} opacity="0.42" />)
-        : <path d={strokes.join('')} stroke={pot.glaze === 3 ? tone.thin : tone.light} stroke-width={pot.glaze === 1 ? 3 : 2} opacity="0.55" />}
+        ? patches.map(([x, y], i) => <ellipse key={i} cx={whole(x * R)} cy={whole(cy + y * R)} rx={f(6 + (i % 3) * 2)} ry={f(4 + (i % 2) * 2)} fill={CLAY[0]} opacity="0.42" />)
+        : spiral !== null
+          ? <path d={coil(spiral)} stroke={pot.glaze === 3 ? tone.thin : tone.light} stroke-width="2.6" opacity="0.55" />
+          : <path d={leaves} fill={pot.glaze === 3 ? tone.thin : tone.light} opacity="0.7" />}
       <circle cy={f(cy)} r={f(R * 0.62)} stroke={tone.pool} stroke-width="1.8" opacity="0.8" />
       {kind === 'dots' || kind === 'plain'
         ? <path d={dotPath(ring(marks, 0.77))} stroke={ink} stroke-width={kind === 'dots' ? 3.6 : 1.8} opacity="0.7" />
@@ -278,32 +275,4 @@ function Decoration({ pot, seed }: { pot: PotRecipe; seed: number }) {
     else if (kind === 'waves') parts.push(<path key={`w${y}`} d={spots.map(([x, yy]) => `M${whole(x)} ${whole(yy)}q2 -4 4 0`).join('')} stroke={ink} stroke-width="1.4" opacity="0.6" />);
   }
   return <>{parts}</>;
-}
-
-/**
- * One gold seam per index: a crack that starts on the wall near the lip, runs down and in, and throws a short
- * branch. Points are (fraction of the radius, height), so the crack follows the form. Clipped to the body.
- */
-function crackPaths(pot: PotRecipe, seams: number): string[] {
-  const rng = new Rng(pot.seed ^ 0x6013);
-  const top = pot.wall.at(-1)![1];
-  const walk = ([u, y]: readonly [number, number], steps: number, dy: number, du: number): [number, number][] => {
-    const out: [number, number][] = [[u, y]];
-    for (let s = 0; s < steps; s++) {
-      y -= dy * (0.7 + rng.next() * 0.6);
-      u += du * (0.7 + rng.next() * 0.6) + (rng.next() - 0.5) * 0.04;
-      out.push([Math.min(0.97, Math.max(0.05, u)), y]);
-    }
-    return out;
-  };
-  return Array.from({ length: seams }, () => {
-    const side = rng.next() < 0.5 ? -1 : 1;
-    const dy = top * (0.07 + rng.next() * 0.03);
-    const main = walk([0.9 + rng.next() * 0.06, top * (0.55 + rng.next() * 0.35)], 4, dy, -0.07);
-    const branch = walk(main[2]!, 2, dy * 0.8, rng.next() < 0.5 ? 0.08 : -0.08);
-    return [main, branch].map((pts) => {
-      const [first, ...rest] = pts.map(([u, y]) => `${whole(side * u * radiusAt(pot.wall, y) * K)} ${whole(-y * K)}`);
-      return `M${first} L${rest.join(' L')}`;
-    }).join(' ');
-  });
 }
