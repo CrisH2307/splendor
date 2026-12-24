@@ -1,14 +1,12 @@
 import type { Game } from '../engine/game.ts';
-import { Rng } from '../engine/rng.ts';
-import { consider, type Mind } from './levels.ts';
+import { answer, type Question } from './answer.ts';
+import type { Mind } from './levels.ts';
 import { judge } from './net.ts';
 import type { Thought } from './search.ts';
 import { loadWeights } from './weights.ts';
 
-export interface Thinker {
-  /** Never looks at the hidden draws. Rejects with an AbortError when cancelled. */
-  think(game: Game, mind: Mind, signal?: AbortSignal): Promise<Thought>;
-}
+/** Never looks at the hidden draws. Rejects with an AbortError when cancelled. */
+export interface Thinker { think(game: Game, mind: Mind, signal?: AbortSignal): Promise<Thought> }
 
 const w = loadWeights();
 
@@ -19,28 +17,29 @@ export function chances(game: Game): number[] {
   return Array.from(win);
 }
 
-/** Every thought gets its own worker: the page never stutters, and a thought can be dropped at any moment. */
+/** Every question gets its own worker: the page never stutters, and a thought can be dropped at any moment. */
+async function ask(question: Question, signal?: AbortSignal): Promise<Thought> {
+  signal?.throwIfAborted();
+  // Some browsers refuse workers. A short stutter is better than a rival who never moves.
+  const here = () => answer(question, w);
+  let worker: Worker;
+  try {
+    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+  } catch {
+    return here();
+  }
+  try {
+    return await new Promise<Thought>((done, fail) => {
+      signal?.addEventListener('abort', () => fail(signal.reason), { once: true });
+      worker.onmessage = ({ data }: MessageEvent<Thought>) => done(data);
+      worker.onerror = () => done(here());
+      worker.postMessage(question);
+    });
+  } finally {
+    worker.terminate();
+  }
+}
+
 export const thinker: Thinker = {
-  async think(game, mind, signal) {
-    signal?.throwIfAborted();
-    const seed = Math.floor(Math.random() * 4294967296);
-    // Some browsers refuse workers. A short stutter is better than a rival who never moves.
-    const here = () => consider(game, mind, w, new Rng(seed));
-    let worker: Worker;
-    try {
-      worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-    } catch {
-      return here();
-    }
-    try {
-      return await new Promise<Thought>((done, fail) => {
-        signal?.addEventListener('abort', () => fail(signal.reason), { once: true });
-        worker.onmessage = ({ data }: MessageEvent<Thought>) => done(data);
-        worker.onerror = () => done(here());
-        worker.postMessage({ game, mind, seed });
-      });
-    } finally {
-      worker.terminate();
-    }
-  },
+  think: (game, mind, signal) => ask({ game, mind, seed: Math.floor(Math.random() * 4294967296) }, signal),
 };
