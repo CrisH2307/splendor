@@ -453,9 +453,9 @@ input[type='range'] { width: 100%; }
   .sketches { grid-area: auto; justify-items: center; padding-bottom: 4px; }
   .topbar { display: grid; }
   .potter { min-height: 58px; max-width: none; padding-bottom: 8px; }
-  .tools { position: absolute; z-index: 2; right: 10px; top: 64px; }
+  .tools { position: absolute; z-index: 2; right: 10px; top: 74px; }
   .kiln > .sign { height: 34px; font-size: 16px; }
-  .skip { top: 52px; }
+  .skip { top: 58px; }
   /* The jars stand where the shelf would be, so the pots move into the workshop. */
   .workshop { grid-template: 'own bench board' auto 'own learned board' auto 'shelf shelf board' auto / auto minmax(0, 1fr) auto; }
   .workshop .shelf { grid-area: shelf; position: static; --pot: 54px; max-width: none; }
