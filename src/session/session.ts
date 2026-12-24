@@ -1,6 +1,6 @@
 import { GOLD } from '../engine/content.ts';
 import { legalMoves, play as playMove, type Game, type GameEvent } from '../engine/game.ts';
-import type { Level } from '../ai/client.ts';
+import { LEVELS, type Level } from '../ai/levels.ts';
 import { states, type GameRecord } from './code.ts';
 
 export type Seat = { readonly kind: 'person' } | { readonly kind: 'computer'; readonly level: Level; readonly name: string };
@@ -121,7 +121,7 @@ export function loadSession(store: KeyValue): Session | null {
     if (!raw) return null;
     const data = JSON.parse(raw) as Session;
     if (!Array.isArray(data.seats) || !Array.isArray(data.moves) || !Number.isInteger(data.seed)) return null;
-    if (data.seats.some((s) => s.kind !== 'person' && s.kind !== 'computer')) return null;
+    if (data.seats.some((s) => s.kind !== 'person' && !(s.kind === 'computer' && LEVELS.includes(s.level)))) return null;
     positions(data);
     return data;
   } catch {

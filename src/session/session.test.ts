@@ -55,6 +55,8 @@ test('a game survives the save and the link, and damaged saves are ignored', () 
   assert.deepEqual(fromRecord(toRecord(session)).moves, session.moves);
   store.setItem('goldseam.game', '{"seats":[{"kind":"person"},{"kind":"person"}],"seed":1,"moves":[99]}');
   assert.equal(loadSession(store), null, 'a move that does not exist is refused');
+  saveSession(store, { ...session, seats: [PERSON, PERSON, { ...bot, level: 'wizard' as never }] });
+  assert.equal(loadSession(store), null, 'a rival nobody knows is refused');
   store.setItem('goldseam.game', 'not json');
   assert.equal(loadSession(store), null);
   clearSession(store);
