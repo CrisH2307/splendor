@@ -437,6 +437,7 @@ input[type='range'] { width: 100%; }
 /* Phones, either way up. */
 @media (max-width: 700px), (max-height: 560px) {
   .potter { padding: 0 11px 5px; gap: 7px; min-height: 0; }
+  .start .wordmark svg, .start h1 svg { width: min(780px, 88vw, 120vh); }
   .potter::before { inset: 3px; }
   .potter-text span { display: none; }
   .potter-text b { font-size: 15px; }
@@ -512,4 +513,8 @@ input[type='range'] { width: 100%; }
   .message { position: fixed; z-index: 12; inset: 7px 9px auto; max-width: none; min-height: 46px; padding: 5px 7px 5px 15px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; font-size: 15px; line-height: 1.25; }
   .message button { min-height: 36px; padding: 0 12px; }
   .opening { top: 8px; left: 8px; max-height: calc(100dvh - 16px); }
+  .start { padding-top: 12px; }
+  .signpost { margin-top: 14px; gap: 7px; }
+  .signpost .sign { height: 42px; }
+  .signpost .sign.is-main { height: 54px; }
 }
