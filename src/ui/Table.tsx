@@ -1,13 +1,13 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Dab, GlazeJar, Icon, KilnDrawing, Lettering, PotDrawing, SeamMark, Wordmark } from '../art/index.tsx';
+import { Dab, GlazeJar, Icon, KilnDrawing, Lettering, SeamMark, Wordmark } from '../art/index.tsx';
 import { SEAT_COLORS } from '../art/palette.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
 import { GOLD, SKETCHES } from '../engine/content.ts';
 import { EMPTY, SLOT_TIER, canLoad, fits, held, isPleased, kilnSize, price, shortfall, type Game, type Player } from '../engine/game.ts';
 import { LOAD, LOAD_PINNED, PIN, RINSE } from '../engine/moves.ts';
 import type { Session } from '../session/session.ts';
-import { CollectorCard, Pennant, SketchCard, needs, range } from './parts.tsx';
+import { CollectorCard, Pennant, PotShelf, SketchCard, needs, range, type Finished } from './parts.tsx';
 import { GLAZE_NAME, TIER_NAME, amounts, cap, isYou, plural, potName, seatName } from './text.ts';
 import type { Mark } from './traces.ts';
 
@@ -37,6 +37,7 @@ export interface TableProps {
   act(move: number): void;
   pick(sketch: number | null): void;
   look(seat: number): void;
+  onPot(pot: Finished): void;
 }
 
 const seatStyle = (seat: number) => ({ '--seat': SEAT_COLORS[seat] });
@@ -194,9 +195,7 @@ function Workshop(p: TableProps & { me: Player; aim: number | null }) {
 
   return (
     <footer class={`workshop plate${visiting ? ' is-visit' : ''}`} style={seatStyle(viewSeat)} data-owner={viewSeat} aria-label={isYou(session.seats, viewSeat) ? 'Your workshop' : `${name}'s workshop`}>
-      <ul class="shelf" aria-label={`${plural(me.pots.length, 'pot')} on the shelf`}>
-        {me.pots.map((sketch, i) => <li key={i} title={`${potName(sketch)}${me.seams[i]! > 0 ? ', mended' : ''}`}><PotDrawing id={sketch} seams={me.seams[i]} /></li>)}
-      </ul>
+      <PotShelf pots={me.pots} seams={me.seams} onPot={p.onPot} />
 
       <div class="own">
         <h2><Pennant seat={viewSeat} />{name}</h2>

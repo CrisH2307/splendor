@@ -1,15 +1,17 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { CollectorPortrait, Icon, Lettering, PotDrawing, SeamMark, Square, type IconName } from '../art/index.tsx';
 import { SEAT_COLORS } from '../art/palette.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
 import { SKETCHES } from '../engine/content.ts';
 import { READY, RULES, type Game } from '../engine/game.ts';
+import type { Turntable } from '../scene/api.ts';
+import { createTurntable } from '../scene/index.ts';
 import type { Lapse } from '../session/review.ts';
 import type { Session } from '../session/session.ts';
-import { Pennant } from './parts.tsx';
+import { Pennant, PotShelf, type Finished } from './parts.tsx';
 import { Story } from './Story.tsx';
-import { GLAZE_NAME, potName, seatName, winsText } from './text.ts';
+import { GLAZE_NAME, TIER_NAME, potName, seatName, winsText } from './text.ts';
 import type { Opening } from './useGame.ts';
 
 /** A plate above everything else. The browser keeps the focus inside, and closes it with Escape. */
@@ -24,6 +26,38 @@ export function Dialog({ title, kind, onClose, children }: { title: string; kind
         {children}
       </div>
     </dialog>
+  );
+}
+
+/** One pot, large, to turn around and look at from all sides. */
+export function PotPlate({ pot: { sketch, seams }, onClose }: { pot: Finished; onClose: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [flat, setFlat] = useState(false);
+  const { tier, glaze, renown } = SKETCHES[sketch]!;
+  useEffect(() => {
+    let closed = false;
+    let wheel: Turntable | null = null;
+    void createTurntable(canvas.current!).then((made) => {
+      if (closed) return made?.dispose();
+      wheel = made;
+      if (made) made.show(sketch, seams);
+      else setFlat(true);
+    });
+    return () => {
+      closed = true;
+      wheel?.dispose();
+    };
+  }, []);
+  const total = renown + (seams > 0 ? RULES.mend : 0);
+  return (
+    <Dialog title={potName(sketch)} kind="pot" onClose={onClose}>
+      <p>{TIER_NAME(tier)}, {total > 0 ? `${total} renown` : 'no renown'}. {seams > 0
+        ? <><SeamMark size={18} /> Mended with {seams} gold.</>
+        : `Whole, so it taught ${GLAZE_NAME(glaze).toLowerCase()}.`}</p>
+      {flat ? <div class="pot-view"><PotDrawing id={sketch} seams={seams} size={320} /></div>
+        : <canvas class="pot-view" ref={canvas} tabIndex={0} role="img" aria-label={`${potName(sketch)}. Drag it or use the arrow keys to turn it.`} />}
+      <button type="button" class="primary" onClick={onClose}>Close</button>
+    </Dialog>
   );
 }
 
@@ -70,11 +104,11 @@ export function OpeningPlate({ opening: { events, after }, session: { seats }, o
 }
 
 /** Where the renown came from, best potter first. */
-export function EndPlate({ session, frames, lapses, onAgain, onWatch, onCopy, onLeave }: {
+export function EndPlate({ session, frames, lapses, onAgain, onWatch, onCopy, onLeave, onPot }: {
   session: Session; frames: readonly Game[];
   /** What the coach found, or null while it is still looking. */
   lapses: readonly Lapse[] | null;
-  onAgain: () => void; onWatch: (at: number, lapse?: Lapse) => void; onCopy: () => void; onLeave: () => void;
+  onAgain: () => void; onWatch: (at: number, lapse?: Lapse) => void; onCopy: () => void; onLeave: () => void; onPot: (pot: Finished) => void;
 }) {
   const game = frames.at(-1)!;
   const order = game.players.map((_, seat) => seat).sort((a, b) =>
@@ -94,7 +128,7 @@ export function EndPlate({ session, frames, lapses, onAgain, onWatch, onCopy, on
               <span class="standing-renown"><Lettering text={`${p.renown}`} weight={10.5} /></span>
               <b><Pennant seat={seat} />{seatName(session.seats, seat)}</b>
               <span class="standing-parts">{parts.map(([name, n]) => <span key={name}><b>{n}</b> from {name}</span>)}</span>
-              <span class="standing-shelf">{p.pots.map((id, i) => <PotDrawing key={i} id={id} seams={p.seams[i]} size={52} />)}</span>
+              <PotShelf pots={p.pots} seams={p.seams} onPot={onPot} />
             </li>
           );
         })}

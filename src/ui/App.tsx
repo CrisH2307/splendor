@@ -11,7 +11,8 @@ import { decode, encode } from '../session/code.ts';
 import { tipFor } from '../session/guide.ts';
 import { review, type Lapse } from '../session/review.ts';
 import { fromRecord, loadSession, newSession, toRecord, todaySeed, type KeyValue, type Seat, type Session } from '../session/session.ts';
-import { EndPlate, HelpPlate, MenuPlate, OpeningPlate } from './Plates.tsx';
+import { EndPlate, HelpPlate, MenuPlate, OpeningPlate, PotPlate } from './Plates.tsx';
+import type { Finished } from './parts.tsx';
 import { ReplayBar } from './Replay.tsx';
 import { Start } from './Start.tsx';
 import { Table } from './Table.tsx';
@@ -42,6 +43,7 @@ function useSwitch(key: string): [on: boolean, flip: () => void] {
 export function App() {
   const [screen, setScreen] = useState<'start' | 'play' | 'replay'>('start');
   const [plate, setPlate] = useState<'menu' | 'help' | null>(null);
+  const [pot, setPot] = useState<Finished | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   /** The 3D town takes a moment to load, and some browsers cannot draw it at all. */
   const [town, setTown] = useState<'loading' | 'on' | 'off'>('loading');
@@ -253,9 +255,9 @@ export function App() {
         <Start
           saved={loadSession(store) !== null}
           fresh={tipsOn && told.size === 0}
+          flat={town === 'off'}
           viewRef={view}
           soundOn={soundOn}
-          flat={town === 'off'}
           onSound={flipSound}
           onBegin={(seats, daily) => begin(seats, daily ? todaySeed(new Date()) : randomSeed())}
           onContinue={() => {
@@ -286,7 +288,7 @@ export function App() {
             deeds={deedsAt(frames, moves, at)}
             marks={marksBetween(frames, moves, screen === 'replay' ? Math.max(0, at - 1) : quiet, at)}
             picked={picked}
-            point={shown ? pointOf(shown.better) : hinted ? pointOf(hinted.move) : tip?.point ?? null}
+            point={visit !== null ? null : shown ? pointOf(shown.better) : hinted ? pointOf(hinted.move) : tip?.point ?? null}
             message={shown ? note(advise(table, shown.better), (
               <button type="button" class="primary" onClick={() => playFrom(shown.at)}>Play on from here</button>
             )) : hinted ? note(hinted.text, (
@@ -324,6 +326,7 @@ export function App() {
               setPicked(sketch);
             }}
             look={(seat) => setVisit(seat === home ? null : seat)}
+            onPot={setPot}
           />
         );
       })() : null}
@@ -334,8 +337,9 @@ export function App() {
 
       {screen === 'play' && session && game?.phase === 'over' && !play.opening && !play.acting ? (
         <EndPlate session={session} frames={frames} lapses={verdict?.session === session ? verdict.lapses : null}
-          onAgain={() => begin(session.seats, randomSeed())} onWatch={watch} onCopy={() => void copyLink()} onLeave={leave} />
+          onAgain={() => begin(session.seats, randomSeed())} onWatch={watch} onCopy={() => void copyLink()} onLeave={leave} onPot={setPot} />
       ) : null}
+      {pot ? <PotPlate pot={pot} onClose={() => setPot(null)} /> : null}
 
       {plate === 'help' ? <HelpPlate onClose={() => setPlate(null)} /> : null}
       {plate === 'menu' ? (

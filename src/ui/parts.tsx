@@ -62,6 +62,28 @@ export function SketchCard({ sketch, player, rivals = [], selected = false, onPi
   );
 }
 
+/** A finished pot. `seams` is how much gold went into it. */
+export interface Finished {
+  readonly sketch: number;
+  readonly seams: number;
+}
+
+/** Finished pots side by side. Each one can be taken down for a closer look. */
+export function PotShelf({ pots, seams, onPot }: { pots: readonly number[]; seams: readonly number[]; onPot: (pot: Finished) => void }) {
+  return (
+    <ul class="shelf" aria-label={`${plural(pots.length, 'pot')} on the shelf`}>
+      {pots.map((sketch, i) => {
+        const name = `${potName(sketch)}${seams[i]! > 0 ? ', mended' : ''}`;
+        return (
+          <li key={i}>
+            <button type="button" aria-label={name} title={name} onClick={() => onPot({ sketch, seams: seams[i]! })}><PotDrawing id={sketch} seams={seams[i]} /></button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** A collector at their window. Each wish is one mark, filled once the potter has it. */
 export function CollectorCard({ id, player, rivals, pointed }: {
   id: number; player: Player; rivals: readonly { seat: number; name: string }[]; pointed: boolean;

@@ -186,7 +186,7 @@ button.quiet { border-color: transparent; background: transparent; }
 .slot.is-advised::after, .jar.is-advised::after { border: 3px solid var(--snow); box-shadow: 0 0 0 2px var(--snow); outline: 3px dashed var(--ink); outline-offset: -3px; }
 :is(.arch, .bench, .learned, .potter).is-advised { outline: 3px dashed var(--ink); outline-offset: 3px; }
 :is(.arch, .potter).is-advised { box-shadow: 0 0 0 6px var(--snow), var(--lift); }
-:is(.bench, .learned).is-advised { border-radius: 10px; }
+:is(.bench, .learned).is-advised { border-radius: 4px; outline-offset: 9px; }
 .sign.is-advised { --sign: var(--ink); color: var(--snow); }
 
 .deal { position: absolute; z-index: 6; top: 0; left: calc(100% + 13px); width: 268px; padding: 15px 17px 14px; display: grid; gap: 7px; cursor: default; }
@@ -271,9 +271,13 @@ button.quiet { border-color: transparent; background: transparent; }
 .pins .gap { display: grid; place-items: center; border-color: rgb(20 50 59 / 0.3); color: rgb(20 50 59 / 0.35); }
 .pins .sketch { box-shadow: 0 0 0 1px var(--line); }
 .pins .deal { top: auto; left: auto; right: 0; bottom: calc(100% + 12px); }
-.shelf { position: absolute; right: 22px; bottom: calc(100% - 8px); display: flex; align-items: end; pointer-events: none; }
-.shelf li + li { margin-left: -8px; }
-.shelf svg { width: 66px; height: 66px; filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.5)); }
+.shelf { --pot: 66px; display: flex; align-items: end; min-width: 0; }
+.shelf li { flex: 0 1 calc(var(--pot) - 8px); min-width: 0; }
+.shelf button { width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: none; }
+.shelf button:hover:not(:disabled) { background: none; translate: 0 -4px; }
+.shelf svg { flex: none; width: calc(100% + 8px); height: auto; }
+.workshop .shelf { position: absolute; right: 26px; bottom: calc(100% - 8px); max-width: 46%; }
+.workshop .shelf svg { filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.5)); }
 
 /* Plates above the table */
 dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; color: inherit; overflow: auto; }
@@ -309,8 +313,11 @@ select:hover { border-color: var(--ink); }
 .standings b { display: flex; align-items: center; gap: 8px; }
 .standing-parts { display: flex; gap: 14px; color: var(--ink-soft); font-size: 14px; }
 .standing-parts b { display: inline; color: var(--ink); }
-.standing-shelf { display: flex; align-items: end; min-width: 0; padding-right: 9px; }
-.standing-shelf svg { flex: 0 1 52px; min-width: 0; margin-right: -9px; }
+.standings .shelf { --pot: 52px; }
+
+.pot { width: min(620px, calc(100vw - 32px)); }
+.pot svg { display: inline-block; vertical-align: -3px; }
+.pot-view { width: 100%; height: min(420px, calc(100dvh - 260px)); border-radius: 8px; background: #ddeff6; display: grid; place-items: center; touch-action: none; cursor: grab; }
 
 /* Every potter's share of the chances, stacked. Two pixels of enamel keep the bands apart. */
 .story, .chances { display: grid; gap: 8px; }
@@ -468,9 +475,11 @@ input[type='range'] { width: 100%; }
   .board { --card-w: 50px; --card-h: 62px; }
   .pins { gap: 5px; }
   .pins .price { display: none; }
-  .shelf { display: none; }
+  .workshop .shelf { display: none; }
   .deal, .pins .deal { position: fixed; z-index: 20; inset: auto 8px 8px; width: auto; }
   .replay { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; }
+  .replay-buttons .muted { display: none; }
+  .replay-buttons button { flex: 1 0 auto; padding: 0 12px; }
   .dialog-body { padding: 20px 20px 22px; }
   .help dl { grid-template-columns: minmax(0, 1fr); gap: 3px; }
   .help dd { margin-bottom: 8px; }
