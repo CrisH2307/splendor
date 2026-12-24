@@ -492,6 +492,7 @@ export function buildHill(land: Land): Hill {
         const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
         for (const m of Array.isArray(material) ? material : material ? [material] : []) m.dispose();
       });
+      mist.material.map!.dispose();
     },
   };
 }
