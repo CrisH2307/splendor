@@ -1,4 +1,4 @@
-import { legalMoves, newGame, play as playMove, type Game, type GameEvent } from '../engine/game.ts';
+import { legalMoves, play as playMove, type Game, type GameEvent } from '../engine/game.ts';
 import type { Level } from '../ai/client.ts';
 import { states, type GameRecord } from './code.ts';
 
