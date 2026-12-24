@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { Dab, GlazeMark, Icon, PotDrawing, Wordmark } from '../art/index.tsx';
 import { SKETCHES, GOLD } from '../engine/content.ts';
 import { PIN, LOAD, LOAD_PINNED, GIVE_BACK } from '../engine/moves.ts';
-import { DISHES, EMPTY, SLOT_TIER, held, kilnSize, price, shortfall, type Game } from '../engine/game.ts';
+import { EMPTY, SLOT_TIER, held, kilnSize, price, shortfall, type Game } from '../engine/game.ts';
 import { SEAT_COLORS } from '../art/palette.ts';
 import type { Session } from '../session/session.ts';
 import { CollectorCard, SketchCard } from './parts.tsx';
@@ -11,7 +11,7 @@ import { GLAZE_NAME, TIER_NAME, seatName } from './text.ts';
 /** The last move a rival made, kept on the table until the next potter acts. */
 export interface Mark {
   readonly seat: number;
-  readonly kind: 'dish' | 'slot' | 'kiln';
+  readonly kind: 'jar' | 'slot' | 'kiln';
   readonly index: number;
   readonly text: string;
 }
@@ -66,7 +66,8 @@ export function Table(p: TableProps) {
   const [preview, setPreview] = useState<number | null>(null);
   const turnSeat = game.phase === 'over' ? game.winner : game.seat;
   const turnColor = SEAT_COLORS[turnSeat] ?? SEAT_COLORS[0];
-  const overBench = Math.max(0, held(me) - game.rules.bench);
+  const acting = game.players[game.seat]!;
+  const overBench = Math.max(0, held(acting) - game.rules.bench);
   const isComputer = session.seats[game.seat]!.kind === 'computer';
 
   let turn: string;
@@ -105,7 +106,7 @@ export function Table(p: TableProps) {
       {p.banner ? <div class="banner" role="status" aria-live="polite">{p.banner}</div> : null}
 
       <div class="main">
-        <section class="left" aria-label="Sketches and dishes">
+        <section class="left" aria-label="Sketches and glaze jars">
           {tiers.map((tier) => {
             const slots = SLOT_TIER.map((t, slot) => (t === tier ? slot : -1)).filter((s) => s >= 0);
             return (
@@ -137,27 +138,27 @@ export function Table(p: TableProps) {
             );
           })}
 
-          <div class="dishes plate" role="group" aria-label="Dishes of glaze">
-            {range(DISHES).map((d) => {
-              const dabs = game.dishes[d]!;
-              const can = legal.has(d);
-              const marked = p.mark?.kind === 'dish' && p.mark.index === d;
+          <div class="dishes plate" role="group" aria-label="Glaze jars">
+            {range(5).map((g) => {
+              const n = game.jars[g]!;
+              const can = legal.has(g);
+              const marked = p.mark?.kind === 'jar' && p.mark.index === g;
               return (
                 <button
                   type="button"
-                  key={d}
+                  key={g}
                   class={`dish${marked ? ' marked' : ''}`}
                   style={{ '--mark': SEAT_COLORS[p.mark?.seat ?? 0] }}
                   disabled={!can}
-                  onClick={() => p.act(d)}
-                  onMouseEnter={() => setPreview(d)}
+                  onClick={() => p.act(g)}
+                  onMouseEnter={() => setPreview(g)}
                   onMouseLeave={() => setPreview(null)}
-                  onFocus={() => setPreview(d)}
+                  onFocus={() => setPreview(g)}
                   onBlur={() => setPreview(null)}
-                  aria-label={`Dish ${d + 1}: ${dabs.map(GLAZE_NAME).join(', ')}. Take all.`}
+                  aria-label={`${GLAZE_NAME(g)} jar: ${n} dab${n === 1 ? '' : 's'}. Take all.`}
                 >
-                  <span class="dabs">{dabs.map((g, i) => <Dab key={i} glaze={g} size={34} />)}</span>
-                  <span class="dish-label">Dish {d + 1}</span>
+                  <span class="dabs">{range(Math.min(n, 4)).map((i) => <Dab key={i} glaze={g} size={28} />)}</span>
+                  <span class="dish-label">{GLAZE_NAME(g)} <span class="renown">{n}</span></span>
                 </button>
               );
             })}
@@ -243,7 +244,7 @@ function KilnSpot({ spot, game, session, mark, compact }: {
 function Workshop(p: TableProps & { me: Game['players'][number]; preview: number | null; viewSeat: number }) {
   const { game, me, legal, picked } = p;
   const bench = game.rules.bench;
-  const ghost = p.preview !== null && legal.has(p.preview) ? game.dishes[p.preview]! : [];
+  const ghost = p.preview !== null && legal.has(p.preview) ? Array.from({ length: game.jars[p.preview]! }, () => p.preview!) : [];
   const glazes: number[] = [];
   me.dabs.forEach((n, g) => range(n).forEach(() => glazes.push(g)));
   const returning = game.phase === 'return' && legal.size > 0 && game.seat === p.viewSeat;

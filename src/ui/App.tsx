@@ -46,7 +46,7 @@ function markFor(game: Game, move: number, seat: number, seats: readonly Seat[])
   const info = readMove(move);
   const text = `${seatName(seats, seat)} ${moveWords(move).past}`;
   switch (info.kind) {
-    case 'gather': return { seat, kind: 'dish', index: info.dish, text };
+    case 'gather': return { seat, kind: 'jar', index: info.glaze, text };
     case 'pin': return { seat, kind: 'slot', index: info.slot, text };
     case 'load':
     case 'loadPinned': return { seat, kind: 'kiln', index: game.kiln.length, text };
@@ -297,6 +297,12 @@ export function App() {
     }
   }
 
+  function goStart() {
+    setMenu(false);
+    setScreen('start');
+    setSaved(loadSession(storage) !== null);
+  }
+
   function openReplay() {
     setMenu(false);
     setReplayAt(frames.length - 1);
@@ -392,7 +398,7 @@ export function App() {
           <EndPlate
             session={session}
             game={game}
-            onAgain={() => setScreen('start')}
+            onAgain={goStart}
             onReplay={openReplay}
             onCopy={copyLink}
           />
@@ -410,7 +416,7 @@ export function App() {
           <section class="menu plate" aria-label="Menu">
             <button type="button" onClick={copyLink}>Copy link to this game</button>
             {session ? <button type="button" onClick={openReplay}>Watch the replay</button> : null}
-            <button type="button" onClick={() => { setMenu(false); setScreen('start'); setSaved(loadSession(storage) !== null); }}>Back to start</button>
+            <button type="button" onClick={goStart}>Back to start</button>
             <button type="button" class="quiet" onClick={() => setMenu(false)}>Close</button>
           </section>
         </div>

@@ -71,7 +71,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 button.primary { background: var(--brick); border-color: var(--brick-deep); color: #fff; }
 button.primary:hover:not(:disabled) { background: var(--brick-deep); }
 button.quiet { background: transparent; border-color: transparent; text-decoration: underline; }
-button.pill { border-radius: 999px; padding: 0 12px; min-height: 36px; }
+button.pill { border-radius: 999px; padding: 0 12px; min-height: 44px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Table */
@@ -330,8 +330,9 @@ button.pill { border-radius: 999px; padding: 0 12px; min-height: 36px; }
   .topbar { flex-wrap: wrap; gap: 8px; }
   .topbar .wordmark { display: block; }
   .turn { order: 3; flex-basis: 100%; font-size: 16px; padding: 6px 14px; }
-  .tool { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
-  .topbar > svg { height: 26px; width: auto; }
+  .tool { width: 44px; height: 44px; min-width: 44px; }
+  .topbar { gap: 6px; }
+  .topbar > svg { height: 24px; width: auto; }
   .main { grid-template-columns: minmax(0, 1fr); overflow-y: auto; overscroll-behavior: contain; }
   .right { order: -1; grid-template-rows: auto auto auto; }
   .collectors { display: flex; overflow-x: auto; padding: 6px; }
@@ -359,7 +360,8 @@ button.pill { border-radius: 999px; padding: 0 12px; min-height: 36px; }
   .main { align-items: start; }
   .left { min-height: auto; }
   .table { gap: 6px; padding: 6px 10px; grid-template-rows: auto minmax(0, 1fr) auto; }
-  .tool { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+  .tool { width: 44px; height: 44px; min-width: 44px; }
+  .topbar { gap: 6px; }
   .main { overflow-y: auto; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
   .collectors { display: none; }
   .card { width: 108px; padding: 3px; font-size: 11px; }

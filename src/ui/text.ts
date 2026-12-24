@@ -12,7 +12,7 @@ export function moveWords(move: number): { now: string; past: string } {
   const info = readMove(move);
   switch (info.kind) {
     case 'gather':
-      return { now: `take dish ${info.dish + 1}`, past: `took dish ${info.dish + 1}` };
+      return { now: `take the ${GLAZE_NAME(info.glaze).toLowerCase()} dabs`, past: `took ${GLAZE_NAME(info.glaze).toLowerCase()} dabs` };
     case 'pin':
       return { now: 'pin a sketch', past: 'pinned a sketch' };
     case 'load':

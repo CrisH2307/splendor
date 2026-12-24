@@ -1,7 +1,7 @@
 import { CollectorPortrait, PotDrawing } from '../art/index.tsx';
 import { COLLECTORS } from '../engine/collectors.ts';
 import { SKETCHES } from '../engine/content.ts';
-import { DISH_SIZE, RULES, kilnSize, newGame, type Game, type GameEvent } from '../engine/game.ts';
+import { READY, RULES, kilnSize, newGame, type Game, type GameEvent } from '../engine/game.ts';
 import { SEAT_COLORS } from '../art/palette.ts';
 import type { Session } from '../session/session.ts';
 import { GLAZE_NAME, cap, seatName } from './text.ts';
@@ -99,7 +99,7 @@ export function HelpPlate({ onClose }: { onClose: () => void }) {
       <h2 id="help-title">How to play</h2>
       <p>Two to four potters share one kiln. On your turn, do one thing.</p>
       <ul>
-        <li><b>Gather.</b> Take the {DISH_SIZE} dabs of one dish.</li>
+        <li><b>Gather.</b> Take all the dabs of one glaze from its jar. The jars hold up to {READY} dabs.</li>
         <li><b>Pin.</b> Save a sketch on your board, up to {RULES.pins}, and take a gold.</li>
         <li><b>Load.</b> Pay a sketch and put its pot in the kiln. Gold covers missing glaze.</li>
       </ul>

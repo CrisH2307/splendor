@@ -7,11 +7,11 @@ import { cap, RIVAL_NAMES } from './text.ts';
 type Choice = { readonly kind: 'computer'; readonly level: Level } | { readonly kind: 'friend' };
 
 /** Seats for you plus the chosen rivals. The first potter is always the person at this screen. */
-export function seatsFor(choices: readonly Choice[]): Seat[] {
+function seatsFor(choices: readonly Choice[]): Seat[] {
   return [PERSON, ...choices.map((c, i): Seat => (c.kind === 'friend' ? PERSON : { kind: 'computer', level: c.level, name: RIVAL_NAMES[i]! }))];
 }
 
-export const QUICK_RIVALS: Choice[] = [{ kind: 'computer', level: 'journeyman' }, { kind: 'computer', level: 'journeyman' }];
+const QUICK_RIVALS: Choice[] = [{ kind: 'computer', level: 'journeyman' }, { kind: 'computer', level: 'journeyman' }];
 
 export function Start(props: {
   saved: boolean;
