@@ -28,8 +28,8 @@ Then open the address it prints.
 - Today's kiln deals the same game to everybody.
 - Tips explain your first game while you play it. Whenever it is your turn, you can ask the coach for a hint,
   and it says what the move is good for.
-- After a game, a chart shows how everybody's chances moved, and a coach points at the turns that cost you
-  the most.
+- After a game, a chart shows how everybody's chances moved, and a coach points at the turns, and the habit,
+  that cost you the most.
 - Go back to any turn and play on from there, or send the whole game as a link.
 - In each of 53 puzzles one move is clearly the best. Play another one, and the strongest rivals show you what
   is wrong with it.
@@ -78,6 +78,7 @@ All of it is in [the rules](docs/RULES.md).
 ## Read more
 
 - [Rules](docs/RULES.md)
+- [Playing well](docs/PLAY.md)
 - [How the rivals think](docs/AI.md)
 - [How the game was balanced](docs/BALANCE.md)
 - [How it is built](docs/ARCHITECTURE.md)
