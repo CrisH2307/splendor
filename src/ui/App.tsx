@@ -345,8 +345,8 @@ export function App() {
         );
       })() : null}
 
-      {screen === 'play' && session && play.opening ? (
-        <OpeningPlate opening={play.opening} session={session} onDone={play.goOn} />
+      {screen !== 'replay' && session && play.opening ? (
+        <OpeningPlate opening={play.opening} session={session} done={screen === 'play' && game?.phase === 'over' ? 'See the result' : 'Go on'} onDone={play.goOn} />
       ) : null}
 
       {screen === 'play' && session && game?.phase === 'over' && !play.opening && !play.acting ? (

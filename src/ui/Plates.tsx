@@ -72,10 +72,9 @@ const Gain = ({ renown }: { renown: number }) =>
   renown > 0 ? <span class="gain"><Lettering text={`+${renown}`} weight={10} /> renown</span> : null;
 
 /** What came out of the kiln, and who came to look. It lies beside the kiln, so the town stays in view. */
-export function OpeningPlate({ opening: { events, after }, session: { seats }, onDone }: { opening: Opening; session: Session; onDone: () => void }) {
+export function OpeningPlate({ opening: { events }, session: { seats }, done, onDone }: { opening: Opening; session: Session; done: string; onDone: () => void }) {
   const pots = events.flatMap((e) => (e.t === 'open' ? e.pots : []));
   const visits = events.flatMap((e) => (e.t === 'visit' ? [e] : []));
-  const over = after.phase === 'over';
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current!.focus({ preventScroll: true }), []);
   return (
@@ -107,7 +106,7 @@ export function OpeningPlate({ opening: { events, after }, session: { seats }, o
         </ul>
       ) : <p class="muted">No collector found what they were looking for.</p>}
       </div>
-      <button type="button" class="primary" ref={go} onClick={onDone}>{over ? 'See the result' : 'Go on'}</button>
+      <button type="button" class="primary" ref={go} onClick={onDone}>{done}</button>
     </section>
   );
 }
