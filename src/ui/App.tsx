@@ -9,12 +9,13 @@ import type { Stage } from '../scene/api.ts';
 import { createStage } from '../scene/index.ts';
 import { decode, encode } from '../session/code.ts';
 import { tipFor } from '../session/guide.ts';
-import { fromRecord, loadSession, newSession, toRecord, todaySeed, type KeyValue, type Seat } from '../session/session.ts';
+import { review, type Lapse } from '../session/review.ts';
+import { fromRecord, loadSession, newSession, toRecord, todaySeed, type KeyValue, type Seat, type Session } from '../session/session.ts';
 import { EndPlate, HelpPlate, MenuPlate, OpeningPlate } from './Plates.tsx';
 import { ReplayBar } from './Replay.tsx';
 import { Start } from './Start.tsx';
 import { Table } from './Table.tsx';
-import { seatName } from './text.ts';
+import { order, seatName } from './text.ts';
 import { deedsAt, marksBetween, pointOf } from './traces.ts';
 import { useGame } from './useGame.ts';
 
@@ -28,6 +29,7 @@ const store: KeyValue = {
 const TOLD = 'goldseam.told';
 
 const NOTHING: ReadonlySet<number> = new Set();
+const advise = (game: Game, move: number): string => `${order(game, move)}. ${explain(game, move)}`;
 const randomSeed = (): number => Math.floor(Math.random() * 0x100000000);
 
 /** A switch the browser remembers. */
@@ -54,6 +56,9 @@ export function App() {
   /** The position whose tip has been put away. One tip in a turn is enough. */
   const [heard, setHeard] = useState<Game | null>(null);
   const [replayAt, setReplayAt] = useState(0);
+  /** What the coach says about a finished game, and the turn somebody is looking at. */
+  const [verdict, setVerdict] = useState<{ session: Session; lapses: readonly Lapse[] } | null>(null);
+  const [lapse, setLapse] = useState<Lapse | null>(null);
 
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<HTMLElement | null>(null);
@@ -151,6 +156,14 @@ export function App() {
     return () => removeEventListener('keydown', onKey);
   }, []);
 
+  const finished = screen === 'play' && game?.phase === 'over' ? session : null;
+  useEffect(() => {
+    if (!finished || verdict?.session === finished) return;
+    const stop = new AbortController();
+    review(finished, frames, thinker, stop.signal).then((lapses) => setVerdict({ session: finished, lapses }), () => { /* they left */ });
+    return () => stop.abort();
+  }, [finished]);
+
   const myTurn = play.legal.size > 0;
   useEffect(() => { if (myTurn) setVisit(null); }, [myTurn]);
 
@@ -184,9 +197,16 @@ export function App() {
     enter('start');
   }
 
-  function watch(at: number) {
+  function watch(at: number, about?: Lapse) {
     setReplayAt(at);
+    setLapse(about ?? null);
     enter('replay');
+  }
+
+  /** Takes the game back to a position of the replay and plays it from there. */
+  function playFrom(at: number) {
+    play.open({ ...session!, moves: session!.moves.slice(0, at) });
+    enter('play');
   }
 
   function act(move: number) {
@@ -199,7 +219,7 @@ export function App() {
     if (!game) return;
     const { move } = await thinker.think(game, 'master');
     // The thought can arrive after somebody has moved or left.
-    if (latest.current === game) setAdvice({ game, move, text: explain(game, move) });
+    if (latest.current === game) setAdvice({ game, move, text: advise(game, move) });
   }
 
   async function copyLink() {
@@ -214,6 +234,7 @@ export function App() {
   }
 
   const table = screen === 'replay' ? frames[replayAt] : play.table;
+  const shown = screen === 'replay' && lapse?.at === replayAt ? lapse : null;
   const note = (text: string, buttons: ComponentChildren) => (
     <div class="message plate" role="status" key={text}>
       <p>{text}</p>
@@ -262,8 +283,10 @@ export function App() {
             deeds={deedsAt(frames, moves, at)}
             marks={marksBetween(frames, moves, screen === 'replay' ? Math.max(0, at - 1) : quiet, at)}
             picked={picked}
-            point={hinted ? pointOf(hinted.move) : tip?.point ?? null}
-            message={hinted ? note(hinted.text, (
+            point={shown ? pointOf(shown.better) : hinted ? pointOf(hinted.move) : tip?.point ?? null}
+            message={shown ? note(advise(table, shown.better), (
+              <button type="button" class="primary" onClick={() => playFrom(shown.at)}>Play on from here</button>
+            )) : hinted ? note(hinted.text, (
               <>
                 <button type="button" class="primary" onClick={() => act(hinted.move)}>Do it</button>
                 <button type="button" onClick={() => setAdvice(null)}>Not now</button>
@@ -289,7 +312,8 @@ export function App() {
               </div>
             }
             footer={screen === 'replay' ? (
-              <ReplayBar session={session} frames={frames} at={replayAt} go={setReplayAt} stage={stage} stageOn={stageOn} onDone={() => enter('play')} />
+              <ReplayBar session={session} frames={frames} at={replayAt} go={setReplayAt} paused={shown !== null} stage={stage} stageOn={stageOn}
+                onPlay={() => playFrom(replayAt)} onDone={() => enter('play')} />
             ) : undefined}
             act={act}
             pick={(sketch) => {
@@ -306,7 +330,8 @@ export function App() {
       ) : null}
 
       {screen === 'play' && session && game?.phase === 'over' && !play.opening && !play.acting ? (
-        <EndPlate session={session} frames={frames} onAgain={() => begin(session.seats, randomSeed())} onWatch={watch} onCopy={() => void copyLink()} onLeave={leave} />
+        <EndPlate session={session} frames={frames} lapses={verdict?.session === session ? verdict.lapses : null}
+          onAgain={() => begin(session.seats, randomSeed())} onWatch={watch} onCopy={() => void copyLink()} onLeave={leave} />
       ) : null}
 
       {plate === 'help' ? <HelpPlate onClose={() => setPlate(null)} /> : null}

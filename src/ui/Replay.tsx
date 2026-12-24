@@ -12,12 +12,14 @@ import { wait } from './useGame.ts';
 const PACE = 1000;
 
 /** Walks through a finished or a shared game. Steps forward are acted out, jumps are not. */
-export function ReplayBar({ session, frames, at, go, stage, stageOn, onDone }: {
+export function ReplayBar({ session, frames, at, go, paused, stage, stageOn, onPlay, onDone }: {
   session: Session; frames: readonly Game[]; at: number; go: (at: number) => void;
-  stage: { readonly current: Stage | null }; stageOn: boolean; onDone: () => void;
+  /** Opens at rest, because there is something to read first. */
+  paused: boolean;
+  stage: { readonly current: Stage | null }; stageOn: boolean; onPlay: () => void; onDone: () => void;
 }) {
   const end = frames.length - 1;
-  const [playing, setPlaying] = useState(end > 0);
+  const [playing, setPlaying] = useState(end > 0 && !paused);
   const shown = useRef(at);
   const last = at > 0 ? { by: frames[at - 1]!.seat, text: deed(frames[at - 1]!, session.moves[at - 1]!) } : null;
 
@@ -57,6 +59,7 @@ export function ReplayBar({ session, frames, at, go, stage, stageOn, onDone }: {
           }}><Icon name={playing ? 'pause' : 'play'} /></button>
         <button type="button" aria-label="One move on" title="One move on" disabled={at === end} onClick={() => jump(at + 1)}><Icon name="next" /></button>
         <span class="muted">{at} of {end}</span>
+        {frames[at]!.phase === 'over' ? null : <button type="button" onClick={onPlay}>Play from here</button>}
         <button type="button" onClick={onDone}>Done</button>
       </div>
     </footer>
