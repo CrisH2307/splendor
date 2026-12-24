@@ -2,9 +2,9 @@
  * Drives a private headless Chrome over its debugging protocol. No packages needed.
  *
  *   node tools/shot.ts <url> <out.png> [--size 1440x900] [--wait 1500] [--dark] [--still]
- *                      [--do "<javascript>"] ... [--clip "<css selector>"]
+ *                      [--flat] [--do "<javascript>"] ... [--clip "<css selector>"]
  *
- * Each --do runs in the page in order, may use await, and is followed by --wait milliseconds.
+ * --flat is a browser that cannot draw 3D. Each --do runs in the page in order, may use await, and is followed by --wait milliseconds.
  * Console errors and page exceptions are printed, and make the exit code 1.
  */
 import { spawn } from 'node:child_process';
@@ -22,6 +22,7 @@ const { values, positionals } = parseArgs({
     clip: { type: 'string' },
     still: { type: 'boolean', default: false },
     dark: { type: 'boolean', default: false },
+    flat: { type: 'boolean', default: false },
   },
 });
 const [url, out] = positionals;
@@ -34,7 +35,7 @@ const profile = mkdtempSync(join(tmpdir(), 'goldseam-shot-'));
 const chrome = spawn(CHROME, [
   '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${width},${height}`,
   '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--use-angle=metal',
-  '--enable-unsafe-swiftshader', 'about:blank',
+  ...(values.flat ? ['--disable-3d-apis'] : ['--enable-unsafe-swiftshader']), 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'pipe'] });
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
