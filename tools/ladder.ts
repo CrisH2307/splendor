@@ -51,6 +51,6 @@ if (!isMainThread) {
       const won = wins.slice(from, to).reduce((a, b) => a + b, 0) / (all * (to - from));
       return `${(100 * won).toFixed(1)}% (+-${(100 * margin(won, all * (to - from))).toFixed(1)})`;
     };
-    console.log(`${name.padEnd(11)} wins game 1 ${of(0, 1)}, games 2 to 10 ${of(1, 10)}, later ${of(10, games)}, on the rungs ${stood.map((n) => `${Math.round((100 * n) / (all * games))}%`).join(' ')}`);
+    console.log(`${name.padEnd(11)} wins game 1 ${of(0, 1)}, games 2 to 10 ${of(1, 10)}, ${games > 10 ? `later ${of(10, games)}, ` : ''}on the rungs ${stood.map((n) => `${Math.round((100 * n) / (all * games))}%`).join(' ')}`);
   }
 }
