@@ -130,11 +130,13 @@ export function Table(p: TableProps) {
         {game.jars.map((count, g) => {
           const mark = markOf('jar', g);
           const room = fits(game, viewSeat, g);
+          const glaze = GLAZE_NAME(g).toLowerCase();
+          const full = count > 0 && room === 0 ? 'The bench is full.' : undefined;
           return (
             <button type="button" key={g} data-jar={g} disabled={!legal.has(g)} onClick={() => p.act(g)}
               class={`jar${mark ? ' is-marked' : ''}${pointed(`jar:${g}`)}`} style={mark && seatStyle(mark.seat)}
               onPointerEnter={() => setAim(g)} onPointerLeave={() => setAim(null)} onFocus={() => setAim(g)} onBlur={() => setAim(null)}
-              aria-label={`Take ${room < count ? `${room} of ${count}` : count} ${GLAZE_NAME(g).toLowerCase()}`}>
+              title={full} aria-label={count === 0 ? `No ${glaze}` : full ? `${count} ${glaze}. ${full}` : `Take ${room < count ? `${room} of ${count}` : count} ${glaze}`}>
               <GlazeJar glaze={g} count={count} />
               <span class="jar-text"><span class="bump" key={count}><Lettering text={`${count}`} /></span><span>{GLAZE_NAME(g)}</span></span>
             </button>
