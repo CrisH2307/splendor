@@ -21,6 +21,8 @@ export function listOf(parts: readonly string[]): string {
 export const amounts = (dabs: readonly number[]): string =>
   listOf(dabs.flatMap((n, g) => (n > 0 ? [`${n} ${GLAZE_NAME(g).toLowerCase()}`] : [])));
 
+export const percent = (share: number): string => `${Math.round(share * 100)}%`;
+
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
 /** What a move did, for the potters who watched it. `before` is the table as it was. */
@@ -32,6 +34,19 @@ export function deed(before: Game, move: number): string {
     case 'load': return `loaded ${withArticle(potName(before.table[info.slot]!))}`;
     case 'loadPinned': return `loaded ${withArticle(potName(before.players[before.seat]!.pins[info.index]!))}`;
     case 'rinse': return 'rinsed the bench';
+  }
+}
+
+/** The same move as advice: "Load the cobalt vase". */
+export function order(before: Game, move: number): string {
+  const info = readMove(move);
+  const the = (sketch: number) => `the ${potName(sketch).toLowerCase()}`;
+  switch (info.kind) {
+    case 'gather': return `Take the ${GLAZE_NAME(info.glaze).toLowerCase()}`;
+    case 'pin': return `Pin ${the(before.table[info.slot]!)}`;
+    case 'load': return `Load ${the(before.table[info.slot]!)}`;
+    case 'loadPinned': return `Load ${the(before.players[before.seat]!.pins[info.index]!)}`;
+    case 'rinse': return 'Rinse the bench';
   }
 }
 
