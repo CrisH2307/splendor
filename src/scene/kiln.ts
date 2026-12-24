@@ -1,23 +1,39 @@
 import * as THREE from 'three';
 import { SEAT_COLORS } from '../art/palette.ts';
-import { heightAt, SCENE } from './hill.ts';
-import { hash } from './noise.ts';
+import { SCENE } from './hill.ts';
 import { chamberX, chamberY, KILN } from './layout.ts';
+import { hash } from './noise.ts';
+import { heightAt } from './world.ts';
 
-/** Brick courses, painted on a canvas once and shared by every chamber and the chimney. */
+/** Brick courses laid by hand: uneven bricks, soft mortar, some dark ones. Painted once. */
 export function brickTexture(): THREE.CanvasTexture {
+  const size = 512;
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#7a2a1c';
-  ctx.fillRect(0, 0, 128, 128);
-  for (let row = 0; row < 8; row++) {
-    const offset = row % 2 ? 0 : 32;
-    for (let col = -1; col < 3; col++) {
-      const shade = 0.9 + ((row * 7 + col * 3) % 5) * 0.03;
+  ctx.fillStyle = '#6e2619';
+  ctx.fillRect(0, 0, size, size);
+  const rows = 12;
+  const rowH = size / rows;
+  for (let row = 0; row < rows; row++) {
+    const cols = 4;
+    const colW = size / cols;
+    const offset = row % 2 ? colW / 2 : 0;
+    for (let col = -1; col <= cols; col++) {
+      const seed = row * 31 + col * 7;
+      const jitter = (hash(seed, 1) - 0.5) * 10;
+      const shade = 0.82 + hash(seed, 2) * 0.3;
+      const x = col * colW + offset + 4 + jitter;
+      const y = row * rowH + 4;
       ctx.fillStyle = `rgb(${Math.round(200 * shade)},${Math.round(69 * shade)},${Math.round(46 * shade)})`;
-      ctx.fillRect(col * 64 + offset + 2, row * 16 + 2, 60, 12);
+      ctx.beginPath();
+      ctx.roundRect(x, y, colW - 10 + (hash(seed, 3) - 0.5) * 6, rowH - 9, 3);
+      ctx.fill();
+      if (hash(seed, 4) < 0.2) {
+        ctx.fillStyle = 'rgba(40,20,16,0.35)';
+        ctx.fillRect(x + 6, y + 5, colW * 0.4, rowH * 0.5);
+      }
     }
   }
   const tex = new THREE.CanvasTexture(canvas);
@@ -41,23 +57,24 @@ function mouthShape(sill: number, width: number, height: number): THREE.Shape {
 }
 
 const SILL = 0.12;
-const FLAME_COLD = new THREE.Color(SCENE.ink);
-const FLAME_RED = new THREE.Color(SCENE.brick);
-const FLAME_WHITE = new THREE.Color('#fff1d0');
 const DEPTH = 1.3;
+const STONE = '#b9ae9f';
+const LOG = ['#7a5232', '#8a5e3a', '#6b4628'];
 
 export interface Kiln {
-  readonly group: THREE.Group;
-  readonly spots: number;
+  /** Still parts: brick, stone, wood, chimney. Painted into the picture. */
+  readonly body: THREE.Group;
+  /** Live parts: doors, flame, the ground light. Drawn over the painting. */
+  readonly live: THREE.Group;
   /** Where a pot stands in the chamber, on its floor, just inside the mouth. */
   standAt(spot: number): THREE.Vector3;
-  /** The middle of the mouth, on screen it is where a label goes. */
+  /** The middle of the mouth, where a label goes. */
   mouthAt(spot: number): THREE.Vector3;
-  /** 0 is the cold dark mouth, 1 is a white flame. */
+  /** 0 is a cold dark mouth, 1 is a full fire. */
   setFlame(spot: number, level: number): void;
   /** 0 is a shut door, 1 is one gone down into the floor. */
   setDoor(spot: number, open: number): void;
-  /** Smoke from the chimney. */
+  /** Moves the smoke on. */
   update(seconds: number): void;
   dispose(): void;
 }
@@ -80,47 +97,92 @@ export function pennant(seat: number, top: number): THREE.Mesh {
   return mesh;
 }
 
+/** A soft round light, drawn once, for the glow on the ground and the smoke. */
+function glowTexture(inner: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d')!;
+  const grd = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, inner);
+  grd.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(canvas);
+}
+
 export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
-  const group = new THREE.Group();
+  const body = new THREE.Group();
+  const live = new THREE.Group();
   const disposables: { dispose(): void }[] = [];
-  const mouthCoords = (spot: number) => new THREE.Vector3(chamberX(spot), chamberY(spot) + KILN.mouth * 0.45, KILN.z);
-  const flame: THREE.MeshBasicMaterial[] = [];
-  const doors: THREE.Mesh[] = [];
-  const iron = new THREE.MeshLambertMaterial({ color: SCENE.iron, side: THREE.DoubleSide });
   const brick = new THREE.MeshLambertMaterial({ map: bricks });
-  disposables.push(iron, brick);
+  const stone = new THREE.MeshLambertMaterial({ color: STONE });
+  const dark = new THREE.MeshBasicMaterial({ color: SCENE.ink });
+  const iron = new THREE.MeshLambertMaterial({ color: SCENE.iron, side: THREE.DoubleSide });
+  disposables.push(brick, stone, dark, iron);
+  const doors: THREE.Mesh[] = [];
+  const flames: THREE.MeshBasicMaterial[] = [];
+  const glows: THREE.MeshBasicMaterial[] = [];
+  const glow = glowTexture('rgba(255,200,120,0.9)');
+  disposables.push(glow);
 
   for (let spot = 0; spot < spots; spot++) {
     const x = chamberX(spot);
     const y = chamberY(spot);
-    // Blocks stop short of their neighbours, so their faces never share a plane.
     const half = KILN.gap / 2 - 0.04;
-    const brickShape = new THREE.Shape([
+    const shape = new THREE.Shape([
       new THREE.Vector2(-half, 0), new THREE.Vector2(half, 0),
       new THREE.Vector2(half, KILN.mouth + 0.6), new THREE.Vector2(-half, KILN.mouth + 0.6),
     ]);
-    brickShape.holes.push(mouthShape(SILL, KILN.width, KILN.mouth));
-    const massive = new THREE.ExtrudeGeometry(brickShape, { depth: DEPTH, bevelEnabled: false, curveSegments: 20 });
-    massive.translate(0, 0, -DEPTH / 2);
-    const blockMesh = new THREE.Mesh(massive, brick);
-    blockMesh.castShadow = true;
-    blockMesh.receiveShadow = true;
-    blockMesh.position.set(x, y, KILN.z - 0.15);
-    group.add(blockMesh);
+    shape.holes.push(mouthShape(SILL, KILN.width, KILN.mouth));
+    const massive = new THREE.ExtrudeGeometry(shape, { depth: DEPTH, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -DEPTH / 2);
+    const block = new THREE.Mesh(massive, brick);
+    block.position.set(x, y, KILN.z - 0.15);
+    body.add(block);
     disposables.push(massive);
 
-    const back = new THREE.ShapeGeometry(mouthShape(SILL, KILN.width, KILN.mouth), 20);
-    const mouth = new THREE.MeshBasicMaterial({ color: SCENE.ink });
-    flame.push(mouth);
-    const mouthMesh = new THREE.Mesh(back, mouth);
-    mouthMesh.position.set(x, y, KILN.z - DEPTH / 2 + 0.05);
-    group.add(mouthMesh);
-    disposables.push(back, mouth);
+    const plinth = new THREE.BoxGeometry(half * 2 + 0.2, 0.3, DEPTH + 0.9);
+    const base = new THREE.Mesh(plinth, stone);
+    base.position.set(x, y - 0.15, KILN.z - 0.15);
+    body.add(base);
+    disposables.push(plinth);
 
-    const doorGeometry = new THREE.ShapeGeometry(mouthShape(0, KILN.width - 0.04, KILN.mouth - SILL - 0.02), 20);
+    const back = new THREE.ShapeGeometry(mouthShape(SILL, KILN.width, KILN.mouth), 24);
+    const mouth = new THREE.Mesh(back, dark);
+    mouth.position.set(x, y, KILN.z - DEPTH / 2 + 0.05);
+    body.add(mouth);
+    disposables.push(back);
+
+    const flameMat = new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    const flame = new THREE.Mesh(back, flameMat);
+    flame.position.set(x, y, KILN.z - DEPTH / 2 + 0.08);
+    live.add(flame);
+    flames.push(flameMat);
+
+    const groundGlow = new THREE.MeshBasicMaterial({ map: glow, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    const plane = new THREE.PlaneGeometry(4.2, 3.2).rotateX(-Math.PI / 2);
+    const lit = new THREE.Mesh(plane, groundGlow);
+    lit.position.set(x, heightAt(x, KILN.z + 1.4) + 0.06, KILN.z + 1.4);
+    live.add(lit);
+    glows.push(groundGlow);
+    disposables.push(plane, groundGlow);
+
+    // Logs stacked beside each chamber, on the right of its mouth.
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        const log = new THREE.CylinderGeometry(0.075, 0.075, 0.5, 8).rotateZ(Math.PI / 2);
+        const tone = new THREE.MeshLambertMaterial({ color: LOG[(row + col) % LOG.length] });
+        const mesh = new THREE.Mesh(log, tone);
+        mesh.position.set(x + half + 0.22 + col * 0.02, y + 0.1 + row * 0.13, KILN.z + 0.55 + (col % 2) * 0.1);
+        body.add(mesh);
+        disposables.push(log, tone);
+      }
+    }
+
+    const doorGeometry = new THREE.ShapeGeometry(mouthShape(0, KILN.width - 0.04, KILN.mouth - SILL - 0.02), 24);
     const door = new THREE.Mesh(doorGeometry, iron);
     door.position.set(x, y + SILL, KILN.z + 0.52);
-    group.add(door);
+    live.add(door);
     doors.push(door);
     disposables.push(doorGeometry);
   }
@@ -129,27 +191,24 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
   const chimneyZ = KILN.z - 1.9;
   const chimneyBase = heightAt(chimneyX, chimneyZ) + 0.2;
   const chimneyHeight = 3;
-  const chimneyGeometry = new THREE.CylinderGeometry(0.36, 0.46, chimneyHeight, 18, 1, true);
+  const chimneyGeometry = new THREE.CylinderGeometry(0.36, 0.46, chimneyHeight, 20, 1, true);
   const chimney = new THREE.Mesh(chimneyGeometry, brick);
   chimney.position.set(chimneyX, chimneyBase + chimneyHeight / 2, chimneyZ);
-  chimney.castShadow = true;
-  group.add(chimney);
+  body.add(chimney);
   disposables.push(chimneyGeometry);
 
   const puffs = smoke(chimneyX, chimneyBase + chimneyHeight, chimneyZ);
-  group.add(puffs.points);
-  disposables.push(puffs.points.geometry, puffs.points.material as THREE.Material);
-  disposables.push(...puffs.textures);
+  live.add(puffs.points);
+  disposables.push(puffs.points.geometry, puffs.points.material as THREE.Material, puffs.map);
 
   return {
-    group,
-    spots,
+    body,
+    live,
     standAt: (spot) => new THREE.Vector3(chamberX(spot), chamberY(spot) + SILL, KILN.z - 0.2),
-    mouthAt: mouthCoords,
+    mouthAt: (spot) => new THREE.Vector3(chamberX(spot), chamberY(spot) + KILN.mouth * 0.45, KILN.z),
     setFlame(spot, level) {
-      // Cold ink, then brick red as the flame arrives, then white at the peak.
-      const c = level < 0.5 ? FLAME_COLD.clone().lerp(FLAME_RED, level * 2) : FLAME_RED.clone().lerp(FLAME_WHITE, (level - 0.5) * 2);
-      flame[spot]!.color.copy(c);
+      flames[spot]!.opacity = level;
+      glows[spot]!.opacity = level * 0.85;
     },
     setDoor(spot, open) {
       doors[spot]!.scale.y = Math.max(0.001, 1 - open);
@@ -158,32 +217,42 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
       puffs.step(seconds);
     },
     dispose() {
-      group.traverse((o) => {
+      body.traverse((o) => {
+        if (o instanceof THREE.Mesh) o.geometry.dispose();
+      });
+      live.traverse((o) => {
         if (o instanceof THREE.Mesh) o.geometry.dispose();
       });
       for (const d of disposables) d.dispose();
-      group.removeFromParent();
+      body.removeFromParent();
+      live.removeFromParent();
     },
   };
 }
 
-/** Soft puffs that rise and drift. Drawn as points, so they cost one draw call. */
-function smoke(x: number, y: number, z: number): {
-  points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
-  textures: THREE.Texture[];
-  step(seconds: number): void;
-} {
-  const count = 36;
+/** A cloud-shaped sprite: a cluster of soft blobs, so smoke reads as a plume and not as dots. */
+function cloudTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 64;
+  canvas.width = 128;
+  canvas.height = 128;
   const ctx = canvas.getContext('2d')!;
-  const grd = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, 'rgba(255,255,255,0.9)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = grd;
-  ctx.fillRect(0, 0, 64, 64);
-  const map = new THREE.CanvasTexture(canvas);
+  for (let i = 0; i < 9; i++) {
+    const cx = 64 + (hash(i, 41) - 0.5) * 60;
+    const cy = 64 + (hash(i, 42) - 0.5) * 60;
+    const r = 26 + hash(i, 43) * 26;
+    const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    grd.addColorStop(0, 'rgba(255,255,255,0.55)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, 128, 128);
+  }
+  return new THREE.CanvasTexture(canvas);
+}
+
+/** Soft puffs that rise and drift, one draw call. */
+function smoke(x: number, y: number, z: number): { points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>; map: THREE.Texture; step(seconds: number): void } {
+  const count = 40;
+  const map = cloudTexture();
   const positions = new Float32Array(count * 3);
   const phase = Array.from({ length: count }, (_, i) => i / count);
   const drift = Array.from({ length: count }, (_, i) => hash(i, 21) - 0.5);
@@ -192,19 +261,16 @@ function smoke(x: number, y: number, z: number): {
   const place = (i: number) => {
     const life = (phase[i]! + time * 0.07) % 1;
     positions[i * 3] = x + life * (0.5 + drift[i]! * 1.2) + Math.sin(life * 3 + sway[i]!) * 0.25 * life;
-    positions[i * 3 + 1] = y + life * 4.6;
+    positions[i * 3 + 1] = y + life * 6;
     positions[i * 3 + 2] = z + life * (drift[i]! * 0.8);
   };
   for (let i = 0; i < count; i++) place(i);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const material = new THREE.PointsMaterial({
-    map, color: SCENE.snow, size: 0.9, transparent: true, opacity: 0.55, depthWrite: false, sizeAttenuation: true,
-  });
-  const points = new THREE.Points(geometry, material);
+  const material = new THREE.PointsMaterial({ map, color: SCENE.snow, size: 4.2, transparent: true, opacity: 0.2, depthWrite: false });
   return {
-    points,
-    textures: [map],
+    points: new THREE.Points(geometry, material),
+    map,
     step(seconds) {
       time += seconds;
       for (let i = 0; i < count; i++) place(i);
