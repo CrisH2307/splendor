@@ -234,7 +234,7 @@ function Workshop(p: TableProps & { me: Player; aim: number | null }) {
             : aim !== null && coming < game.jars[aim]! ? <em>{plural(game.jars[aim]! - coming, 'dab')} will not fit and will stay in the jar.</em> : null}
         </h3>
         <div class="tray" data-tray>
-          {lies.map(({ g, i, fresh, spent }) => <span class={`hole${spent ? ' is-spent' : ''}${fresh ? ' is-fresh' : ''}`} key={`${viewSeat}${g}${i}`}><Dab glaze={g} /></span>)}
+          {lies.map(({ g, i, fresh, spent }) => <span class={`hole${spent ? ' is-spent' : ''}${fresh ? ' is-fresh' : ''}`} key={`${viewSeat}${g}${i}`} title={GLAZE_NAME(g)}><Dab glaze={g} /></span>)}
           {range(coming).map((i) => <span class="hole is-coming" key={`c${i}`}><Dab glaze={aim!} /></span>)}
           {range(bench - lies.length - coming).map((i) => <span class="hole" key={`e${i}`} />)}
         </div>
