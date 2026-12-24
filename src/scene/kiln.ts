@@ -15,40 +15,36 @@ function mixHex(a: string, b: string, t: number): string {
 /** Brick courses laid by hand: uneven bricks in the body red, lighter top edges, dark mortar. Painted once. */
 export function brickTexture(): THREE.CanvasTexture {
   const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#9c3b2a';
-  ctx.fillRect(0, 0, size, size);
-  const rows = 12;
-  const rowH = size / rows;
-  for (let row = 0; row < rows; row++) {
-    const cols = 4;
-    const colW = size / cols;
-    const offset = row % 2 ? colW / 2 : 0;
-    for (let col = -1; col <= cols; col++) {
-      const seed = row * 31 + col * 7;
-      const jitter = (hash(seed, 1) - 0.5) * 10;
-      const tone = 0.3 + hash(seed, 2) * 0.4;
-      const x = col * colW + offset + 4 + jitter;
-      const y = row * rowH + 4;
-      const w = colW - 10 + (hash(seed, 3) - 0.5) * 6;
-      const h = rowH - 9;
-      ctx.fillStyle = mixHex('#9c3b2a', '#cf6a48', tone);
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 3);
-      ctx.fill();
-      ctx.fillStyle = '#e08a63';
-      ctx.fillRect(x + 3, y + 1, w - 6, 3);
-      if (hash(seed, 4) < 0.2) {
-        ctx.fillStyle = 'rgba(40,20,16,0.35)';
-        ctx.fillRect(x + 6, y + 5, colW * 0.4, rowH * 0.5);
+  const tex = drawn(size, size, (ctx) => {
+    ctx.fillStyle = '#9c3b2a';
+    ctx.fillRect(0, 0, size, size);
+    const rows = 12;
+    const rowH = size / rows;
+    for (let row = 0; row < rows; row++) {
+      const cols = 4;
+      const colW = size / cols;
+      const offset = row % 2 ? colW / 2 : 0;
+      for (let col = -1; col <= cols; col++) {
+        const seed = row * 31 + col * 7;
+        const jitter = (hash(seed, 1) - 0.5) * 10;
+        const tone = 0.3 + hash(seed, 2) * 0.4;
+        const x = col * colW + offset + 4 + jitter;
+        const y = row * rowH + 4;
+        const w = colW - 10 + (hash(seed, 3) - 0.5) * 6;
+        const h = rowH - 9;
+        ctx.fillStyle = mixHex('#9c3b2a', '#cf6a48', tone);
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 3);
+        ctx.fill();
+        ctx.fillStyle = '#e08a63';
+        ctx.fillRect(x + 3, y + 1, w - 6, 3);
+        if (hash(seed, 4) < 0.2) {
+          ctx.fillStyle = 'rgba(40,20,16,0.35)';
+          ctx.fillRect(x + 6, y + 5, colW * 0.4, rowH * 0.5);
+        }
       }
     }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  });
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(0.5, 0.5);
@@ -332,11 +328,7 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
 }
 
 /** A cloud-shaped sprite: a cluster of soft blobs, so smoke reads as a plume and not as dots. */
-function cloudTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d')!;
+const cloudTexture = () => drawn(128, 128, (ctx) => {
   for (let i = 0; i < 9; i++) {
     const cx = 64 + (hash(i, 41) - 0.5) * 60;
     const cy = 64 + (hash(i, 42) - 0.5) * 60;
@@ -347,8 +339,7 @@ function cloudTexture(): THREE.CanvasTexture {
     ctx.fillStyle = grd;
     ctx.fillRect(0, 0, 128, 128);
   }
-  return new THREE.CanvasTexture(canvas);
-}
+});
 
 /** Soft puffs that rise and drift, one draw call. */
 function smoke(x: number, y: number, z: number): { points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>; map: THREE.Texture; step(seconds: number): void } {
