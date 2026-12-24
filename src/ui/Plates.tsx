@@ -74,6 +74,7 @@ export function OpeningPlate({ opening: { events, after }, session: { seats }, o
   return (
     <section class="opening plate" aria-label="The kiln is open">
       <h2><Lettering text="Fresh from the kiln" /></h2>
+      <div class="opening-news">
       <ul class="opening-pots">
         {pots.map(({ sketch, seat, seams }, i) => (
           <li key={i} style={{ '--i': i }}>
@@ -98,6 +99,7 @@ export function OpeningPlate({ opening: { events, after }, session: { seats }, o
           ))}
         </ul>
       ) : <p class="muted">No collector found what they were looking for.</p>}
+      </div>
       <button type="button" class="primary" ref={go} onClick={onDone}>{over ? 'See the result' : 'Go on'}</button>
     </section>
   );
