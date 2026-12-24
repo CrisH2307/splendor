@@ -129,7 +129,7 @@ button.quiet { border-color: transparent; background: transparent; }
 @container (max-width: 128px) {
   .potter .pennant { display: none; }
   .potter:not(.is-active)::before { border-color: var(--seat); opacity: 1; }
-  .potter .potter-text b { font-size: 14px; line-height: 1.05; white-space: normal; }
+  .potter .potter-text b { font-size: 13px; line-height: 1.05; white-space: normal; }
 }
 @container (max-width: 88px) {
   .potter .potter-text b { font-size: clamp(11px, 3.3vw, 13px); }
