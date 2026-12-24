@@ -136,6 +136,7 @@ of ten sizes and checks that nothing covers anything else.
 | `node tools/balance.ts --seats 3` | Measures how fair the rules are |
 | `node tools/forge.ts` | Looks for better prices |
 | `node tools/puzzles.ts check` | Proves every puzzle in the game again |
+| `node tools/reasons.ts` | Checks the reasons of the coach with a longer look |
 | `node tools/shot.ts <url> <picture.png>` | Takes a picture of a page |
 
 How the rivals think is in [AI.md](AI.md), and how the rules were tuned is in [BALANCE.md](BALANCE.md).
