@@ -55,9 +55,13 @@ export function Table(p: TableProps) {
   const markOf = (kind: Mark['kind'], index: number) => p.marks.find((m) => m.kind === kind && m.index === index);
   const inKiln = game.kiln.map((sketch, i) => `${potName(sketch)} by ${seatName(session.seats, game.kilnSeats[i]!)}`);
 
-  // Where not everything fits, the cheap sketches come first, and the kiln is a short scroll away.
+  // Where not everything fits, the cheap sketches come first, unless a tip or a hint is about something further up.
   const hillside = useRef<HTMLDivElement>(null);
-  useEffect(() => { hillside.current!.scrollTop = hillside.current!.scrollHeight; }, [viewSeat]);
+  useEffect(() => {
+    const el = hillside.current!;
+    el.scrollTop = el.scrollHeight;
+    el.querySelector('.is-advised')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [viewSeat, p.point]);
 
   // Once the last pot is in, a small screen belongs to the kiln until it has opened.
   const firing = p.skip !== null;
