@@ -36,7 +36,8 @@ The kiln has one more spot than there are potters: 3, 4 or 5. A pot in the kiln 
 
 The pot that fills the last spot opens the kiln. Every pot goes home to the potter who made it, and now it counts:
 
-- **A whole pot teaches you its glaze.** From now on every sketch costs you one dab less of that glaze. This adds up.
+- **A whole pot teaches you its glaze.** From now on every sketch that asks for that glaze costs you one dab less of it. This
+  adds up.
 - **A mended pot shines.** If you paid with any gold, the pot comes out with gold seams and one more renown. But it teaches
   you nothing.
 
