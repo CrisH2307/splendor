@@ -60,6 +60,8 @@ export function seatName(seats: readonly Seat[], seat: number): string {
   return s.kind === 'computer' ? s.name : isYou(seats, seat) ? 'You' : `Potter ${seat + 1}`;
 }
 
+export const namesOf = (seats: readonly Seat[]): string[] => seats.map((_, seat) => seatName(seats, seat));
+
 export const winsText = (seats: readonly Seat[], seat: number): string => (isYou(seats, seat) ? 'You win' : `${seatName(seats, seat)} wins`);
 
 /** Names for the computer potters, in seat order. */
