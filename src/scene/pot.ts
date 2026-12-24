@@ -1,7 +1,7 @@
 import * as THREE from 'three';
+import { PLATE } from '../art/marks.ts';
 import { GLAZE_TONES, GOLD_TONES } from '../art/palette.ts';
 import { recipeOf } from '../art/recipe.ts';
-import { SKETCHES } from '../engine/content.ts';
 import { paintGlaze } from './glaze.ts';
 import { bodyProfile, buildPotShape, type Range } from './potShape.ts';
 
@@ -57,21 +57,23 @@ function ceramic(u: Uniforms, props: THREE.MeshStandardMaterialParameters): THRE
   return material;
 }
 
-/** A canvas picture as a texture, one value per pixel. */
-function texture(pixels: Uint8ClampedArray, size: number, colour: boolean): THREE.CanvasTexture {
+/** A painted picture as a texture. */
+function texture(pixels: Uint8ClampedArray<ArrayBuffer>, width: number, height: number, colour: boolean): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(pixels), size, size), 0, 0);
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext('2d')!.putImageData(new ImageData(pixels, width, height), 0, 0);
   const tex = new THREE.CanvasTexture(canvas);
   if (colour) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
   tex.anisotropy = 4;
   return tex;
 }
 
 /** Writes the crack prefixes into the index buffer, so a crack can grow without new geometry. */
-function growSeams(geometry: THREE.BufferGeometry, full: Uint32Array, ranges: readonly Range[], cracks: number, amount: number): void {
+function growSeams(geometry: THREE.BufferGeometry, full: Uint32Array, ranges: readonly Range[], amount: number): void {
   const index = geometry.index!;
+  const cracks = ranges.at(-1)!.order + 1;
   let n = 0;
   for (const range of ranges) {
     const local = Math.min(1, Math.max(0, amount * cracks - range.order));
@@ -83,17 +85,15 @@ function growSeams(geometry: THREE.BufferGeometry, full: Uint32Array, ranges: re
   index.needsUpdate = true;
 }
 
-/** A pot for a sketch. `seams` is how many gold seams it has; four is the most drawn. */
-export function buildPot(sketchId: number, seams: number): Pot {
+/** A pot for a sketch. `seams` is how much gold mended it. A `close` pot is painted finer, to be looked at from near. */
+export function buildPot(sketchId: number, seams: number, close = false): Pot {
   const recipe = recipeOf(sketchId);
-  const { glaze, form } = SKETCHES[sketchId]!;
-  const cracks = Math.min(4, seams);
-  const shape = buildPotShape(recipe, cracks);
+  const shape = buildPotShape(recipe, seams, close ? 96 : 48);
   const uniforms: Uniforms = { uRaw: { value: 1 }, uHeat: { value: 0 } };
   const disposables: { dispose(): void }[] = [];
   const group = new THREE.Group();
   // A plate stands on its foot, face to the viewer and leaning back 12 degrees, so its well shows.
-  const upright = form === 4;
+  const upright = recipe.form === PLATE;
   const rim = Math.max(...recipe.wall.map(([r]) => r));
   const tilt = new THREE.Group();
   if (upright) {
@@ -102,22 +102,22 @@ export function buildPot(sketchId: number, seams: number): Pot {
   }
   group.add(tilt);
 
-  const painted = paintGlaze(recipe, bodyProfile(recipe));
-  const colour = texture(painted.colour, 256, true);
-  const rough = texture(painted.rough, 256, false);
-  const bodyMaterial = ceramic(uniforms, { map: colour, roughnessMap: rough });
+  const { width, height, colour, relief } = paintGlaze(recipe, bodyProfile(recipe), close ? 1024 : 256, close ? 512 : 256);
+  const map = texture(colour, width, height, true);
+  const reliefMap = texture(relief, width, height, false);
+  const bodyMaterial = ceramic(uniforms, { map, roughnessMap: reliefMap, bumpMap: reliefMap, bumpScale: 1.5 });
   const body = new THREE.Mesh(shape.body, bodyMaterial);
   body.castShadow = true;
   body.receiveShadow = true;
   tilt.add(body);
-  disposables.push(shape.body, colour, rough, bodyMaterial);
+  disposables.push(shape.body, map, reliefMap, bodyMaterial);
 
-  if (shape.plain) {
-    const plainMaterial = ceramic(uniforms, { color: GLAZE_TONES[glaze]!.body, roughness: 0.2 });
-    const plain = new THREE.Mesh(shape.plain, plainMaterial);
-    plain.castShadow = true;
-    tilt.add(plain);
-    disposables.push(shape.plain, plainMaterial);
+  if (shape.limbs) {
+    const limbMaterial = ceramic(uniforms, { color: GLAZE_TONES[recipe.glaze]!.body, roughness: 0.12 });
+    const limbs = new THREE.Mesh(shape.limbs, limbMaterial);
+    limbs.castShadow = true;
+    tilt.add(limbs);
+    disposables.push(shape.limbs, limbMaterial);
   }
 
   let grow = (_amount: number) => {};
@@ -125,11 +125,11 @@ export function buildPot(sketchId: number, seams: number): Pot {
     const seamGeometry = shape.seams;
     const full = Uint32Array.from(seamGeometry.index!.array);
     const seamMaterial = new THREE.MeshStandardMaterial({
-      color: GOLD_TONES.body, metalness: 0.55, roughness: 0.3, emissive: GOLD_TONES.body, emissiveIntensity: 0.18, side: THREE.DoubleSide,
+      color: GOLD_TONES.body, metalness: 0.55, roughness: 0.3, emissive: GOLD_TONES.body, emissiveIntensity: 0.18,
     });
     tilt.add(new THREE.Mesh(seamGeometry, seamMaterial));
     disposables.push(seamGeometry, seamMaterial);
-    grow = (amount) => growSeams(seamGeometry, full, shape.seamRanges, cracks, amount);
+    grow = (amount) => growSeams(seamGeometry, full, shape.seamRanges, amount);
     grow(0);
   }
 
