@@ -1,7 +1,7 @@
 # How the rivals think
 
-Goldseam has four rivals and a coach. They all share one small neural network that learned the game by
-playing against itself. What it looks at was chosen by hand. What to make of it was not.
+Goldseam has rivals of four strengths and a coach. They all share one small neural network that learned the
+game by playing against itself. What it looks at was chosen by hand. What to make of it was not.
 
 ## The game as a problem
 
