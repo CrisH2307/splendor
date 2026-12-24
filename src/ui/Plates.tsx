@@ -153,7 +153,7 @@ export function EndPlate({ session, frames, lapses, onAgain, onWatch, onCopy, on
 }
 
 export function MenuPlate(p: {
-  musicOn: boolean; onMusic: () => void; tipsOn: boolean; onTips: () => void; onHelp: () => void; onWatch: (() => void) | null; onCopy: () => void; onLeave: () => void; onClose: () => void;
+  musicOn: boolean; onMusic: () => void; tipsOn: boolean; onTips: () => void; onHelp: () => void; onWatch: (() => void) | null; onCopy: (() => void) | null; onLeave: () => void; onClose: () => void;
 }) {
   const row = (icon: IconName, text: string, act: () => void, on?: boolean) => (
     <button type="button" onClick={act} aria-pressed={on}><Icon name={icon} />{text}</button>
@@ -164,7 +164,7 @@ export function MenuPlate(p: {
       {row('hint', p.tipsOn ? 'Tips are on' : 'Tips are off', p.onTips, p.tipsOn)}
       {row('help', 'How to play', p.onHelp)}
       {p.onWatch ? row('play', 'Watch this game from the start', p.onWatch) : null}
-      {row('copy', 'Copy a link to this game', p.onCopy)}
+      {p.onCopy ? row('copy', 'Copy a link to this game', p.onCopy) : null}
       {row('back', 'Back to start', p.onLeave)}
       <button type="button" class="primary" onClick={p.onClose}>Go on</button>
     </Dialog>

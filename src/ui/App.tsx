@@ -426,7 +426,7 @@ export function App() {
           onTips={flipTips}
           onHelp={() => setPlate('help')}
           onWatch={screen === 'play' && frames.length > 1 ? () => watch(0) : null}
-          onCopy={() => void copyLink()}
+          onCopy={puzzle ? null : () => void copyLink()}
           onLeave={leave}
           onClose={() => setPlate(null)}
         />
