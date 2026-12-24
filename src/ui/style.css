@@ -434,7 +434,9 @@ input[type='range'] { width: 100%; }
 .signpost .sign.is-main { --sign: var(--brick); color: #fff; height: 74px; font-size: 38px; padding: 0 52px 0 24px; }
 .signpost .sign:hover { translate: 6px 0; background: none; }
 .signpost .sign.is-main:hover { --sign: var(--brick-deep); }
-.start-sound { position: fixed; top: 20px; right: 20px; width: 48px; min-height: 48px; padding: 0; border: 0; }
+.start-corner { position: fixed; top: 20px; right: 20px; display: flex; gap: 10px; }
+.start-corner button { min-width: 48px; min-height: 48px; padding: 0 14px 0 8px; border: 0; }
+.start-corner button:last-child { padding: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }
@@ -490,7 +492,7 @@ input[type='range'] { width: 100%; }
       linear-gradient(#2e6db4 0%, #8fc3e8 18%, #ddeff6 34%);
   }
   .start-view { left: 24vw; right: 4vw; top: 54vh; bottom: 8vh; }
-  .start-sound { top: auto; bottom: 20px; }
+  .start-corner { inset: auto 12px 12px auto; flex-direction: row; }
 }
 
 /* With four potters the name makes room, so everybody can read what the others just did. */

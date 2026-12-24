@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { LEVELS, type Level } from '../ai/levels.ts';
-import { Icon, KilnDrawing, Lettering, Wordmark } from '../art/index.tsx';
+import { Icon, KilnDrawing, Lettering, PotDrawing, Wordmark } from '../art/index.tsx';
+import { SKETCHES } from '../engine/content.ts';
 import { PERSON, type Seat } from '../session/session.ts';
 import { Pennant } from './parts.tsx';
 import { Dialog } from './Plates.tsx';
@@ -25,10 +26,12 @@ const seatsFor = (chairs: readonly Chair[]): Seat[] => [
     chair === 'nobody' ? [] : chair === 'friend' ? [PERSON] : [{ kind: 'computer', level: chair, name: RIVAL_NAMES[i]! }]),
 ];
 
-export function Start({ saved, fresh, flat, viewRef, soundOn, onSound, onBegin, onContinue, onPuzzles, onHelp }: {
+export function Start({ saved, fresh, pots, flat, viewRef, soundOn, onSound, onBegin, onContinue, onPuzzles, onPots, onHelp }: {
   saved: boolean;
   /** Nobody has played on this browser yet. */
   fresh: boolean;
+  /** The pots in the cabinet, the newest one last. */
+  pots: ReadonlyMap<number, number>;
   /** This browser cannot draw the town in 3D. */
   flat: boolean;
   viewRef: { current: HTMLElement | null };
@@ -37,10 +40,12 @@ export function Start({ saved, fresh, flat, viewRef, soundOn, onSound, onBegin, 
   onBegin(seats: readonly Seat[], daily: boolean): void;
   onContinue(): void;
   onPuzzles(): void;
+  onPots(): void;
   onHelp(): void;
 }) {
   const [setup, setSetup] = useState(false);
   const [chairs, setChairs] = useState<readonly Chair[]>(QUICK);
+  const newest = [...pots.keys()].at(-1);
   const seat = (i: number, chair: Chair) => setChairs((all) => all.with(i, chair));
   const sign = (text: string, act: () => void, main = false) => (
     <button type="button" class={`sign${main ? ' is-main' : ''}`} onClick={act}><Lettering text={text} /></button>
@@ -60,9 +65,16 @@ export function Start({ saved, fresh, flat, viewRef, soundOn, onSound, onBegin, 
         {sign('Puzzles', onPuzzles)}
         {sign('How to play', onHelp)}
       </nav>
-      <button type="button" class="start-sound plate" aria-label="Sound" title="Sound" aria-pressed={soundOn} onClick={onSound}>
-        <Icon name={soundOn ? 'sound' : 'mute'} />
-      </button>
+      <div class="start-corner">
+        {newest === undefined ? null : (
+          <button type="button" class="plate" aria-label={`Your pots, ${pots.size} of ${SKETCHES.length}`} title="Your pots" onClick={onPots}>
+            <PotDrawing id={newest} seams={pots.get(newest)} size={44} /> {pots.size} of {SKETCHES.length}
+          </button>
+        )}
+        <button type="button" class="plate" aria-label="Sound" title="Sound" aria-pressed={soundOn} onClick={onSound}>
+          <Icon name={soundOn ? 'sound' : 'mute'} />
+        </button>
+      </div>
       {setup ? (
         <Dialog title="New game" kind="setup" onClose={() => setSetup(false)}>
           <form onSubmit={(e) => { e.preventDefault(); onBegin(seatsFor(chairs), false); }}>

@@ -312,6 +312,7 @@ export function App() {
         <Start
           saved={loadSession(store) !== null}
           fresh={tipsOn && told.size === 0}
+          pots={pots}
           flat={town === 'off'}
           viewRef={view}
           soundOn={soundOn}
@@ -327,6 +328,7 @@ export function App() {
             enter('play');
           }}
           onPuzzles={() => openPuzzle(nextPuzzle(PUZZLES, 0, solved))}
+          onPots={() => setPlate('pots')}
           onHelp={() => setPlate('help')}
         />
       ) : session && table ? (() => {
