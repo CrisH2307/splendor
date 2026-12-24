@@ -4,7 +4,7 @@ Goldseam was tuned by measuring. The trained network plays every seat, a tool co
 thousands of games, and a rule only stays if the numbers get better.
 
 ```bash
-node tools/balance.ts --seats 2 --games 2000
+node tools/balance.ts --seats 2 --games 10000
 ```
 
 The sign ± always means half of a 95 percent interval.
@@ -13,19 +13,19 @@ The sign ± always means half of a 95 percent interval.
 
 | | 2 potters | 3 potters | 4 potters |
 |---|---|---|---|
-| Games measured | 1,500 | 1,200 | 1,000 |
+| Games measured | 10,000 | 10,000 | 10,000 |
 | Games that never ended | 0 | 0 | 0 |
-| Wins by seat, in turn order | 52.7, 47.3% | 35.4, 30.5, 34.1% | 23.9, 21.4, 26.7, 28.0% |
-| ± | 2.5 | 2.7 | 2.7 |
-| Turns per potter | 21.2 | 19.2 | 18.5 |
-| Kiln openings | 4.7 | 4.5 | 4.5 |
-| The leader halfway wins | 59% | 45% | 37% |
-| The winner is ahead by | 5.5 renown | 4.0 | 3.4 |
-| The winner's renown from pots, seams, collectors | 13.4, 3.2, 3.6 | 13.7, 3.2, 3.5 | 13.6, 3.2, 3.6 |
+| Wins by seat, in turn order | 53.6, 46.4% | 34.2, 32.1, 33.7% | 22.2, 25.0, 25.9, 26.9% |
+| ± | 1.0 | 0.9 | 0.8 |
+| Turns per potter | 21.2 | 19.2 | 18.4 |
+| Kiln openings | 4.8 | 4.5 | 4.6 |
+| The leader halfway wins | 58% | 44% | 36% |
+| The winner is ahead by | 5.7 renown | 4.1 | 3.6 |
+| The winner's renown from pots, seams, collectors | 13.3, 3.1, 3.8 | 13.7, 3.1, 3.6 | 13.6, 3.0, 3.8 |
 
 Glazes and forms are equal by design. Every price is turned through all five glazes, and inside a tier
-every glaze meets every form. The games agree: each glaze and each form makes up 19 to 21 percent of the
-winners' pots.
+every glaze meets every form. The games agree: each glaze and each form makes up 19.5 to 20.4 percent of
+the winners' pots.
 
 ## What was wrong, and what fixed it
 
@@ -97,20 +97,20 @@ This is the best reason to test rules with a player that learns: it looks for th
 The pull of a price is how often it is loaded for every 100 turns it lies on the table. By hand, prices
 missed the pull they should have by 52 percent. `tools/forge.ts` plays the deck, learns from all rounds so
 far what makes a price attractive, and swaps the prices that stand out. After 40 rounds the miss was about
-20 percent. In the finished game every price is loaded 1.8 to 4.5 times per 100 turns.
+20 percent. In the finished game every price is loaded 1.7 to 4.8 times per 100 turns.
 
 ### Some collectors never came
 
 Collectors who want glazes were pleased in 10 to 19 percent of the games, and the Clock Mender in 76 to 89
 percent. Glaze wishes became smaller and mended pots harder. With two potters the glaze collectors now
-come in 40 to 44 percent of the games and the Clock Mender in 53.
+come in 45 to 48 percent of the games and the Clock Mender in 52.
 
 ## How far to trust this
 
 - The player behind the numbers is strong but not perfect. People may find plans it never tried.
-- When it says a seat wins with 75 percent, that seat wins 73 percent of the time. The whole table is in
-  [AI.md](AI.md).
+- When it says that a seat wins with 75 percent, that seat wins 75 percent of the time with two potters and
+  77 with four. More of this is in [AI.md](AI.md).
 - The tests of the kiln size and of the head start used one network for all variants. For every other
   comparison a new network was trained on each set of rules.
-- With four potters the later seats still seem to win a little more often, 27 and 28 percent against 24
-  and 21.
+- The seats are close, not equal. With two potters the first seat wins 54 games out of 100. With four it
+  wins 22, and the last seat 27.
