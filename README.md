@@ -96,4 +96,5 @@ All of it is in [the rules](docs/RULES.md).
 | `npm test` | Checks the rules, the rivals, the puzzles, the pots and the music in two seconds |
 | `npm run playtest` | Builds the page and plays it in a real Chrome |
 | `npm run build` | Writes the finished page to `dist`. Any web server can show it |
-| `npm run deploy` | Tests and builds the page and puts it online |
+
+Every push to `main` is tested and built on GitHub. If both go well, the page online becomes the new one.

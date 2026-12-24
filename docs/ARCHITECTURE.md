@@ -131,8 +131,9 @@ puts a full table into windows of ten sizes and checks that nothing covers anyth
 
 ## Online
 
-The page lives on GitHub Pages. The branch `gh-pages` holds the finished page and nothing else. `npm run deploy`
-tests and builds `main` and adds the result to that branch as one commit, which names the commit it was made from.
+The page lives on GitHub Pages. After every push to `main`, `.github/workflows/publish.yml` runs the tests and
+the build on GitHub and then replaces the page online. If one of them fails, the old page stays. The playtests are
+not part of it, so run them before you push.
 
 ## Tools
 
