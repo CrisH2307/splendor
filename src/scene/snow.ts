@@ -21,7 +21,7 @@ export function snowfall(): { readonly flakes: THREE.Points; fit(w: number, h: n
         gl_PointSize = ratio * (2.4 + 6.0 * near * near);
       }`,
     fragmentShader: `uniform float shown;
-      void main() { gl_FragColor = vec4(0.96, 0.98, 1.0, shown * 0.9 * smoothstep(0.5, 0.15, length(gl_PointCoord - 0.5))); }`,
+      void main() { gl_FragColor = vec4(0.96, 0.98, 1.0, shown * 0.9 * (1.0 - smoothstep(0.15, 0.5, length(gl_PointCoord - 0.5)))); }`,
     transparent: true,
     depthTest: false,
     depthWrite: false,
