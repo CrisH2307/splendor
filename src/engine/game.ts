@@ -376,19 +376,23 @@ function openKiln(game: Game, log?: GameEvent[]): void {
 }
 
 /** One collector at most, the most generous one this potter can please. */
+/** Who visits this potter: the most generous collector they please, and of two alike the first in the row. */
+export function guestOf(game: Game, player: Player): number | undefined {
+  let best: number | undefined;
+  for (const id of game.collectors) {
+    if (isPleased(COLLECTORS[id]!, player) && (best === undefined || COLLECTORS[id]!.renown > COLLECTORS[best]!.renown)) best = id;
+  }
+  return best;
+}
+
 function greetCollector(game: Game, seat: number, log?: GameEvent[]): void {
   const player = game.players[seat]!;
-  let best = -1;
-  for (let i = 0; i < game.collectors.length; i++) {
-    const collector = COLLECTORS[game.collectors[i]!]!;
-    if (!isPleased(collector, player)) continue;
-    if (best < 0 || collector.renown > COLLECTORS[game.collectors[best]!]!.renown) best = i;
-  }
-  if (best < 0) return;
-  const [collector] = game.collectors.splice(best, 1);
-  player.visits.push(collector!);
-  player.renown += COLLECTORS[collector!]!.renown;
-  log?.push({ t: 'visit', seat, collector: collector! });
+  const collector = guestOf(game, player);
+  if (collector === undefined) return;
+  game.collectors.splice(game.collectors.indexOf(collector), 1);
+  player.visits.push(collector);
+  player.renown += COLLECTORS[collector]!.renown;
+  log?.push({ t: 'visit', seat, collector });
 }
 
 /** Most renown, then fewer pots, then the later seat. */
