@@ -15,7 +15,7 @@ export interface Land {
   readonly snow: number;
 }
 
-export const SUMMER: Land = {
+const SUMMER: Land = {
   meadow: '#3e7b47',
   light: '#7daa4b',
   wood: '#17463c',
@@ -27,3 +27,39 @@ export const SUMMER: Land = {
   straw: '#d2cba4',
   snow: 0,
 };
+const SPRING: Land = {
+  ...SUMMER,
+  meadow: '#4d9150',
+  light: '#93c25c',
+  trees: ['#1c5142', '#2b685f', '#5a9a55'],
+  // Orchards in blossom.
+  bushes: ['#f7f4ee', '#f3e6e2', '#57a04c', '#7bb656'],
+  flowers: ['#ffffff', '#c7b6f0', '#9a7ee6', '#f7f4ee'],
+  snow: 4,
+};
+const AUTUMN: Land = {
+  ...SUMMER,
+  meadow: '#76833f',
+  light: '#b3aa5c',
+  wood: '#3d4a30',
+  trees: ['#24493a', '#c2502a', '#9a5a2a'],
+  bushes: ['#a8502a', '#b96f3a', '#7d3a35', '#80803c'],
+  flowers: ['#d9c6a8', '#b98f7a', '#9a7ea6', '#e6dccb'],
+  snow: 2,
+};
+const WINTER: Land = {
+  ...SUMMER,
+  meadow: '#c3d3e2',
+  light: '#f4f8fc',
+  wood: '#7f9ba6',
+  trees: ['#24494c', '#8fabb8', '#c9d8e2'],
+  bushes: ['#dce6ee', '#a9bdc6', '#7f9894', '#8b7f78'],
+  flowers: ['#ffffff', '#f4f8fc', '#dfe8f2', '#c9d8e6'],
+  roofs: ['#f4f8fc', '#e6edf5', '#c8452e', '#dfe8f2', '#a8382a'],
+  barn: '#eef3f8',
+  straw: '#eef3f8',
+  snow: 9,
+};
+
+/** The season of a date, in the mountains north of the equator. */
+export const landOn = (date: Date): Land => [WINTER, SPRING, SUMMER, AUTUMN][Math.floor(((date.getMonth() + 1) % 12) / 3)]!;
