@@ -126,9 +126,9 @@ node tools/reasons.ts
 ```
 
 After a game the coach takes a quick look at every turn a person played, then a long look at the worst
-ones. It only speaks up when another move was at least 6 points better, and says what that move had over the
-one that was played. To check it, both moves of 11 flagged turns were played out 200 times each: 9 times the
-coach was right, once the moves were equal, and once it was wrong.
+ones. It only speaks up when another move was at least 6 points better. The reason it gives is the one that
+sets this move apart from the one that was played. To check it, both moves of 11 flagged turns were played out
+200 times each: 9 times the coach was right, once the moves were equal, and once it was wrong.
 
 ## Puzzles
 
