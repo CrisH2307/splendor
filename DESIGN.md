@@ -225,7 +225,7 @@ recipe. Never draw a pot by hand.
   leans in to the kiln. The fire climbs from chamber to chamber, the iron doors glow, and the grass in front lights up.
   The doors open from the bottom up. Pots come out white hot and cool to their glaze while morning comes, and gold
   runs into the cracks and sets. They stand there finished for a moment, all of them, and then fly home.
-- Sparks, smoke and light come from the fire and end with it. Nothing else on the page glows.
+- Sparks, smoke and light come from the fire and end with it. Now and then a glint runs along the gold road.
 - With less motion asked for, everything changes place at once and the kiln opens without the scene.
 
 ### Sound
