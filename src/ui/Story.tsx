@@ -13,17 +13,19 @@ const HEIGHT = 100;
 /** More rows than this push the buttons off a small screen. */
 const ROWS = 4;
 
-interface Shared {
+interface Played {
   session: Session;
   frames: readonly Game[];
-  onWatch: (at: number, lapse?: Lapse) => void;
 }
 
 const told = ({ seats, moves }: Session, frames: readonly Game[], move: number) =>
   `${seatName(seats, frames[move]!.seat)} ${deed(frames[move]!, moves[move]!)}`;
 
 /** How a finished game went: the chances to win, the moves that turned them, and what the coach would have done. */
-export function Story({ session, frames, lapses, onWatch }: Shared & { lapses: readonly Lapse[] | null }) {
+export function Story({ session, frames, lapses, onWatch }: Played & {
+  lapses: readonly Lapse[] | null;
+  onWatch: (at: number, lapse?: Lapse) => void;
+}) {
   const lines = useMemo(() => winLines(frames), [frames]);
   const turns = useMemo(() => swings(frames, lines), [frames, lines]);
   const [at, setAt] = useState(frames.length - 1);
@@ -43,7 +45,7 @@ export function Story({ session, frames, lapses, onWatch }: Shared & { lapses: r
 
   return (
     <section class="story" aria-label="How the game went">
-      <Chances session={session} frames={frames} lines={lines} at={at} setAt={setAt} onWatch={onWatch} />
+      <Chances session={session} frames={frames} lines={lines} at={at} setAt={setAt} />
       <ul class="moments">
         {[...advice, ...rest].sort((a, b) => a.at - b.at).map(({ at: move, lapse, text }) => (
           <li key={move}>
@@ -62,7 +64,7 @@ export function Story({ session, frames, lapses, onWatch }: Shared & { lapses: r
 }
 
 /** How the chances to win moved from the deal to the end: every potter's share of the whole, turn by turn. */
-function Chances({ session, frames, lines, at, setAt, onWatch }: Shared & {
+function Chances({ session, frames, lines, at, setAt }: Played & {
   lines: readonly (readonly number[])[];
   /** The position under the pointer. */
   at: number; setAt: (at: number) => void;
@@ -94,7 +96,7 @@ function Chances({ session, frames, lines, at, setAt, onWatch }: Shared & {
         {openings.map((i) => <span key={i} class="chart-opening" style={{ left: `${(100 * i) / end}%` }} title="The kiln opened"><Icon name="kiln" /></span>)}
         <input type="range" min={0} max={end} value={at} aria-label="Moment of the game"
           aria-valuetext={`${title}. ${lines[at]!.map((share, seat) => `${seatName(seats, seat)} ${percent(share)}`).join(', ')}`}
-          onInput={(e) => setAt(Number(e.currentTarget.value))} onClick={() => onWatch(at)} />
+          onInput={(e) => setAt(Number(e.currentTarget.value))} />
       </div>
       <p class="readout" aria-hidden="true">
         <span class="readout-title">{title}</span>
