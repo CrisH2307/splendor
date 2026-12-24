@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { COLLECTORS } from './collectors.ts';
 import { FORMS, GLAZES, GOLD, SKETCHES } from './content.ts';
 import {
-  DISH_SIZE, EMPTY, RULES, SLOT_TIER, clone, held, kilnSize, leader, legalMoves, newGame, play, price, step,
+  EMPTY, READY, RULES, SLOT_TIER, clone, held, kilnSize, leader, legalMoves, newGame, play, price, step,
   type Game, type GameEvent,
 } from './game.ts';
 import { GIVE_BACK, LOAD, PIN, gather, giveBack, load, loadPinned, pin } from './moves.ts';
@@ -15,9 +15,8 @@ const total = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
 function checkInvariants(game: Game): void {
   const seats = game.players.length;
   for (let g = 0; g < 5; g++) {
-    const dished = game.dishes.flat().filter((d) => d === g).length;
     const benched = total(game.players.map((p) => p.dabs[g]!));
-    assert.equal(game.bag[g]! + dished + benched, game.rules.dabs[seats], `glaze ${g} leaked`);
+    assert.equal(game.bag[g]! + game.jars[g]! + benched, game.rules.dabs[seats], `glaze ${g} leaked`);
   }
   assert.equal(game.gold + total(game.players.map((p) => p.dabs[GOLD]!)), game.rules.gold, 'gold leaked');
 
@@ -32,7 +31,7 @@ function checkInvariants(game: Game): void {
     assert.ok(p.dabs.every((n) => n >= 0));
     assert.ok(p.pins.length <= game.rules.pins);
     assert.equal(p.seams.length, p.pots.length);
-    assert.equal(total(p.mastery), p.pots.length);
+    assert.equal(total(p.mastery), p.pots.length - p.mended);
     assert.equal(total(p.forms), p.pots.length);
     assert.equal(p.mended, p.seams.filter((n) => n > 0).length);
     const pots = total(p.pots.map((id) => SKETCHES[id]!.renown));
@@ -42,7 +41,7 @@ function checkInvariants(game: Game): void {
   if (game.phase === 'act') {
     assert.ok(game.kiln.length < kilnSize(game), 'a full kiln stayed shut');
     assert.ok(game.players.every((p) => held(p) <= game.rules.bench));
-    assert.ok(game.dishes.every((dish) => dish.length === DISH_SIZE), 'a dish was left short');
+    assert.equal(total(game.jars), READY, 'the jars were left short');
   }
 }
 
@@ -72,12 +71,20 @@ test('the deck gives every glaze and every form the same share of each tier', ()
   }
 });
 
+test('collectors want every glaze equally often and every form equally often', () => {
+  for (const want of ['glazes', 'forms'] as const) {
+    const asked = [0, 1, 2, 3, 4].map((i) => total(COLLECTORS.map((c) => c[want][i]!)));
+    assert.ok(asked.every((n) => n === asked[0]), `${want} ${asked}`);
+  }
+});
+
 test('setup fills the table for every number of seats', () => {
   for (const seats of [2, 3, 4]) {
     const game = newGame(seats, 1);
     assert.deepEqual(game.table.map((id) => SKETCHES[id]!.tier), [...SLOT_TIER]);
     assert.deepEqual(game.decks.map((d) => d.length), [45, 21, 22]);
     assert.equal(new Set(game.collectors).size, seats + 2);
+    assert.deepEqual(game.players.map(held), [0, 1, 2, 3].slice(0, seats), 'a later seat starts with one more dab');
     checkInvariants(game);
   }
   assert.throws(() => newGame(1, 1));
@@ -125,10 +132,10 @@ test('replacing the hidden number changes the draws and nothing else', () => {
   const game = newGame(2, 7);
   const other = clone(game);
   other.rng = 12345;
-  const [a, b] = [play(game, gather(0)), play(other, gather(0))];
-  assert.notDeepEqual(a.dishes[0], b.dishes[0]);
+  const [a, b] = [play(game, pin(0)), play(other, pin(0))];
+  assert.notEqual(a.table[0], b.table[0]);
   assert.deepEqual(a.players, b.players);
-  assert.deepEqual(a.table, b.table);
+  assert.deepEqual(a.table.slice(1), b.table.slice(1));
 });
 
 test('play works on a copy and refuses a move that is not legal', () => {
@@ -142,26 +149,38 @@ test('play works on a copy and refuses a move that is not legal', () => {
   assert.deepEqual(clone(next), next);
 });
 
-test('gathering takes the whole dish and fills it again', () => {
+test('gathering empties one jar and the supplier pours the same number of dabs', () => {
   const game = newGame(2, 3);
-  const dish = [...game.dishes[2]!];
+  const glaze = game.jars.findIndex((n) => n > 1);
+  const count = game.jars[glaze]!;
   const log: GameEvent[] = [];
-  const next = play(game, gather(2), log);
-  for (let g = 0; g < 5; g++) assert.equal(next.players[0]!.dabs[g], dish.filter((d) => d === g).length);
+  const next = play(game, gather(glaze), log);
+  assert.equal(next.players[0]!.dabs[glaze], count);
+  assert.equal(held(next.players[0]!), count);
   assert.equal(next.seat, 1);
-  assert.deepEqual(log.map((e) => e.t), ['gather', 'fill']);
+  assert.deepEqual(log.map((e) => e.t), ['gather', 'pour']);
+  const poured = log[1]!.t === 'pour' ? log[1]!.dabs : [];
+  assert.equal(poured.length, count);
+  for (let g = 0; g < 5; g++) {
+    const kept = g === glaze ? 0 : game.jars[g]!;
+    assert.equal(next.jars[g], kept + poured.filter((d) => d === g).length, 'a jar nobody touched lost dabs');
+  }
+  game.jars[glaze] = 0;
+  assert.ok(!legalMoves(game).includes(gather(glaze)), 'an empty jar was offered');
 });
 
 test('a potter over the bench limit returns dabs before the turn ends', () => {
   let game = newGame(2, 3);
+  game.bag[0]! += game.jars[0]! - 2;
+  game.jars[0] = 2;
   give(game, 0, [3, 3, 1, 0, 0, 1]);
   game = play(game, gather(0));
+  assert.equal(held(game.players[0]!), 10);
   assert.equal(game.phase, 'return');
   assert.equal(game.seat, 0);
-  assert.equal(game.dishes[0]!.length, 0, 'the dish waits until the returns are done');
+  assert.equal(game.jars[0], 0, 'the supplier waits until the returns are done');
   game = play(game, giveBack(GOLD));
   assert.equal(game.gold, RULES.gold);
-  game = play(game, giveBack(0));
   assert.equal(game.phase, 'act');
   assert.equal(game.seat, 1);
   assert.equal(held(game.players[0]!), RULES.bench);
@@ -238,6 +257,9 @@ test('filling the kiln sends every pot home to its own potter', () => {
   assert.deepEqual(next.players[1]!.pots, waiting);
   assert.deepEqual(next.players[1]!.seams, [2, 0]);
   assert.equal(next.players[1]!.mended, 1);
+  const taught = [0, 0, 0, 0, 0];
+  taught[SKETCHES[waiting[1]!]!.glaze]!++;
+  assert.deepEqual(next.players[1]!.mastery, taught, 'only the whole pot teaches its glaze');
   const plain = SKETCHES[waiting[0]!]!.renown + SKETCHES[waiting[1]!]!.renown;
   assert.equal(next.players[1]!.renown, plain + RULES.mend, 'two seams on one pot still count once');
   assert.ok(log.some((e) => e.t === 'open' && e.seat === 0 && e.pots.length === 3));
