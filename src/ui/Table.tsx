@@ -80,7 +80,7 @@ export function Table(p: TableProps) {
         <div class="kiln-view" ref={(el) => { p.viewRef.current = el; }} />
         {p.flat ? <KilnDrawing spots={spots} pots={game.kiln.map((sketch, i) => ({ sketch, seams: game.kilnSeams[i]!, seat: game.kilnSeats[i]! }))} /> : null}
         <p class="sr-only">{inKiln.length > 0 ? `In the kiln: ${inKiln.join(', ')}.` : 'The kiln is empty.'}</p>
-        <div class={`sign${pointed('kiln')}`}><Lettering text={left === 1 ? 'Last spot' : `${left} of ${spots} spots left`} /></div>
+        <div class={`sign${pointed('kiln')}`}><Lettering text={left === 0 ? 'The kiln is firing' : left === 1 ? 'Last spot' : `${left} of ${spots} spots left`} /></div>
         {p.skip ? <button type="button" class="skip" onClick={p.skip}>Skip</button> : null}
         {p.message}
       </section>
