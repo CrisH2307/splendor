@@ -19,8 +19,8 @@ export function moveWords(move: number): { now: string; past: string } {
       return { now: 'load a pot', past: 'loaded a pot' };
     case 'loadPinned':
       return { now: 'load a pinned pot', past: 'loaded a pinned pot' };
-    case 'giveBack':
-      return { now: `give back a ${GLAZE_NAME(info.glaze).toLowerCase()} dab`, past: 'gave a dab back' };
+    case 'rinse':
+      return { now: 'rinse your bench', past: 'rinsed the bench' };
   }
 }
 

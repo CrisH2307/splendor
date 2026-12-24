@@ -2,7 +2,7 @@ import { envelope, exp, highpass, hz, lowpass, modal, noise, osc, place, type Rn
 import { voice, type Voice } from './voices.ts';
 
 export type Sound =
-  | 'tap' | 'gather' | 'return' | 'pin' | 'load' | 'gold' | 'turn' | 'deny'
+  | 'tap' | 'gather' | 'rinse' | 'pin' | 'load' | 'gold' | 'turn' | 'deny'
   | 'kiln-shut' | 'kiln-roar' | 'kiln-open' | 'pot-home' | 'visit' | 'win' | 'lose';
 
 type Recipe = (sr: number, rng: Rng) => Float32Array;
@@ -46,7 +46,7 @@ const RECIPES: Record<Sound, Recipe> = {
     place(out, clink(sr, rng), sr, 0.14, 0.35);
     return out;
   },
-  return: (sr, rng) => {
+  rinse: (sr, rng) => {
     const out = canvas(sr, 0.4);
     place(out, swoosh(sr, rng, 0.2, 2000, 600), sr, 0, 0.45);
     place(out, clink(sr, rng), sr, 0.2, 0.2);
@@ -129,7 +129,7 @@ const RECIPES: Record<Sound, Recipe> = {
 
 /** Loudness of each effect in dBFS (RMS). The bench sets these so they sit within a few dB of each other. */
 const LOUDNESS: Record<Sound, number> = {
-  tap: -22, gather: -22, return: -22, pin: -22, load: -22, gold: -22, turn: -22, deny: -22,
+  tap: -22, gather: -22, rinse: -22, pin: -22, load: -22, gold: -22, turn: -22, deny: -22,
   'kiln-shut': -22, 'kiln-roar': -20, 'kiln-open': -22, 'pot-home': -22, visit: -22, win: -17, lose: -20,
 };
 

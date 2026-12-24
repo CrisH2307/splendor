@@ -4,7 +4,7 @@ import { rngFrom } from './dsp.ts';
 import { renderSound, type Sound } from './sounds.ts';
 
 const SOUNDS: Sound[] = [
-  'tap', 'gather', 'return', 'pin', 'load', 'gold', 'turn', 'deny',
+  'tap', 'gather', 'rinse', 'pin', 'load', 'gold', 'turn', 'deny',
   'kiln-shut', 'kiln-roar', 'kiln-open', 'pot-home', 'visit', 'win', 'lose',
 ];
 

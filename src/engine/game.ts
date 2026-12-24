@@ -1,12 +1,12 @@
 import { COLLECTORS } from './collectors.ts';
 import { GOLD, SKETCHES, type Collector } from './content.ts';
-import { GIVE_BACK, LOAD, LOAD_PINNED, PIN } from './moves.ts';
+import { LOAD, LOAD_PINNED, PIN, RINSE } from './moves.ts';
 import { advance, mix, unit } from './rng.ts';
 
 export interface Rules {
   /** The game ends when the kiln opens and someone has this much renown. */
   readonly target: number;
-  /** Most dabs a potter can hold, gold included. */
+  /** Most dabs a potter can hold, gold included. What does not fit stays in the jar. */
   readonly bench: number;
   readonly pins: number;
   readonly gold: number;
@@ -50,7 +50,7 @@ export interface Player {
   visits: number[];
 }
 
-export type Phase = 'act' | 'return' | 'over';
+export type Phase = 'act' | 'over';
 
 export interface Game {
   readonly rules: Rules;
@@ -86,7 +86,8 @@ export type GameEvent =
   | { t: 'deal'; slot: number; sketch: number }
   | { t: 'load'; seat: number; sketch: number; spot: number; paid: number[] }
   | { t: 'open'; seat: number; pots: { sketch: number; seat: number; seams: number }[] }
-  | { t: 'return'; seat: number; glaze: number }
+  /** Dabs that went back to the bag, by glaze. */
+  | { t: 'rinse'; seat: number; dabs: number[] }
   | { t: 'visit'; seat: number; collector: number }
   | { t: 'over'; winner: number };
 
@@ -97,6 +98,10 @@ const sum = (values: readonly number[]): number => {
 };
 
 export const held = (player: Player): number => sum(player.dabs);
+
+/** How many dabs from this jar fit on this potter's bench. */
+export const fits = (game: Game, seat: number, glaze: number): number =>
+  Math.min(game.jars[glaze]!, game.rules.bench - held(game.players[seat]!));
 
 /**
  * One spot more than there are potters, so the extra spot goes to someone else each time.
@@ -214,11 +219,7 @@ export function legalMoves(game: Game): number[] {
   const moves: number[] = [];
   if (game.phase === 'over') return moves;
   const player = game.players[game.seat]!;
-  if (game.phase === 'return') {
-    for (let g = 0; g < 6; g++) if (player.dabs[g]! > 0) moves.push(GIVE_BACK + g);
-    return moves;
-  }
-  for (let g = 0; g < 5; g++) if (game.jars[g]! > 0) moves.push(g);
+  for (let g = 0; g < 5; g++) if (fits(game, game.seat, g) > 0) moves.push(g);
   const canPin = player.pins.length < game.rules.pins;
   for (let slot = 0; slot < game.table.length; slot++) {
     const sketch = game.table[slot]!;
@@ -227,6 +228,8 @@ export function legalMoves(game: Game): number[] {
     if (canLoad(player, sketch)) moves.push(LOAD + slot);
   }
   for (let i = 0; i < player.pins.length; i++) if (canLoad(player, player.pins[i]!)) moves.push(LOAD_PINNED + i);
+  // Full bench, full board and nothing to load: without this a potter could be stuck for good.
+  if (moves.length === 0) moves.push(RINSE);
   return moves;
 }
 
@@ -235,9 +238,9 @@ export function step(game: Game, move: number, log?: GameEvent[]): void {
   const seat = game.seat;
   const player = game.players[seat]!;
   if (move < PIN) {
-    const count = game.jars[move]!;
+    const count = fits(game, seat, move);
     player.dabs[move]! += count;
-    game.jars[move] = 0;
+    game.jars[move]! -= count;
     log?.push({ t: 'gather', seat, glaze: move, count });
   } else if (move < LOAD) {
     const slot = move - PIN;
@@ -250,18 +253,18 @@ export function step(game: Game, move: number, log?: GameEvent[]): void {
     const slot = move - LOAD;
     loadPot(game, player, game.table[slot]!, log);
     deal(game, slot, log);
-  } else if (move < GIVE_BACK) {
+  } else if (move < RINSE) {
     const [sketch] = player.pins.splice(move - LOAD_PINNED, 1);
     loadPot(game, player, sketch!, log);
   } else {
-    const glaze = move - GIVE_BACK;
-    player.dabs[glaze]!--;
-    if (glaze === GOLD) game.gold++;
-    else game.bag[glaze]!++;
-    log?.push({ t: 'return', seat, glaze });
+    const dabs = player.dabs.slice(0, GOLD);
+    dabs.forEach((n, g) => {
+      player.dabs[g]! -= n;
+      game.bag[g]! += n;
+    });
+    log?.push({ t: 'rinse', seat, dabs });
   }
-  if (held(player) > game.rules.bench) game.phase = 'return';
-  else endTurn(game, log);
+  endTurn(game, log);
 }
 
 /** Checks a move and plays it on a copy, so the caller can keep the old state. */
@@ -312,7 +315,7 @@ function pour(game: Game, log?: GameEvent[]): void {
 }
 
 function takeGold(game: Game, player: Player): boolean {
-  if (game.gold === 0) return false;
+  if (game.gold === 0 || held(player) >= game.rules.bench) return false;
   game.gold--;
   player.dabs[GOLD]!++;
   return true;
@@ -333,11 +336,9 @@ function loadPot(game: Game, player: Player, sketch: number, log?: GameEvent[]):
 }
 
 function endTurn(game: Game, log?: GameEvent[]): void {
-  // After any returns, so the bag always holds enough.
   pour(game, log);
   if (game.kiln.length >= kilnSize(game)) openKiln(game, log);
   if (game.phase === 'over') return;
-  game.phase = 'act';
   game.seat = (game.seat + 1) % game.players.length;
   game.turn++;
 }

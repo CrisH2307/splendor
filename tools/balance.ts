@@ -37,7 +37,7 @@ export interface Report {
   gathers: number;
   pins: number;
   loads: number;
-  returns: number;
+  rinses: number;
   /** Renown of the winner by source: pots, seams, collectors. */
   sources: number[];
   winnerPots: number[];
@@ -72,7 +72,7 @@ export function measure({ seats, games, first, deck }: Job): Report {
   const patterns = PATTERNS.flat().length;
   const r: Report = {
     games: 0, unfinished: 0, turns: 0, openings: 0, seatWins: zeros(seats), halfway: 0, halfwayWon: 0, leadChanges: 0, gap: 0,
-    gathers: 0, pins: 0, loads: 0, returns: 0, sources: zeros(3), winnerPots: zeros(3), winnerGlazes: zeros(5), winnerForms: zeros(5),
+    gathers: 0, pins: 0, loads: 0, rinses: 0, sources: zeros(3), winnerPots: zeros(3), winnerGlazes: zeros(5), winnerForms: zeros(5),
     shown: zeros(patterns), loaded: zeros(patterns), loadedByWinner: zeros(patterns),
     offered: zeros(COLLECTORS.length), visited: zeros(COLLECTORS.length),
   };
@@ -83,7 +83,7 @@ export function measure({ seats, games, first, deck }: Job): Report {
     const leads: number[] = [];
     const log: GameEvent[] = [];
     while (game.phase !== 'over' && game.turn < TURN_LIMIT) {
-      if (game.phase === 'act') for (const id of game.table) if (id >= 0) r.shown[patternOf(id)]!++;
+      for (const id of game.table) if (id >= 0) r.shown[patternOf(id)]!++;
       const ranked = rank(game, w, rng).map(({ move, win }) => ({ move, score: win - SLIP * Math.log(-Math.log(rng.next() || 0.5)) }));
       step(game, ranked.reduce((a, b) => (b.score > a.score ? b : a)).move, log);
       if (log.some((e) => e.t === 'open')) {
@@ -94,7 +94,7 @@ export function measure({ seats, games, first, deck }: Job): Report {
         if (e.t === 'gather') r.gathers++;
         else if (e.t === 'pin') r.pins++;
         else if (e.t === 'load') r.loads++;
-        else if (e.t === 'return') r.returns++;
+        else if (e.t === 'rinse') r.rinses++;
       }
       log.length = 0;
     }
@@ -154,7 +154,7 @@ function print(r: Report, seats: number): void {
   console.log(`seats     ${r.seatWins.map((n) => pc(n / r.games)).join('  ')}  (+-${pc(margin(1 / seats, r.games))})`);
   console.log(`length    ${(r.turns / r.games / seats).toFixed(1)} turns per potter, ${each(r.openings)} openings`);
   console.log(`drama     the leader halfway wins ${pc(r.halfwayWon / r.halfway)}, the lead changes ${each(r.leadChanges)} times, won by ${each(r.gap)}`);
-  console.log(`moves     ${spread(['gather', 'pin', 'load'], [r.gathers, r.pins, r.loads])}, ${each(r.returns)} dabs returned`);
+  console.log(`moves     ${spread(['gather', 'pin', 'load'], [r.gathers, r.pins, r.loads])}, ${each(r.rinses)} benches rinsed`);
   console.log(`winner    renown from pots ${each(r.sources[0]!)}, seams ${each(r.sources[1]!)}, collectors ${each(r.sources[2]!)}`);
   console.log(`          ${TIERS.map((name, t) => `${name} ${each(r.winnerPots[t]!)}`).join('  ')}`);
   console.log(`          ${spread(GLAZES, r.winnerGlazes)}`);

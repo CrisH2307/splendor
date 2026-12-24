@@ -6,7 +6,7 @@ import { renderSound, type Sound } from './sounds.ts';
 const SR = 44100;
 const MUSIC_SECONDS = 60;
 const SOUNDS: Sound[] = [
-  'tap', 'gather', 'return', 'pin', 'load', 'gold', 'turn', 'deny', 'kiln-shut',
+  'tap', 'gather', 'rinse', 'pin', 'load', 'gold', 'turn', 'deny', 'kiln-shut',
   'kiln-roar', 'kiln-open', 'pot-home', 'visit', 'win', 'lose',
 ];
 

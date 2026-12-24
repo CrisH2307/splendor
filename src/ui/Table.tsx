@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
 import { Dab, GlazeMark, Icon, PotDrawing, Wordmark } from '../art/index.tsx';
 import { SKETCHES, GOLD } from '../engine/content.ts';
-import { PIN, LOAD, LOAD_PINNED, GIVE_BACK } from '../engine/moves.ts';
-import { EMPTY, SLOT_TIER, held, kilnSize, price, shortfall, type Game } from '../engine/game.ts';
+import { PIN, LOAD, LOAD_PINNED, RINSE } from '../engine/moves.ts';
+import { EMPTY, SLOT_TIER, fits, held, kilnSize, price, shortfall, type Game } from '../engine/game.ts';
 import { SEAT_COLORS } from '../art/palette.ts';
 import type { Session } from '../session/session.ts';
 import { CollectorCard, SketchCard } from './parts.tsx';
@@ -66,14 +66,11 @@ export function Table(p: TableProps) {
   const [preview, setPreview] = useState<number | null>(null);
   const turnSeat = game.phase === 'over' ? game.winner : game.seat;
   const turnColor = SEAT_COLORS[turnSeat] ?? SEAT_COLORS[0];
-  const acting = game.players[game.seat]!;
-  const overBench = Math.max(0, held(acting) - game.rules.bench);
   const isComputer = session.seats[game.seat]!.kind === 'computer';
 
   let turn: string;
   if (game.phase === 'over') turn = `${seatName(session.seats, game.winner)} wins`;
   else if (p.resultOpen) turn = 'The kiln has opened';
-  else if (game.phase === 'return') turn = `${seatName(session.seats, game.seat)}: give back ${overBench} dab${overBench === 1 ? '' : 's'}`;
   else if (isComputer) turn = `${seatName(session.seats, game.seat)} is thinking`;
   else turn = `${seatName(session.seats, game.seat)}, your turn`;
 
@@ -244,10 +241,9 @@ function KilnSpot({ spot, game, session, mark, compact }: {
 function Workshop(p: TableProps & { me: Game['players'][number]; preview: number | null; viewSeat: number }) {
   const { game, me, legal, picked } = p;
   const bench = game.rules.bench;
-  const ghost = p.preview !== null && legal.has(p.preview) ? Array.from({ length: game.jars[p.preview]! }, () => p.preview!) : [];
+  const ghost = p.preview !== null && legal.has(p.preview) ? Array.from({ length: fits(game, p.viewSeat, p.preview) }, () => p.preview!) : [];
   const glazes: number[] = [];
   me.dabs.forEach((n, g) => range(n).forEach(() => glazes.push(g)));
-  const returning = game.phase === 'return' && legal.size > 0 && game.seat === p.viewSeat;
 
   let pickedSketch = -1;
   let loadMove = -1;
@@ -269,21 +265,13 @@ function Workshop(p: TableProps & { me: Game['players'][number]; preview: number
         <h2><span class="pennant" style={{ '--seat': SEAT_COLORS[p.viewSeat] }} aria-hidden="true" /> {seatName(p.session.seats, p.viewSeat)}, bench <span class="renown">{held(me)}</span> of {bench}</h2>
         <div class="dabs-row">
           {glazes.map((g, i) => <Dab key={i} glaze={g} size={24} />)}
-          {range(Math.max(0, bench - glazes.length)).map((i) => <Dab key={`e${i}`} glaze={0} size={24} empty />)}
           {ghost.map((g, i) => <span class="ghost" key={`g${i}`}><Dab glaze={g} size={24} /></span>)}
+          {range(bench - glazes.length - ghost.length).map((i) => <Dab key={`e${i}`} glaze={0} size={24} empty />)}
         </div>
-        {returning ? (
-          <div class="give-back" role="group" aria-label="Give back dabs">
-            {me.dabs.map((n, g) =>
-              n > 0 && legal.has(GIVE_BACK + g) ? (
-                <button type="button" class="pill" key={g} onClick={() => p.act(GIVE_BACK + g)} aria-label={`Give back one ${g === GOLD ? 'gold' : GLAZE_NAME(g).toLowerCase()}`}>
-                  <Dab glaze={g} size={18} /> Give back {n}
-                </button>
-              ) : null,
-            )}
-          </div>
+        {legal.has(RINSE) ? (
+          <p class="note">Your bench and board are full and nothing can be loaded. <button type="button" onClick={() => p.act(RINSE)}>Rinse the bench</button></p>
         ) : null}
-        {ghost.length > 0 && held(me) + ghost.length > bench ? <p class="note">Over by {held(me) + ghost.length - bench}. Give some back after.</p> : null}
+        {ghost.length > 0 && ghost.length < game.jars[p.preview!]! ? <p class="note">{game.jars[p.preview!]! - ghost.length} will not fit and stay in the jar.</p> : null}
       </div>
 
       <div class="work-mastery" aria-label="Mastery">

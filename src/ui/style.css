@@ -241,8 +241,6 @@ button.pill { border-radius: 999px; padding: 0 12px; min-height: 44px; }
 .dabs-row, .mastery-row, .pins-row, .shelf-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-height: 26px; }
 .dabs-row .ghost { opacity: 0.45; outline: 1px dashed var(--ink-soft); border-radius: 50%; display: inline-flex; }
 .dabs-row svg { display: block; }
-.give-back { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-.give-back button { min-height: 34px; font-size: 14px; }
 .mastery { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-variant-numeric: tabular-nums; }
 .count { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; }
 .work-renown { display: grid; justify-items: start; min-width: 110px; }

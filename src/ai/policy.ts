@@ -18,26 +18,6 @@ export function imagine(game: Game, move: number, rng: Rng): Game {
   return next;
 }
 
-/** Gives back extra dabs one at a time, each time the one that hurts least. */
-export function settle(game: Game, w: Float32Array, rng: Rng): Game {
-  let now = game;
-  while (now.phase === 'return') {
-    const seat = now.seat;
-    let best = -1;
-    let kept = now;
-    for (const move of legalMoves(now)) {
-      const next = imagine(now, move, rng);
-      judge(next, w, chances);
-      if (chances[seat]! > best) {
-        best = chances[seat]!;
-        kept = next;
-      }
-    }
-    now = kept;
-  }
-  return now;
-}
-
 /** Looks one turn ahead and sorts the legal moves, best first. */
 export function rank(game: Game, w: Float32Array, rng: Rng, samples = 1): Choice[] {
   const seat = game.seat;
@@ -45,7 +25,7 @@ export function rank(game: Game, w: Float32Array, rng: Rng, samples = 1): Choice
     .map((move) => {
       let win = 0;
       for (let i = 0; i < samples; i++) {
-        judge(settle(imagine(game, move, rng), w, rng), w, chances);
+        judge(imagine(game, move, rng), w, chances);
         win += chances[seat]!;
       }
       return { move, win: win / samples };

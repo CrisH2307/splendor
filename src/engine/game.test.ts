@@ -6,7 +6,7 @@ import {
   EMPTY, READY, RULES, SLOT_TIER, clone, held, kilnSize, leader, legalMoves, newGame, play, price, step,
   type Game, type GameEvent,
 } from './game.ts';
-import { GIVE_BACK, LOAD, PIN, gather, giveBack, load, loadPinned, pin } from './moves.ts';
+import { LOAD, PIN, RINSE, gather, load, loadPinned, pin } from './moves.ts';
 import { Rng } from './rng.ts';
 
 const total = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
@@ -103,7 +103,7 @@ test('random games always end by the rules and never break an invariant', () => 
       assert.ok(legal.length > 0, 'a potter had nothing to do');
       assert.equal(new Set(legal).size, legal.length);
       // Load when possible, or random play almost never finishes.
-      const loads = legal.filter((m) => m >= LOAD && m < GIVE_BACK);
+      const loads = legal.filter((m) => m >= LOAD && m < RINSE);
       const from = loads.length > 0 && rng.next() < 0.8 ? loads : legal;
       step(game, from[rng.int(from.length)]!);
       checkInvariants(game);
@@ -145,7 +145,7 @@ test('play works on a copy and refuses a move that is not legal', () => {
   assert.deepEqual(game, before);
   assert.notDeepEqual(next, before);
   assert.throws(() => play(game, loadPinned(0)));
-  assert.throws(() => play(game, giveBack(0)));
+  assert.throws(() => play(game, RINSE));
   assert.deepEqual(clone(next), next);
 });
 
@@ -169,24 +169,43 @@ test('gathering empties one jar and the supplier pours the same number of dabs',
   assert.ok(!legalMoves(game).includes(gather(glaze)), 'an empty jar was offered');
 });
 
-test('a potter over the bench limit returns dabs before the turn ends', () => {
+test('what does not fit on the bench stays in the jar', () => {
   let game = newGame(2, 3);
-  game.bag[0]! += game.jars[0]! - 2;
-  game.jars[0] = 2;
+  const glaze = game.jars.findIndex((n) => n > 1);
+  const before = game.jars[glaze]!;
+  const other = (glaze + 1) % 5;
   const dabs = [0, 0, 0, 0, 0, 1];
-  for (let i = 0; i < RULES.bench - 2; i++) dabs[i % 5]!++;
+  for (let i = 0; i < RULES.bench - 2; i++) dabs[(other + (i % 3)) % 5]!++;
   give(game, 0, dabs);
-  game = play(game, gather(0));
-  assert.equal(held(game.players[0]!), RULES.bench + 1);
-  assert.equal(game.phase, 'return');
-  assert.equal(game.seat, 0);
-  assert.equal(game.jars[0], 0, 'the supplier waits until the returns are done');
-  game = play(game, giveBack(GOLD));
-  assert.equal(game.gold, RULES.gold);
-  assert.equal(game.phase, 'act');
-  assert.equal(game.seat, 1);
+  const log: GameEvent[] = [];
+  game = play(game, gather(glaze), log);
+  assert.deepEqual(log[0], { t: 'gather', seat: 0, glaze, count: 1 });
   assert.equal(held(game.players[0]!), RULES.bench);
+  assert.ok(game.jars[glaze]! >= before - 1);
   checkInvariants(game);
+
+  game.seat = 0;
+  assert.ok(legalMoves(game).every((m) => m >= PIN), 'a full bench could still gather');
+  const gold = game.gold;
+  game = play(game, pin(0));
+  assert.equal(game.gold, gold, 'gold went to a full bench');
+  checkInvariants(game);
+});
+
+test('a potter with a full bench, a full board and nothing to load can only rinse', () => {
+  let game = newGame(2, 3);
+  game.table.fill(EMPTY);
+  // Porcelain always asks for more than one glaze.
+  game.players[0]!.pins = game.decks[2]!.slice(0, RULES.pins);
+  game.players[0]!.dabs = [RULES.bench, 0, 0, 0, 0, 0];
+  assert.deepEqual(legalMoves(game), [RINSE]);
+  const log: GameEvent[] = [];
+  const bag = game.bag[0]!;
+  game = play(game, RINSE, log);
+  assert.deepEqual(log, [{ t: 'rinse', seat: 0, dabs: [RULES.bench, 0, 0, 0, 0] }]);
+  assert.equal(game.bag[0], bag + RULES.bench);
+  assert.equal(held(game.players[0]!), 0);
+  assert.equal(game.seat, 1);
 });
 
 test('pinning saves a sketch and takes one gold while there is any', () => {

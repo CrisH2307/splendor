@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { INPUTS, describe } from '../src/ai/features.ts';
 import { HIDDEN, WEIGHTS, backward, score, softmax } from '../src/ai/net.ts';
-import { imagine, rank, settle } from '../src/ai/policy.ts';
+import { imagine, rank } from '../src/ai/policy.ts';
 import { loadWeights, packWeights } from '../src/ai/weights.ts';
 import { newGame, type Game } from '../src/engine/game.ts';
 import { Rng } from '../src/engine/rng.ts';
@@ -50,7 +50,7 @@ function practice({ weights, first, second, steps }: Shared, thread: number, end
       rows.push(row);
       const choices = rank(game, w, rng);
       const pick = rng.next() < EXPLORE ? choices[rng.int(Math.min(6, choices.length))]! : choices[0]!;
-      game = settle(imagine(game, pick.move, rng), w, rng);
+      game = imagine(game, pick.move, rng);
     }
     if (game.phase !== 'over') {
       cut++;

@@ -1,6 +1,6 @@
 import { COLLECTORS } from '../engine/collectors.ts';
 import { FORMS, GLAZES, GOLD, SKETCHES } from '../engine/content.ts';
-import { EMPTY, canLoad, play, price, type Game, type GameEvent } from '../engine/game.ts';
+import { EMPTY, canLoad, fits, play, price, type Game, type GameEvent } from '../engine/game.ts';
 import { readMove } from '../engine/moves.ts';
 
 const nameOf = (sketch: number): string => `${GLAZES[SKETCHES[sketch]!.glaze]} ${FORMS[SKETCHES[sketch]!.form]}`;
@@ -34,9 +34,9 @@ export function explain(game: Game, move: number): string {
   const fresh = loadable(after, seat).find((id) => !loadable(game, seat).includes(id));
   const next = fresh === undefined ? '' : ` Then you can load the ${nameOf(fresh)}.`;
 
-  if (info.kind === 'gather') return `It gives you ${game.jars[info.glaze]} ${GLAZES[info.glaze]}.${next}`;
+  if (info.kind === 'gather') return `It gives you ${fits(game, seat, info.glaze)} ${GLAZES[info.glaze]}.${next}`;
   if (info.kind === 'pin') return `It saves the ${nameOf(game.table[info.slot]!)} for you${after.gold < game.gold ? ' and gives you a gold' : ''}.${next}`;
-  if (info.kind === 'giveBack') return `You need ${info.glaze === GOLD ? 'gold' : GLAZES[info.glaze]} least.`;
+  if (info.kind === 'rinse') return 'Your bench and board are full and you can load nothing, so this starts your bench over.';
 
   const sketch = info.kind === 'load' ? game.table[info.slot]! : game.players[seat]!.pins[info.index]!;
   const mended = price(game.players[seat]!, sketch)[GOLD]! > 0;

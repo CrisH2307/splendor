@@ -37,7 +37,7 @@ function soundFor(events: readonly GameEvent[]): Sound {
   const load = events.find((e) => e.t === 'load');
   if (load?.t === 'load') return load.paid[GOLD]! > 0 ? 'gold' : 'load';
   if (events.some((e) => e.t === 'pin')) return 'pin';
-  if (events.some((e) => e.t === 'return')) return 'return';
+  if (events.some((e) => e.t === 'rinse')) return 'rinse';
   return 'gather';
 }
 
@@ -50,7 +50,7 @@ function markFor(game: Game, move: number, seat: number, seats: readonly Seat[])
     case 'pin': return { seat, kind: 'slot', index: info.slot, text };
     case 'load':
     case 'loadPinned': return { seat, kind: 'kiln', index: game.kiln.length, text };
-    case 'giveBack': return null;
+    case 'rinse': return null;
   }
 }
 

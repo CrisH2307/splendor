@@ -10,7 +10,7 @@ test('every move code has exactly one meaning', () => {
     ...range(12).map(m.pin),
     ...range(12).map(m.load),
     ...range(3).map(m.loadPinned),
-    ...range(6).map(m.giveBack),
+    m.RINSE,
   ];
   assert.deepEqual(codes, range(m.MOVE_COUNT));
 });
@@ -20,5 +20,5 @@ test('reading a code gives back its parts', () => {
   assert.deepEqual(m.readMove(m.pin(11)), { kind: 'pin', slot: 11 });
   assert.deepEqual(m.readMove(m.load(0)), { kind: 'load', slot: 0 });
   assert.deepEqual(m.readMove(m.loadPinned(2)), { kind: 'loadPinned', index: 2 });
-  assert.deepEqual(m.readMove(m.giveBack(5)), { kind: 'giveBack', glaze: 5 });
+  assert.deepEqual(m.readMove(m.RINSE), { kind: 'rinse' });
 });

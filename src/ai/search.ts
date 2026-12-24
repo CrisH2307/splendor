@@ -1,8 +1,8 @@
 import { clone, legalMoves, step, type Game } from '../engine/game.ts';
-import { GIVE_BACK, LOAD, LOAD_PINNED, PIN } from '../engine/moves.ts';
+import { LOAD, LOAD_PINNED, PIN, RINSE } from '../engine/moves.ts';
 import type { Rng } from '../engine/rng.ts';
 import { judge } from './net.ts';
-import { imagine, settle, type Choice } from './policy.ts';
+import { imagine, type Choice } from './policy.ts';
 
 /**
  * Monte Carlo tree search for a game with open boards and hidden draws.
@@ -47,7 +47,7 @@ function nameOf(game: Game, move: number): number {
   if (move < PIN) return move;
   if (move < LOAD) return 1000 + game.table[move - PIN]!;
   if (move < LOAD_PINNED) return 2000 + game.table[move - LOAD]!;
-  if (move < GIVE_BACK) return 2000 + game.players[game.seat]!.pins[move - LOAD_PINNED]!;
+  if (move < RINSE) return 2000 + game.players[game.seat]!.pins[move - LOAD_PINNED]!;
   return 3000 + move;
 }
 
@@ -82,7 +82,7 @@ export function search(game: Game, w: Float32Array, rng: Rng, { rounds, millis, 
         const name = nameOf(now, move);
         let edge = node.get(name);
         if (!edge) {
-          judge(settle(imagine(now, move, rng), w, rng), w, reply);
+          judge(imagine(now, move, rng), w, reply);
           const guess = reply[seat]!;
           edge = { guess, pull: Math.exp(guess / doubt), seen: 0, visits: 0, total: 0, next: null };
           node.set(name, edge);
