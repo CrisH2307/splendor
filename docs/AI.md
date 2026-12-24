@@ -106,6 +106,28 @@ ones. It only speaks up when another move was at least 6 points better. To check
 flagged turns were played out 200 times each: 9 times the coach was right, once the moves were equal, and
 once it was wrong.
 
+## Puzzles
+
+A puzzle is a turn with one clearly best move that is not the obvious one. Nobody made them up.
+`tools/puzzles.ts` finds them in games the network plays against itself.
+
+1. **Find.** In every game it takes the turn on which the best move is furthest ahead, but only if a simple
+   rule of thumb or a first glance would have picked another one.
+2. **Weigh.** Every legal move is searched for 200 rounds in the same 24 deals. All moves share the same luck,
+   so it cancels out. The best one has to be at least 20 points ahead.
+3. **Play.** Masters play each of the five best moves to the end, 200 times. The same move has to win again,
+   by 20 points or more.
+
+450 games had 206 such turns, and 123 of them passed the whole proof. That took 24 minutes on five threads.
+Chess puzzles are found in much the same way: one move is far ahead of the second best, and a short search
+misses what a long one finds [8].
+
+```bash
+node tools/puzzles.ts check
+```
+
+proves every puzzle in the game again.
+
 ## What did not help
 
 - **More of the same training.** Eight minutes more changed nothing: 50.4% ± 2.8 against itself.
@@ -131,3 +153,4 @@ same.
 5. [Multi-armed bandits with episode context](https://doi.org/10.1007/s10472-011-9258-6), Annals of Mathematics and Artificial Intelligence, 2011
 6. [Accelerating Self-Play Learning in Go](https://arxiv.org/abs/1902.10565), 2019
 7. [Thinking Fast and Slow with Deep Learning and Tree Search](https://arxiv.org/abs/1705.08439), NIPS 2017
+8. [Generating Creative Chess Puzzles](https://arxiv.org/abs/2510.23881), NeurIPS 2025
