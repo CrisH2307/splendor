@@ -1,0 +1,129 @@
+# How the rivals think
+
+Goldseam has four rivals and a coach. They all share one small neural network that learned the game by
+playing against itself. What it looks at was chosen by hand. What to make of it was not.
+
+## The game as a problem
+
+- 2 to 4 potters, and everybody wants to win alone.
+- A turn offers 16 choices on average and never more than 33. A game for two takes about 41 turns.
+- The table is open. Only the next draws from the bag and from the decks are hidden.
+
+## The network
+
+For every seat the network gets 41 numbers: renown now and in the kiln, room on the bench, how close each
+kind of sketch is, what the fullest useful jar would pay for, how near the collectors are, who fills the
+kiln next. No number names a glaze, a form or a sketch. They only say how well things fit together, so
+what was learned on one deck still held after the deck got new prices.
+
+One hidden layer of 40 units turns each row into a score. The same weights are used for every seat, and
+the scores then compete in a softmax. The result is a chance to win for each seat, adding up to one. That
+is why one network can play with two, three and four potters. It has 1,721 weights, 8 KB of text in the page.
+
+## Learning
+
+`tools/train.ts` uses temporal difference learning, as TD-Gammon did for backgammon [1]. After a game,
+every position is pulled toward a mix of what the network thought one turn later and who really won.
+
+- The mix is lambda = 0.75, the optimiser is Adam, and 6 percent of the moves are random.
+- All threads change one shared set of weights without locks [2]. The paper proves this for sparse
+  updates. Here they are not sparse, but the steps are tiny and it works.
+- Two seats are played as often as three and four together.
+
+The network in the game took about 17 minutes of training on four or five threads. The last run played
+246,740 games in eight minutes.
+
+## Searching
+
+The two strongest rivals and the coach look further ahead with Monte Carlo tree search. Four choices
+make it fit this game.
+
+1. **Every round deals again.** All hidden draws come from one number in the game state. Each round
+   replaces that number first, and the tree remembers moves instead of positions. So it learns what is
+   good on average and never what lies next in the bag. This is called open loop search [3].
+2. **A move is named by what it takes.** "Save the cobalt vase" stays the same move when another deal puts
+   the vase in another place.
+3. **No random playouts.** The network judges a new position after the best reply it can see.
+4. **Everybody wants their own win.** The tree passes up one chance per seat, and each seat picks what is
+   best for itself, as in max^n [4].
+
+Which move to look at next follows the PUCT rule [5], with the constant 1.1 from KataGo [6]. The network's
+own guess is the pull: a move that seems 5 points worse than another gets about a third of the attention.
+
+## The four rivals
+
+| Rival | Thinks | On purpose |
+|---|---|---|
+| Apprentice | one turn ahead | makes big mistakes |
+| Journeyman | one turn ahead | makes small mistakes |
+| Master | 24 rounds of search | plays its best |
+| Elder | up to 3,000 rounds or 1.5 seconds | plays its best |
+
+A mistake is a little noise on every move's value, so a weak rival picks a slightly worse move often and
+an awful one almost never. The size of the noise and the number of rounds were set by letting the levels
+play each other until every step was about as high as the last.
+
+| Match, 2 seats | Wins | Games |
+|---|---|---|
+| Elder against Master | 92.5% ± 3.7 | 200 |
+| Master against Journeyman | 91.8% ± 2.4 | 500 |
+| Journeyman against Apprentice | 92.9% ± 1.8 | 800 |
+| The bare network against a simple rule-based player | 98.9% ± 0.6 | 1,000 |
+| The same with 4 seats, where an even share is 25% | 84.3% ± 2.3 | 1,000 |
+| That simple player against random moves | 99.0% ± 1.0 | 400 |
+
+Every deal is played once from each seat, so luck of the deal and of the seat cancels out.
+
+```bash
+node tools/arena.ts elder master --games 200
+```
+
+## Can its chances be trusted?
+
+The win chart after a game and the coach both show chances, so they have to mean something. In 1,200 games
+every chance the network gave was compared with what happened.
+
+| It said | It came true |
+|---|---|
+| 3% | 3% |
+| 15% | 15% |
+| 25% | 27% |
+| 35% | 36% |
+| 46% | 46% |
+| 54% | 55% |
+| 65% | 64% |
+| 75% | 73% |
+| 85% | 86% |
+| 97% | 97% |
+
+## The coach
+
+After a game the coach takes a quick look at every turn a person played, then a long look at the worst
+ones. It only speaks up when another move was at least 6 points better. To check it, both moves of 11
+flagged turns were played out 200 times each: 9 times the coach was right, once the moves were equal, and
+once it was wrong.
+
+## What did not help
+
+- **More of the same training.** Eight minutes more changed nothing: 50.4% ± 2.8 against itself.
+- **Learning from search.** With 150 rounds of search the network beats its bare self in 91 percent of
+  games, so search should be a good teacher, as in expert iteration [7]. After 45 minutes and 43,813 such
+  games the pupil was no better: the old network won 52.4% ± 2.8 against it.
+- **A wider network.** 96 units instead of 40 only drew level, at less than half the speed.
+
+With 41 numbers per seat, this seems to be about as much as a network can see.
+
+## Nobody cheats
+
+A rival gets the open state with a new random number in place of the real one. Tests change the hidden
+number and check that the rivals, and every hint of the coach, still say the same.
+
+## Papers
+
+1. [Temporal Difference Learning and TD-Gammon](https://bkgm.com/articles/tesauro/tdl.html), Communications of the ACM, 1995
+2. [Hogwild!: A Lock-Free Approach to Parallelizing Stochastic Gradient Descent](https://arxiv.org/abs/1106.5730), NIPS 2011
+3. [Open Loop Search for General Video Game Playing](https://doi.org/10.1145/2739480.2754811), GECCO 2015
+4. [An Algorithmic Solution of N-Person Games](https://cdn.aaai.org/AAAI/1986/AAAI86-025.pdf), AAAI 1986
+5. [Multi-armed bandits with episode context](https://doi.org/10.1007/s10472-011-9258-6), Annals of Mathematics and Artificial Intelligence, 2011
+6. [Accelerating Self-Play Learning in Go](https://arxiv.org/abs/1902.10565), 2019
+7. [Thinking Fast and Slow with Deep Learning and Tree Search](https://arxiv.org/abs/1705.08439), NIPS 2017
