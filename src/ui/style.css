@@ -132,7 +132,8 @@ button.quiet { border-color: transparent; background: transparent; }
   .potter .potter-text b { font-size: 13px; line-height: 1.05; white-space: normal; }
 }
 @container (max-width: 88px) {
-  .potter .potter-text b { font-size: clamp(11px, 3.3vw, 13px); }
+  /* A line for every word, or a potter's number runs into the renown. */
+  .potter .potter-text b { font-size: clamp(11px, 3.3vw, 13px); word-spacing: 88px; }
   .potter .potter-renown { font-size: 20px; }
 }
 .tools { display: flex; align-items: center; padding: 0 7px; }
