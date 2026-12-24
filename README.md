@@ -32,6 +32,9 @@ Then open the address it prints.
 - Puzzles put you in the middle of a game where one move is clearly the best. Play another one, and the
   strongest rivals show you what is wrong with it.
 - Every kind of pot you bring home gets a place in your cabinet. Take one down and turn it around.
+- The town follows the calendar. In winter snow falls while the kiln burns.
+
+<img src="docs/pictures/seasons.webp" alt="One hill in four seasons, from left to right: orchards in blossom, green summer, rust red woods, and snow.">
 
 <img src="docs/pictures/table.webp" alt="The table in the middle of a game: twelve sketches, five glaze jars, five collectors, a bench, and the kiln on its hill.">
 
