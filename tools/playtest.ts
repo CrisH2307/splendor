@@ -49,13 +49,13 @@ const TURN = `
   });
 `;
 
-/** A game played by the network, up to the first turn of the first potter that is wanted. */
-function played(seats: readonly Seat[], wanted: (now: Game, next: Game) => boolean): Session {
+/** A game played by the network, up to the first turn of the first potter that is wanted. On turn `slip` it plays its worst move. */
+function played(seats: readonly Seat[], wanted: (now: Game, next: Game) => boolean, slip?: number): Session {
   const [w, rng] = [loadWeights(), new Rng(1)];
   for (let seed = 1; ; seed++) {
     const moves: number[] = [];
     for (let game = newGame(seats.length, seed); game.phase !== 'over';) {
-      const { move } = rank(game, w, rng)[0]!;
+      const { move } = rank(game, w, rng).at(game.turn === slip ? -1 : 0)!;
       const next = play(game, move);
       if (game.seat === 0 && wanted(game, next)) return { seats, seed, moves };
       game = next;
@@ -63,7 +63,7 @@ function played(seats: readonly Seat[], wanted: (now: Game, next: Game) => boole
     }
   }
 }
-const nearlyWon = () => played([PERSON, { kind: 'computer', level: 'apprentice', name: 'Rook' }], (_, next) => next.phase === 'over');
+const nearlyWon = () => played([PERSON, { kind: 'computer', level: 'apprentice', name: 'Rook' }], (_, next) => next.phase === 'over', 10);
 const fullTable = () => played([PERSON, PERSON, PERSON, PERSON], ({ players }) => players[0]!.pins.length === 3 && players.every(({ renown }) => renown > 9));
 
 /** What covers something else on the table, or is cut off. */
@@ -121,9 +121,13 @@ describe('playtest', { concurrency: 3 }, () => {
     assert.equal(await page.run('return saved()'), null, 'a finished game is not saved');
     await page.run(`
       await until('the coach', () => !document.querySelector('.story [role=status]')?.textContent.includes('going over'));
-      document.querySelector('.moments button').click();
-      await until('the replay', () => document.querySelector('.replay'));
-      (button('Play on from here') ?? button('Play from here')).click();
+      [...document.querySelectorAll('.moments button')].find((b) => b.textContent.includes('Better:')).click();
+      await until('the replay', () => document.querySelector('.replay') && button('Play on from here'));
+      for (const b of document.querySelectorAll('.replay button')) {
+        const { x, y, width, height } = b.getBoundingClientRect();
+        if (!b.contains(document.elementFromPoint(x + width / 2, y + height / 2))) throw new Error('Something covers ' + (b.ariaLabel ?? b.textContent));
+      }
+      await press('Play on from here');
       await until('the table', () => !document.querySelector('.replay') && saved());
     `);
   }, nearlyWon());

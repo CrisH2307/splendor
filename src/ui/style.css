@@ -653,7 +653,7 @@ input[type='range'] { width: 100%; }
   .message { position: fixed; inset: auto 8px 8px; padding: 12px 16px; }
   .kiln:has(.message) { z-index: 12; }
   .notice { inset: 100px auto auto 50%; }
-  .message.is-puzzle { inset: 100px 8px auto; }
+  :is(.message.is-puzzle, .table:has(.replay) .message) { inset: 100px 8px auto; }
   .table:has(:is(.bench, .learned).is-advised) .message { inset: 52px 8px auto; }
   .is-advised { scroll-margin-top: 58px; }
   .potter { min-height: 36px; padding: 4px 9px 8px; gap: 5px; }
