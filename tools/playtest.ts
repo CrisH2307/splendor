@@ -90,7 +90,14 @@ describe('playtest', { concurrency: 3 }, () => {
     for (let turn = 0; turn < 3; turn++) await page.run(TURN);
     assert.equal(await page.run('return saved().moves.length'), 9);
     assert.equal(await page.run(`await press('Undo'); await until('a hint', () => button('Hint')); return saved().moves.length`), 6);
-    await page.run(`await press('Menu'); await press('Back to start'); await until('the saved game', () => button('Continue'));`);
+    await page.run(`
+      await press('Menu');
+      await press('Back to start');
+      await until('the saved game', () => button('Continue'));
+      localStorage.removeItem('goldseam.game');
+      await press('Continue');
+      await until('the notice', () => document.querySelector('.notice')?.textContent.includes('not saved') && button('New game'));
+    `);
   });
 
   visit('the end of a game on a phone: the result, the coach, and on from an older turn', PHONE, async (page) => {
