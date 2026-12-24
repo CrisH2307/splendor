@@ -61,9 +61,11 @@ const LESSONS: readonly (readonly [id: string, lesson: Lesson])[] = [
   ['save', (game, seat) => {
     const me = game.players[seat]!;
     const now = [...game.table, ...me.pins].filter((id) => id !== EMPTY && canLoad(me, id));
+    // One that takes gold would bring renown, for the seam.
+    const plain = now.find((id) => shortfall(me, id) === 0);
     const slot = slotWith(game, (id) => SKETCHES[id]!.renown > 1, (id) => shortfall(me, id));
-    return slot < 0 || now.length === 0 || now.some((id) => SKETCHES[id]!.renown > 0) || held(me) > game.rules.bench - 3 ? null
-      : { text: `The ${nameOf(now[0]!)} you can pay for brings no renown. While your bench has room, save for a bigger pot, such as this ${nameOf(game.table[slot]!)}.`, point: `slot:${slot}` };
+    return slot < 0 || plain === undefined || now.some((id) => SKETCHES[id]!.renown > 0) || held(me) > game.rules.bench - 3 ? null
+      : { text: `The ${nameOf(plain)} you can pay for brings no renown. While your bench has room, save for a bigger pot, such as this ${nameOf(game.table[slot]!)}.`, point: `slot:${slot}` };
   }],
   ['waiting', (game, seat) => {
     const left = kilnSize(game) - game.kiln.length;

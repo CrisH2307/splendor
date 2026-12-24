@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { rank } from '../ai/policy.ts';
 import { loadWeights } from '../ai/weights.ts';
-import { EMPTY, newGame, play } from '../engine/game.ts';
+import { SKETCHES } from '../engine/content.ts';
+import { EMPTY, newGame, play, shortfall } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
 import { LESSON_IDS, tipFor } from './guide.ts';
 
@@ -21,6 +22,11 @@ test('a first game explains everything once, and always points at something that
         assert.doesNotMatch(tip.text, /undefined|NaN/);
         const [kind, n] = tip.point.split(':');
         if (kind === 'slot') assert.notEqual(game.table[Number(n)], EMPTY);
+        if (tip.id === 'save') {
+          const me = game.players[0]!;
+          const open = [...game.table, ...me.pins].filter((id) => id !== EMPTY && shortfall(me, id) === 0);
+          assert.ok(open.length > 0 && open.every((id) => SKETCHES[id]!.renown === 0), 'a pot that is paid with glaze and brings no renown');
+        }
         if (kind === 'jar') assert.ok(game.jars[Number(n)]! > 0);
         if (kind === 'collector') assert.ok(game.collectors.includes(Number(n)));
         told.add(tip.id);
