@@ -91,7 +91,7 @@ function growSeams(geometry: THREE.BufferGeometry, full: Uint32Array, ranges: re
 /** A pot for a sketch. `seams` is how much gold mended it. A `close` pot is painted finer, to be looked at from near. */
 export function buildPot(sketchId: number, seams: number, close = false): Pot {
   const recipe = recipeOf(sketchId);
-  const shape = buildPotShape(recipe, seams, close ? 96 : 48);
+  const shape = buildPotShape(recipe, seams, close ? 96 : 48, close ? 1 : 2);
   const uniforms: Uniforms = { uRaw: { value: 1 }, uHeat: { value: 0 } };
   const disposables: { dispose(): void }[] = [];
   const group = new THREE.Group();

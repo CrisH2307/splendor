@@ -154,8 +154,11 @@ function layGold(recipe: PotRecipe, gold: number): { path: V3[]; order: number }
   }));
 }
 
-/** Builds the geometry of one pot from its recipe, with `segments` sides. `gold` is how many seams it has. */
-export function buildPotShape(recipe: PotRecipe, gold: number, segments: number): PotShape {
+/**
+ * Builds the geometry of one pot from its recipe, with `segments` sides. `gold` is how many seams it has,
+ * and `bold` how much wider than real they are, so that they still show on a pot seen from afar.
+ */
+export function buildPotShape(recipe: PotRecipe, gold: number, segments: number, bold: number): PotShape {
   const body = new THREE.LatheGeometry(bodyProfile(recipe).points.map(([r, y]) => new THREE.Vector2(r, y)), segments);
   const limbs = recipe.limbs.length > 0
     ? join(recipe.limbs.map((limb) => sweep(limb.path.map(([x, y]) => [x, y, 0] as const), limb.from, limb.to, () => [0, 0, 1], 12))).geometry
@@ -164,6 +167,6 @@ export function buildPotShape(recipe: PotRecipe, gold: number, segments: number)
   if (lines.length === 0) return { body, limbs, seams: null, seamRanges: [] };
   const up: V3 = [0, 1, 0];
   const { geometry, ranges } = join(lines.map(({ path }) =>
-    sweep(path, SEAM_WIDTH, SEAM_WIDTH * 0.55, recipe.form === PLATE ? () => up : ([x, , z]) => [x, 0, z], 6)));
+    sweep(path, SEAM_WIDTH * bold, SEAM_WIDTH * bold * 0.55, recipe.form === PLATE ? () => up : ([x, , z]) => [x, 0, z], 6)));
   return { body, limbs, seams: geometry, seamRanges: ranges.map((range, i) => ({ ...range, order: lines[i]!.order })) };
 }
