@@ -84,8 +84,8 @@ const LIT = new THREE.Color('#ffffff');
 
 const TONE = { wood: new THREE.Color('#2f6166'), pasture: new THREE.Color('#79a56c'), rock: new THREE.Color('#8683a6'), snow: new THREE.Color('#edf4fc') };
 
-/** The snowy range behind the town: woods at its foot, then pasture, rock, and snow wherever it can lie. */
-export function alps(): THREE.Mesh {
+/** The snowy range behind the town: woods at its foot, then pasture, rock, and snow wherever it can lie. `lower` brings the snow further down. */
+export function alps(lower: number): THREE.Mesh {
   const rise = (i: number, j: number) => {
     const x = X0 + i * STEP;
     const z = Z0 + j * STEP;
@@ -114,7 +114,7 @@ export function alps(): THREE.Mesh {
       const patch = 10 * (fbm(x * 0.12, z * 0.12, 21) - 0.5);
       tone.copy(TONE.wood).lerp(TONE.pasture, ease(7, 12, y + patch));
       tone.lerp(TONE.rock, Math.max(ease(12, 17, y + patch), ease(1, 1.3, slope)));
-      tone.lerp(TONE.snow, ease(15, 21, y + 1.4 * patch + 22 * hollow - 6 * Math.max(0, slope - 1)));
+      tone.lerp(TONE.snow, ease(15, 21, y + lower + 1.4 * patch + 22 * hollow - 6 * Math.max(0, slope - 1)));
       tone.multiply(shade.lerpColors(LIT, SHADE, ease(0.4, -0.15, face.normalize().dot(SUN))));
       tone.multiplyScalar(0.94 + 0.12 * hash(i, j, 9));
       colours.set([clamp01(tone.r), clamp01(tone.g), clamp01(tone.b)], k * 3);

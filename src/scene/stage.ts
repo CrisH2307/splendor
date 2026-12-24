@@ -7,6 +7,7 @@ import { brickTexture, buildKiln, glowTexture, pennant, type Kiln } from './kiln
 import { chamberY, fireBox, KILN, kilnBox } from './layout.ts';
 import { buildPot, type Pot } from './pot.ts';
 import { Painter } from './paint.ts';
+import { SUMMER } from './seasons.ts';
 import { closeAt, doorAt, firingOf, flameAt, FLIGHT_SECONDS, flightAt, glintAt, heatAt, ironAt, LOAD_SECONDS, nightAt, openSeconds, outAt, rawAt, seamsAt } from './timeline.ts';
 import { CRACK, heightAt } from './world.ts';
 
@@ -110,7 +111,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   const liveLights = sunLight(live, LIVE_LIGHT);
   worldLights.sun.castShadow = true;
 
-  const hill = buildHill();
+  const hill = buildHill(SUMMER);
   world.add(hill.group);
   const bricks = brickTexture();
   const ember = glowTexture();

@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { CLAY, GOLD_TONES } from '../art/palette.ts';
 import { alps } from './alps.ts';
 import { clamp01, ease, fbm, hash } from './noise.ts';
+import type { Land } from './seasons.ts';
 import { CRACK, GRID, ground, heightAt, isClear, LAKE, PATH, SIDE_CRACKS, TRACK, WATER, type XZ } from './world.ts';
 
 /** The painted colours of the scene, from the direction contract. Glaze, clay and gold come from palette.ts. */
@@ -12,9 +13,6 @@ export const SCENE = {
   skyLow: '#ddeff6',
   snow: '#f7fbfc',
   ink: '#14323b',
-  meadowLight: '#7daa4b',
-  meadow: '#3e7b47',
-  pine: '#17463c',
   rock: '#4b4f86',
   rockLight: '#a59bc4',
   road: '#e9dcc0',
@@ -23,7 +21,6 @@ export const SCENE = {
   lakeDeep: '#2a62a8',
   brick: '#c8452e',
   iron: '#466069',
-  straw: '#d2cba4',
   crackDark: '#3a2a22',
 } as const;
 
@@ -64,23 +61,23 @@ function ribbon(points: readonly XZ[], width: (t: number) => number, lift: numbe
 }
 
 /** Meadow past the front edge of the terrain, so a low camera sees grass to the bottom of the frame. */
-function frontMeadow(): THREE.Mesh {
+function frontMeadow({ meadow }: Land): THREE.Mesh {
   const plane = new THREE.PlaneGeometry(600, 480).rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(plane, new THREE.MeshLambertMaterial({ color: SCENE.meadow }));
+  const mesh = new THREE.Mesh(plane, new THREE.MeshLambertMaterial({ color: meadow }));
   // It starts under the terrain's front edge, so no seam shows between them.
   mesh.position.set(0, -1, 170);
   return mesh;
 }
 
 /** The ground: one mesh from the height grid, painted by height, slope and what lies on it. */
-function terrain(): THREE.Mesh {
+function terrain(land: Land): THREE.Mesh {
   const g = ground();
   const { x0, z0, step, cols, rows } = GRID;
   const positions = new Float32Array(cols * rows * 3);
   const colours = new Float32Array(cols * rows * 3);
-  const meadow = new THREE.Color(SCENE.meadow);
-  const light = new THREE.Color(SCENE.meadowLight);
-  const pine = new THREE.Color(SCENE.pine);
+  const meadow = new THREE.Color(land.meadow);
+  const light = new THREE.Color(land.light);
+  const wood = new THREE.Color(land.wood);
   const rock = new THREE.Color(SCENE.rock);
   const pale = new THREE.Color(SCENE.rockLight);
   const water = new THREE.Color(SCENE.water);
@@ -103,7 +100,7 @@ function terrain(): THREE.Mesh {
       const mown = Math.sin((x * 0.2 + z * 0.09 + h * 0.5) * 2.4) > 0.1 ? light : meadow;
       c.copy(meadow).lerp(light, fbm(x * 0.2, z * 0.2, 4) * 0.4);
       if (patch > 0.3) c.lerp(mown, 0.85);
-      if (h > 3.2 && fbm(x * 0.2 + 5, z * 0.2, 6) > 0.45) c.lerp(pine, 0.85);
+      if (h > 3.2 && fbm(x * 0.2 + 5, z * 0.2, 6) > 0.45) c.lerp(wood, 0.85);
       if (slope > 0.9) c.lerp(rock, clamp01((slope - 0.9) * 0.9));
       if (h > 9) c.lerp(pale, clamp01((h - 9) * 0.1));
       // The last strip turns into the plain meadow that goes on in front of it.
@@ -224,7 +221,7 @@ interface Placed {
 }
 
 /** Forest in masses with clearings, on the slopes that the meadows and the village do not use. */
-function forest(count: number, houses: readonly Placed[], box: { x0: number; x1: number; z0: number; z1: number }): THREE.InstancedMesh {
+function forest(tones: Land['trees'], count: number, houses: readonly Placed[], box: { x0: number; x1: number; z0: number; z1: number }): THREE.InstancedMesh {
   const spots: { x: number; y: number; z: number; s: number; turn: number; tone: number }[] = [];
   for (let i = 0; i < count * 6 && spots.length < count; i++) {
     const x = box.x0 + pick(i, 11) * (box.x1 - box.x0);
@@ -242,14 +239,12 @@ function forest(count: number, houses: readonly Placed[], box: { x0: number; x1:
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const c = new THREE.Color();
-  const pine = new THREE.Color(SCENE.pine);
-  const blue = new THREE.Color('#244f5e');
-  const green = new THREE.Color('#2f6b4f');
+  const [dark, cold, warm] = [new THREE.Color(tones[0]), new THREE.Color(tones[1]), new THREE.Color(tones[2])];
   spots.forEach((s, i) => {
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.turn);
     m.compose(new THREE.Vector3(s.x, s.y, s.z), q, new THREE.Vector3(s.s, s.s * 1.1, s.s));
     mesh.setMatrixAt(i, m);
-    c.copy(pine).lerp(s.tone > 0.5 ? blue : green, s.tone * 0.5).multiplyScalar(0.85 + pick(i, 16) * 0.3);
+    c.copy(dark).lerp(s.tone > 0.5 ? cold : warm, s.tone * 0.5).multiplyScalar(0.85 + pick(i, 16) * 0.3);
     mesh.setColorAt(i, c);
   });
   return mesh;
@@ -275,7 +270,7 @@ function scatter(count: number, salt: number, site: (i: number) => XZ, spread: n
 }
 
 /** The town on the slope to the left of the road, and a hamlet on the rise behind the kiln. */
-function village(count: number): { walls: THREE.InstancedMesh; roofs: THREE.InstancedMesh; windows: THREE.InstancedMesh; chimneys: THREE.InstancedMesh; placed: Placed[] } {
+function village(roofTone: Land['roofs'], count: number): { walls: THREE.InstancedMesh; roofs: THREE.InstancedMesh; windows: THREE.InstancedMesh; chimneys: THREE.InstancedMesh; placed: Placed[] } {
   const along = (i: number): XZ => TRACK[Math.floor(pick(i, 31) * (TRACK.length - 1))]!;
   const offsetTrack = (i: number): XZ => {
     const [tx, tz] = along(i);
@@ -295,7 +290,6 @@ function village(count: number): { walls: THREE.InstancedMesh; roofs: THREE.Inst
   const q = new THREE.Quaternion();
   const c = new THREE.Color();
   const walltone = ['#f3eee2', '#efe6d4', '#f7f2ea', '#e9e2d0'];
-  const roofTone = ['#c8452e', '#b53d2a', '#a8382a', '#8a3324', '#c24a33'];
   placed.forEach((p, i) => {
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.turn);
     house.compose(new THREE.Vector3(p.x, p.y, p.z), q, new THREE.Vector3(1, 1, 1));
@@ -341,7 +335,7 @@ function landmarks(): THREE.Group {
 }
 
 /** A few haystacks on the open meadows, pale straw in round heaps. */
-function haystacks(count: number): THREE.InstancedMesh {
+function haystacks(straw: string, count: number): THREE.InstancedMesh {
   const spots: Placed[] = [];
   for (let i = 0; i < count * 12 && spots.length < count; i++) {
     const x = -40 + pick(i, 41) * 70;
@@ -352,14 +346,14 @@ function haystacks(count: number): THREE.InstancedMesh {
     if (y < 1 || y > 6) continue;
     spots.push({ x, y, z, turn: 0 });
   }
-  const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 1).scale(1, 0.8, 1).translate(0, 0.14, 0), new THREE.MeshLambertMaterial({ color: SCENE.straw }), spots.length);
+  const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 1).scale(1, 0.8, 1).translate(0, 0.14, 0), new THREE.MeshLambertMaterial({ color: straw }), spots.length);
   const m = new THREE.Matrix4();
   spots.forEach((s, i) => mesh.setMatrixAt(i, m.makeTranslation(s.x, s.y, s.z)));
   return mesh;
 }
 
 /** Hedges and bushes along the meadows in front of the kiln, so the lower picture has things in it. */
-function bushes(count: number, band = { z0: -12, z1: 6 }): THREE.InstancedMesh {
+function bushes(tones: Land['bushes'], count: number, band = { z0: -12, z1: 6 }): THREE.InstancedMesh {
   const spots: { x: number; y: number; z: number; s: number }[] = [];
   for (let i = 0; i < count * 10 && spots.length < count; i++) {
     const x = -30 + pick(i, 51) * 46;
@@ -370,7 +364,6 @@ function bushes(count: number, band = { z0: -12, z1: 6 }): THREE.InstancedMesh {
   const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length);
   const m = new THREE.Matrix4();
   const c = new THREE.Color();
-  const tones = ['#2f7a3e', '#3e8f4a', '#1f5e3a', '#5a9a40'];
   spots.forEach((s, i) => {
     m.compose(new THREE.Vector3(s.x, s.y + s.s * 0.3, s.z), new THREE.Quaternion(), new THREE.Vector3(s.s, s.s * 0.7, s.s));
     mesh.setMatrixAt(i, m);
@@ -403,10 +396,10 @@ function fence(from: XZ, to: XZ): THREE.Mesh {
 }
 
 /** A hay barn: red walls, a steep gable. */
-function barn(x: number, z: number, turn: number): THREE.Group {
+function barn(cover: string, x: number, z: number, turn: number): THREE.Group {
   const group = new THREE.Group();
   const wall = new THREE.MeshLambertMaterial({ color: SCENE.brick });
-  const roof = new THREE.MeshLambertMaterial({ color: '#5a3a2a' });
+  const roof = new THREE.MeshLambertMaterial({ color: cover });
   const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 1.9), wall);
   body.position.y = 0.65;
   const gable = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-1.5, 0), new THREE.Vector2(1.5, 0), new THREE.Vector2(0, 1.2)]), { depth: 2.1, bevelEnabled: false }).translate(0, 0, -1.05), roof);
@@ -419,7 +412,7 @@ function barn(x: number, z: number, turn: number): THREE.Group {
 }
 
 /** Wild flowers in drifts: tiny white, pink and violet dabs. The last stroke layer paints them. */
-function flowers(count: number): THREE.InstancedMesh {
+function flowers(tones: Land['flowers'], count: number): THREE.InstancedMesh {
   const spots: { x: number; y: number; z: number }[] = [];
   for (let i = 0; i < count * 14 && spots.length < count; i++) {
     const x = -44 + pick(i, 71) * 78;
@@ -431,7 +424,6 @@ function flowers(count: number): THREE.InstancedMesh {
   const mesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.06, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length);
   const m = new THREE.Matrix4();
   const c = new THREE.Color();
-  const tones = ['#f7f4ee', '#f0c8d8', '#e0609e', '#9a7ee6'];
   spots.forEach((s, i) => {
     mesh.setMatrixAt(i, m.makeTranslation(s.x, s.y + 0.08, s.z));
     mesh.setColorAt(i, c.set(tones[Math.floor(pick(i, 73) * tones.length)]!));
@@ -451,17 +443,17 @@ export interface Hill {
 }
 
 /** The whole still panorama. Built once per stage; the picture is painted from it, never redrawn live. */
-export function buildHill(): Hill {
+export function buildHill(land: Land): Hill {
   const group = new THREE.Group();
   const dome = sky();
   const mist = haze();
-  const village_ = village(56);
+  const village_ = village(land.roofs, 56);
   const parts: THREE.Object3D[] = [
     dome.mesh,
     mist.mesh,
-    alps(),
-    terrain(),
-    frontMeadow(),
+    alps(land.snow),
+    terrain(land),
+    frontMeadow(land),
     lake(),
     ribbon(TRACK, () => 0.5, 0.03, SCENE.road),
     ribbon(PATH, () => 0.55, 0.035, '#d9c9a0'),
@@ -473,19 +465,19 @@ export function buildHill(): Hill {
     ...SIDE_CRACKS.map((side) => ribbon(side, (t) => 0.5 * (1 - t) + 0.12, 0.24, GOLD_TONES.body, true, true)),
     fence([-22, -2], [-6, -5]),
     fence([12, 9], [30, 7]),
-    barn(-24, 2, 0.3),
-    flowers(1400),
-    haystacks(12),
+    barn(land.barn, -24, 2, 0.3),
+    flowers(land.flowers, 1400),
+    haystacks(land.straw, 12),
     village_.walls,
     village_.roofs,
     village_.windows,
     village_.chimneys,
     landmarks(),
-    forest(7000, village_.placed, { x0: -62, x1: 34, z0: -84, z1: 0 }),
-    forest(70, village_.placed, { x0: -46, x1: -18, z0: 8, z1: 18 }),
-    forest(50, village_.placed, { x0: 18, x1: 34, z0: 6, z1: 16 }),
-    bushes(260),
-    bushes(90, { z0: 8, z1: 22 }),
+    forest(land.trees, 7000, village_.placed, { x0: -62, x1: 34, z0: -84, z1: 0 }),
+    forest(land.trees, 70, village_.placed, { x0: -46, x1: -18, z0: 8, z1: 18 }),
+    forest(land.trees, 50, village_.placed, { x0: 18, x1: 34, z0: 6, z1: 16 }),
+    bushes(land.bushes, 260),
+    bushes(land.bushes, 90, { z0: 8, z1: 22 }),
   ];
   group.add(...parts);
   return {
