@@ -113,7 +113,8 @@ export function App() {
       try {
         play.open(fromRecord(decode(code)), true);
         setReplayAt(0);
-        setScreen('replay');
+        setLapse(null);
+        show('replay');
       } catch {
         setNotice('This game link is damaged. Ask for it again.');
       }
@@ -188,11 +189,15 @@ export function App() {
     enter('play');
   }
 
-  function enter(next: typeof screen) {
+  function show(next: typeof screen) {
     setScreen(next);
     setPlate(null);
     setPicked(null);
     setVisit(null);
+  }
+
+  function enter(next: typeof screen) {
+    show(next);
     if (location.hash) history.replaceState(null, '', location.pathname);
   }
 
