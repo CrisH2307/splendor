@@ -4,7 +4,7 @@ import { cuesAfter, cuesDuring, type Cue } from '../audio/cues.ts';
 import { audio } from '../audio/index.ts';
 import { kilnSize, legalMoves, type Game, type GameEvent } from '../engine/game.ts';
 import type { Stage } from '../scene/api.ts';
-import { openSeconds } from '../scene/timeline.ts';
+import { FLIGHT_SECONDS, openSeconds } from '../scene/timeline.ts';
 import { scheduleComputer } from '../session/driver.ts';
 import {
   canPlay, canUndo, clearSession, eventsOf, positions, present, saveSession, undo, whileFiring, withMove,
@@ -14,8 +14,8 @@ import { sendFlights } from './flights.tsx';
 
 /** Pause before a computer potter moves, so people can follow it. */
 const PACE = 700;
-/** Without the 3D town a move only needs a breath. */
-const BREATH = 260;
+/** Without the 3D town a move is over once everything has landed. */
+const BREATH = FLIGHT_SECONDS * 1000 + 40;
 
 export const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
