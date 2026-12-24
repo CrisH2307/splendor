@@ -7,7 +7,7 @@ import { brickTexture, buildKiln, glowTexture, pennant, type Kiln } from './kiln
 import { chamberY, fireBox, KILN, kilnBox } from './layout.ts';
 import { buildPot, type Pot } from './pot.ts';
 import { Painter } from './paint.ts';
-import { landOn } from './seasons.ts';
+import { LAND } from './seasons.ts';
 import { snowfall } from './snow.ts';
 import { closeAt, doorAt, firingOf, flameAt, FLIGHT_SECONDS, flightAt, glintAt, heatAt, ironAt, LOAD_SECONDS, nightAt, openSeconds, outAt, rawAt, seamsAt } from './timeline.ts';
 import { CRACK, heightAt } from './world.ts';
@@ -112,15 +112,14 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   const liveLights = sunLight(live, LIVE_LIGHT);
   worldLights.sun.castShadow = true;
 
-  const land = landOn(new Date());
-  const hill = buildHill(land);
+  const hill = buildHill(LAND);
   world.add(hill.group);
   const bricks = brickTexture();
   const ember = glowTexture();
   const painter = new Painter(renderer);
   const glint = glintSprite();
   live.add(glint.sprite);
-  const snow = land.falling ? snowfall() : null;
+  const snow = LAND.falling ? snowfall() : null;
   if (snow) live.add(snow.flakes);
 
   let spots = 0;

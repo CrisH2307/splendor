@@ -67,3 +67,6 @@ const WINTER: Land = {
 
 /** The season of a date, in the mountains north of the equator. */
 export const landOn = (date: Date): Land => [WINTER, SPRING, SUMMER, AUTUMN][Math.floor(((date.getMonth() + 1) % 12) / 3)]!;
+
+/** The land as it lies today. */
+export const LAND = landOn(new Date());

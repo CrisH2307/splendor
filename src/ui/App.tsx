@@ -6,7 +6,7 @@ import { audio } from '../audio/index.ts';
 import { newGame, type Game } from '../engine/game.ts';
 import type { Stage } from '../scene/api.ts';
 import { createStage } from '../scene/index.ts';
-import { landOn } from '../scene/seasons.ts';
+import { LAND } from '../scene/seasons.ts';
 import { cabinetOf, wordOf } from '../session/cabinet.ts';
 import { decode, encode } from '../session/code.ts';
 import { tipFor } from '../session/guide.ts';
@@ -40,8 +40,6 @@ function useSwitch(key: string): [on: boolean, flip: () => void] {
   useEffect(() => store.setItem(key, on ? '1' : '0'), [on]);
   return [on, () => setOn(!on)];
 }
-
-const LAND = landOn(new Date());
 
 /** Words the browser remembers. */
 function useWords(key: string): [words: ReadonlySet<string>, add: (...more: string[]) => void] {
