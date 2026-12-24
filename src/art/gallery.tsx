@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { SKETCHES } from '../engine/content.ts';
-import { PotDrawing } from './pot.tsx';
+import { COLLECTORS } from '../engine/collectors.ts';
+import { CollectorPortrait, Dab, FormIcon, Icon, ICONS, PotDrawing, Wordmark } from './index.tsx';
 
 const ids = SKETCHES.map((_, i) => i);
 
@@ -17,6 +18,43 @@ function App() {
         <h2>Every sketch at 72px</h2>
         <div class="grid">
           {ids.map((id) => <PotDrawing key={id} id={id} size={72} seams={id % 4 === 0 ? 1 : 0} />)}
+        </div>
+      </section>
+      <section>
+        <h2>Dabs: 18px, 24px and 96px</h2>
+        <div class="row">
+          {[0, 1, 2, 3, 4, 5].map((g) => (
+            <span key={g} class="pair">
+              <Dab glaze={g} size={18} /><Dab glaze={g} size={24} /><Dab glaze={g} size={96} />
+              <Dab glaze={g} size={24} empty />
+            </span>
+          ))}
+        </div>
+      </section>
+      <section class="sky">
+        <h2>Forms and icons</h2>
+        <div class="row">
+          {[0, 1, 2, 3, 4].map((f) => <FormIcon key={f} form={f} size={48} />)}
+        </div>
+        <div class="grid icons">
+          {ICONS.map((name) => (
+            <span key={name} class="ico"><Icon name={name} size={24} /><small>{name}</small></span>
+          ))}
+        </div>
+      </section>
+      <section>
+        <h2>Collectors at 48px and 128px</h2>
+        <div class="grid people">
+          {COLLECTORS.map((c) => (
+            <span key={c.id} class="person"><CollectorPortrait id={c.id} size={48} /><CollectorPortrait id={c.id} size={128} /><small>{c.name}</small></span>
+          ))}
+        </div>
+      </section>
+      <section class="sky">
+        <h2>Wordmark at 28px and 200px</h2>
+        <div class="stack">
+          <Wordmark height={28} />
+          <Wordmark height={200} />
         </div>
       </section>
     </main>
