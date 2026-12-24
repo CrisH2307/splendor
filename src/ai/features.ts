@@ -34,9 +34,9 @@ export function describe(game: Game, seat: number, out: Float32Array, at: number
     totals[owner]! += renown + (gilded ? rules.mend : 0);
     if (owner !== seat) continue;
     inside++;
-    mine[glaze]!++;
     shapes[form]!++;
     if (gilded) mended++;
+    else mine[glaze]!++;
   }
   let rival = 0;
   for (let i = 0; i < seats; i++) if (i !== seat && totals[i]! > rival) rival = totals[i]!;
