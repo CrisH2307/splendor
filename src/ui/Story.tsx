@@ -2,7 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { Icon } from '../art/index.tsx';
 import { SEAT_COLORS } from '../art/palette.ts';
 import type { Game } from '../engine/game.ts';
-import type { Lapse } from '../session/review.ts';
+import { habitOf, type Lapse } from '../session/review.ts';
 import type { Session } from '../session/session.ts';
 import { swings, winLines } from '../session/story.ts';
 import { Pennant } from './parts.tsx';
@@ -42,6 +42,8 @@ export function Story({ session, frames, lapses, onWatch }: Played & {
     text: `${chances(winner)} ${turn.after > turn.before ? 'rose' : 'fell'} from ${percent(turn.before)} to ${percent(turn.after)}.`,
   }));
   const people = seats.some((seat) => seat.kind === 'person');
+  const you = seats.findIndex((_, seat) => isYou(seats, seat));
+  const habit = useMemo(() => (you < 0 || you === winner ? null : habitOf(session, frames, you)), [frames]);
 
   return (
     <section class="story" aria-label="How the game went">
@@ -56,7 +58,8 @@ export function Story({ session, frames, lapses, onWatch }: Played & {
           </li>
         ))}
       </ul>
-      {people && !(lapses && lapses.length > 0) ? (
+      {habit ? <p>{habit}</p> : null}
+      {people && (lapses ? lapses.length === 0 && !habit : true) ? (
         <p class="muted" role="status">{lapses ? 'The coach has nothing to add.' : 'The coach is going over the game.'}</p>
       ) : null}
     </section>

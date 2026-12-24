@@ -1,5 +1,7 @@
 import type { Thinker } from '../ai/client.ts';
-import type { Game } from '../engine/game.ts';
+import { SKETCHES } from '../engine/content.ts';
+import { legalMoves, type Game } from '../engine/game.ts';
+import { LOAD, RINSE } from '../engine/moves.ts';
 import type { Session } from './session.ts';
 
 /** A turn on which somebody had a clearly better move. */
@@ -47,4 +49,17 @@ export async function review({ seats, moves }: Session, frames: readonly Game[],
   }
   const worst = sure.sort((a, b) => cost(b) - cost(a)).slice(0, count).sort((a, b) => a.at - b.at);
   return Promise.all(worst.map(async (lapse) => ({ ...lapse, why: await thinker.explain(frames[lapse.at]!, lapse.better, names, signal, moves[lapse.at]!) })));
+}
+
+/**
+ * The habit that costs beginners and masters alike the most, if this game shows it. docs/PLAY.md tells how it was
+ * found, and how seldom a master's game shows it.
+ */
+export function habitOf({ moves }: Session, frames: readonly Game[], seat: number): string | null {
+  const isLoad = (move: number) => move >= LOAD && move < RINSE;
+  const chances = moves.filter((_, at) => frames[at]!.seat === seat && legalMoves(frames[at]!).some(isLoad));
+  const habit = chances.filter(isLoad).length > 0.8 * chances.length ? 'You loaded a pot nearly every time you could.'
+    : frames.at(-1)!.players[seat]!.pots.every((id) => SKETCHES[id]!.tier < 2) ? 'You made no porcelain.'
+    : null;
+  return habit && `${habit} While your bench has room, save for a bigger pot.`;
 }

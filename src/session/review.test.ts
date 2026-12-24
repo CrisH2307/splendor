@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Thinker } from '../ai/client.ts';
-import { legalMoves } from '../engine/game.ts';
-import { review } from './review.ts';
+import { rank } from '../ai/policy.ts';
+import { simpleMove } from '../ai/simple.ts';
+import { loadWeights } from '../ai/weights.ts';
+import { legalMoves, type Game } from '../engine/game.ts';
+import { Rng } from '../engine/rng.ts';
+import { habitOf, review } from './review.ts';
 import { PERSON, newSession, positions, present, withMove, type Session } from './session.ts';
 
 /** A coach with one opinion: the first legal move is best, and each one after it is worse by `gap`. */
@@ -37,4 +41,16 @@ test('finds the turns that cost a person most, in the order they were played', a
 test('stays silent about small differences', async () => {
   const session = played([2, 4, 1]);
   assert.deepEqual(await review(session, positions(session), [], coach(0.01), new AbortController().signal), []);
+});
+
+test('names the habit of somebody who loads whatever they can, and none of somebody who waits', () => {
+  const [w, rng] = [loadWeights(), new Rng(3)];
+  const whole = (seed: number, pick: (game: Game) => number) => {
+    let session = newSession([PERSON, PERSON], seed);
+    while (present(session).phase !== 'over') session = withMove(session, pick(present(session)));
+    return session;
+  };
+  const [eager, patient] = [whole(1, (game) => simpleMove(game, rng)), whole(1, (game) => rank(game, w, rng)[0]!.move)];
+  assert.match(habitOf(eager, positions(eager), 0)!, /^You loaded a pot nearly every time you could\. While/);
+  assert.equal(habitOf(patient, positions(patient), 0), null);
 });
