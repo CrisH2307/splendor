@@ -43,7 +43,8 @@ A folder may use everything below it and nothing above it. `engine` uses nothing
 4. That list of events is acted out in three places at once. Glaze flies across the page, the kiln plays its
    scene, and the sounds are heard. All three follow one timetable (`src/scene/timeline.ts`).
 5. When the scene is over, the next potter is on turn. A rival thinks in a Web Worker made for this one
-   thought, so the page never stutters, and a thought nobody needs any more is simply ended.
+   thought, so the page never stutters, and a thought nobody needs any more is simply ended. The coach thinks
+   in the same way.
 
 ## Three decisions that carry the rest
 
@@ -74,8 +75,8 @@ what the tests build on.
 All that is needed to play stands on the page itself: sketches, jars, bench, board and the spots left in the
 kiln. The town stands behind it and arrives later. When a browser cannot draw 3D, a drawn hillside takes its
 place. When it loses its graphics in the middle of a game, the game goes on, and the town comes back with the
-graphics. The page knows only three small files of the town: `index.ts` loads it, `api.ts` says what can be
-asked of it, and `timeline.ts` says how long things take.
+graphics. The page knows only four small files of the town: `index.ts` loads it, `api.ts` says what can be
+asked of it, `timeline.ts` says how long things take, and `seasons.ts` says what colours the land has today.
 
 ## The painted town
 
