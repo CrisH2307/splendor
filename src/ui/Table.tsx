@@ -23,6 +23,8 @@ export interface TableProps {
   skip: (() => void) | null;
   deeds: readonly (string | null)[];
   marks: readonly Mark[];
+  /** Nobody plays on from here, because a puzzle is solved. */
+  resting: boolean;
   /** The sketch somebody is looking at. */
   picked: number | null;
   /** What a hint or a tip is about, for example 'jar:2', 'slot:7' or 'kiln'. */
@@ -145,12 +147,12 @@ export function Table(p: TableProps) {
   );
 }
 
-function PotterPlate({ seat, session, game, deeds, viewSeat, look, point }: TableProps & { seat: number }) {
+function PotterPlate({ seat, session, game, deeds, resting, viewSeat, look, point }: TableProps & { seat: number }) {
   const player = game.players[seat]!;
   const chair = session.seats[seat]!;
   const name = seatName(session.seats, seat);
   const over = game.phase === 'over';
-  const active = (over ? game.winner : game.seat) === seat;
+  const active = over ? game.winner === seat : game.seat === seat && !resting;
   const status = active ? (over ? 'Winner' : chair.kind === 'computer' ? 'Thinking' : 'Your turn') : deeds[seat] ?? (chair.kind === 'computer' ? cap(chair.level) : '');
   return (
     <button type="button" class={`potter${active ? ' is-active' : ''}${point === `potter:${seat}` ? ' is-advised' : ''}`} style={{ ...seatStyle(seat), '--share': Math.min(1, player.renown / game.rules.target) }}

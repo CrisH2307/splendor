@@ -9,6 +9,8 @@ import type { Stage } from '../scene/api.ts';
 import { createStage } from '../scene/index.ts';
 import { decode, encode } from '../session/code.ts';
 import { tipFor } from '../session/guide.ts';
+import { PUZZLES } from '../session/puzzles.data.ts';
+import { answerTo, idOf, judged, nextPuzzle, puzzleSession } from '../session/puzzles.ts';
 import { review, type Lapse } from '../session/review.ts';
 import { fromRecord, loadSession, newSession, toRecord, todaySeed, type KeyValue, type Seat, type Session } from '../session/session.ts';
 import { EndPlate, HelpPlate, MenuPlate, OpeningPlate, PotPlate } from './Plates.tsx';
@@ -16,7 +18,7 @@ import type { Finished } from './parts.tsx';
 import { ReplayBar } from './Replay.tsx';
 import { Start } from './Start.tsx';
 import { Table } from './Table.tsx';
-import { order, seatName } from './text.ts';
+import { RIVAL_NAMES, order, seatName, winsText } from './text.ts';
 import { deedsAt, marksBetween, pointOf } from './traces.ts';
 import { useGame } from './useGame.ts';
 
@@ -48,7 +50,7 @@ function useWords(key: string): [words: ReadonlySet<string>, add: (word: string)
 }
 
 export function App() {
-  const [screen, setScreen] = useState<'start' | 'play' | 'replay'>('start');
+  const [screen, setScreen] = useState<'start' | 'play' | 'replay' | 'puzzle'>('start');
   const [plate, setPlate] = useState<'menu' | 'help' | null>(null);
   const [pot, setPot] = useState<Finished | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -71,11 +73,18 @@ export function App() {
   /** What the coach says about a finished game, and the turn somebody is looking at. */
   const [verdict, setVerdict] = useState<{ session: Session; lapses: readonly Lapse[] } | null>(null);
   const [lapse, setLapse] = useState<Lapse | null>(null);
+  const [puzzleAt, setPuzzleAt] = useState(0);
+  const [solved, solve] = useWords('goldseam.solved');
+  /** What the move is worth that somebody tried in a puzzle. */
+  const [tried, setTried] = useState<ReturnType<typeof judged> | null>(null);
+  const right = tried !== null && tried.mine > tried.other;
 
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<HTMLElement | null>(null);
   const stage = useRef<Stage | null>(null);
-  const play = useGame(stage, store, screen === 'play');
+  const puzzle = screen === 'puzzle' ? PUZZLES[puzzleAt]! : null;
+  // In a puzzle the rivals only answer a wrong move, to show what is wrong with it.
+  const play = useGame(stage, store, screen === 'play' || (puzzle !== null && tried !== null && !right));
   const { session, frames, game } = play;
   const latest = useRef(game);
   latest.current = game;
@@ -150,7 +159,7 @@ export function App() {
 
   // On the start screen the town shows today's deal, before anybody has moved.
   const today = useMemo(() => newGame(3, todaySeed(new Date())), []);
-  const picture = screen === 'start' ? today : screen === 'play' ? play.settled : null;
+  const picture = screen === 'start' ? today : screen === 'replay' ? null : play.settled;
   useLayoutEffect(() => {
     if (picture) stage.current?.show(picture);
   }, [picture, stageOn]);
@@ -175,6 +184,13 @@ export function App() {
     return () => stop.abort();
   }, [finished]);
 
+  const judgedNow = tried !== null && !play.firing && !play.opening;
+  useEffect(() => {
+    if (!judgedNow || !right || latest.current?.phase === 'over') return;
+    const chime = setTimeout(() => audio.play('visit'), 400);
+    return () => clearTimeout(chime);
+  }, [judgedNow, right]);
+
   const myTurn = play.legal.size > 0;
   useEffect(() => { if (myTurn) setVisit(null); }, [myTurn]);
 
@@ -193,8 +209,16 @@ export function App() {
     enter('play');
   }
 
+  function openPuzzle(at: number) {
+    play.open(puzzleSession(PUZZLES[at]!, RIVAL_NAMES), true);
+    setPuzzleAt(at);
+    enter('puzzle');
+    setNotice(`Puzzle ${at + 1} of ${PUZZLES.length}. Find your best move.`);
+  }
+
   function show(next: typeof screen) {
     setScreen(next);
+    setTried(null);
     setPlate(null);
     setPicked(null);
     setVisit(null);
@@ -224,12 +248,23 @@ export function App() {
 
   function act(move: number) {
     if (tip && !hinted) remember(tip.id);
+    if (puzzle) {
+      const worth = judged(puzzle, game!, move);
+      setTried(worth);
+      setNotice(null);
+      if (worth.mine > worth.other && !hinted) solve(idOf(puzzle));
+    }
     setPicked(null);
     play.act(move);
   }
 
   async function hint() {
     if (!game) return;
+    if (puzzle) {
+      const move = answerTo(puzzle, game);
+      setNotice(null);
+      return setAdvice({ game, move, text: `${order(game, move)}. ${puzzle.why}` });
+    }
     const { move } = await thinker.think(game, 'coach');
     // The thought can arrive after somebody has moved or left.
     if (latest.current === game) setAdvice({ game, move, text: advise(game, move) });
@@ -278,6 +313,7 @@ export function App() {
             play.open(saved);
             enter('play');
           }}
+          onPuzzles={() => openPuzzle(nextPuzzle(PUZZLES, 0, solved))}
           onHelp={() => setPlate('help')}
         />
       ) : session && table ? (() => {
@@ -297,14 +333,21 @@ export function App() {
             game={table}
             viewSeat={viewSeat}
             homeSeat={home}
-            legal={screen === 'play' && viewSeat === table.seat ? play.legal : NOTHING}
+            legal={screen !== 'replay' && !tried && viewSeat === table.seat ? play.legal : NOTHING}
             skip={play.firing && stageOn ? () => stage.current?.skip() : null}
             deeds={deedsAt(frames, moves, at)}
             marks={marksBetween(frames, moves, screen === 'replay' ? Math.max(0, at - 1) : quiet, at)}
+            resting={tried !== null && (right || myTurn)}
             picked={picked}
             point={visit !== null ? null : shown ? pointOf(shown.better) : hinted ? pointOf(hinted.move) : tip?.point ?? null}
             message={shown ? note(advise(table, shown.better), (
               <button type="button" class="primary" onClick={() => playFrom(shown.at)}>Play on from here</button>
+            )) : puzzle && tried ? (!judgedNow ? null : right ? note(
+              `Your chances are ${tried.mine}% now. No other move gives you more than ${tried.other}%. ${puzzle.why}${PUZZLES.every((p) => solved.has(idOf(p))) ? ` You have solved all ${PUZZLES.length} puzzles.` : ''}`,
+              <button type="button" class="primary" onClick={() => openPuzzle(nextPuzzle(PUZZLES, puzzleAt + 1, solved))}>Next puzzle</button>,
+            ) : note(
+              `${game!.phase === 'over' ? `${winsText(seats, game!.winner)}.` : `Your chances are ${tried.mine}% now.`} There is a better move.`,
+              <button type="button" class="primary" onClick={() => openPuzzle(puzzleAt)}>Try again</button>,
             )) : hinted ? note(hinted.text, (
               <>
                 <button type="button" class="primary" onClick={() => act(hinted.move)}>Do it</button>
@@ -321,10 +364,10 @@ export function App() {
             tools={
               <div class="tools plate">
                 {screen === 'play' ? (
-                  <>
-                    <button type="button" aria-label="Undo" title="Undo" disabled={!play.canUndo} onClick={play.undo}><Icon name="undo" /></button>
-                    <button type="button" aria-label="Hint" title="Hint" disabled={!myTurn} onClick={() => void hint()}><Icon name="hint" /></button>
-                  </>
+                  <button type="button" aria-label="Undo" title="Undo" disabled={!play.canUndo} onClick={play.undo}><Icon name="undo" /></button>
+                ) : null}
+                {screen !== 'replay' ? (
+                  <button type="button" aria-label="Hint" title="Hint" disabled={!myTurn || tried !== null} onClick={() => void hint()}><Icon name="hint" /></button>
                 ) : null}
                 <button type="button" aria-label="Sound" title="Sound" aria-pressed={soundOn} onClick={flipSound}><Icon name={soundOn ? 'sound' : 'mute'} /></button>
                 <button type="button" aria-label="Menu" title="Menu" onClick={() => setPlate('menu')}><Icon name="menu" /></button>

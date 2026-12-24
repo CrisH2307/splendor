@@ -25,7 +25,7 @@ const seatsFor = (chairs: readonly Chair[]): Seat[] => [
     chair === 'nobody' ? [] : chair === 'friend' ? [PERSON] : [{ kind: 'computer', level: chair, name: RIVAL_NAMES[i]! }]),
 ];
 
-export function Start({ saved, fresh, flat, viewRef, soundOn, onSound, onBegin, onContinue, onHelp }: {
+export function Start({ saved, fresh, flat, viewRef, soundOn, onSound, onBegin, onContinue, onPuzzles, onHelp }: {
   saved: boolean;
   /** Nobody has played on this browser yet. */
   fresh: boolean;
@@ -36,6 +36,7 @@ export function Start({ saved, fresh, flat, viewRef, soundOn, onSound, onBegin, 
   onSound(): void;
   onBegin(seats: readonly Seat[], daily: boolean): void;
   onContinue(): void;
+  onPuzzles(): void;
   onHelp(): void;
 }) {
   const [setup, setSetup] = useState(false);
@@ -56,6 +57,7 @@ export function Start({ saved, fresh, flat, viewRef, soundOn, onSound, onBegin, 
         {fresh ? sign('First game', () => onBegin(seatsFor(FIRST), false), !saved) : sign('Quick game', () => onBegin(seatsFor(QUICK), false), !saved)}
         {sign('New game', () => setSetup(true))}
         {sign("Today's kiln", () => onBegin(seatsFor(QUICK), true))}
+        {sign('Puzzles', onPuzzles)}
         {sign('How to play', onHelp)}
       </nav>
       <button type="button" class="start-sound plate" aria-label="Sound" title="Sound" aria-pressed={soundOn} onClick={onSound}>
