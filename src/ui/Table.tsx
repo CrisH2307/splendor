@@ -94,7 +94,7 @@ export function Table(p: TableProps) {
         <p class="sr-only">{inKiln.length > 0 ? `In the kiln: ${inKiln.join(', ')}.` : 'The kiln is empty.'}</p>
         <div class={`sign${pointed('kiln')}`}><Lettering text={left === 0 ? 'The kiln is firing' : left === 1 ? 'Last spot' : `${left} of ${spots} spots left`} /></div>
         {p.skip ? <button type="button" class="skip" onClick={p.skip}>Skip</button> : null}
-        {p.message}
+        <div role="status">{p.message}</div>
       </section>
 
       <div class="field">

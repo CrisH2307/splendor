@@ -300,7 +300,7 @@ export function App() {
   const table = screen === 'replay' ? frames[replayAt] : play.table;
   const shown = screen === 'replay' && lapse?.at === replayAt ? lapse : null;
   const note = (text: string, buttons?: ComponentChildren) => (
-    <div class={`message plate${puzzle ? ' is-puzzle' : ''}`} role="status" key={text}>
+    <div class={`message plate${puzzle ? ' is-puzzle' : ''}`} key={text}>
       <p>{text}</p>
       {buttons ? <div class="message-buttons">{buttons}</div> : null}
     </div>
@@ -434,7 +434,7 @@ export function App() {
         />
       ) : null}
 
-      {notice && !inTown ? <p class="notice plate" role="status">{notice}</p> : null}
+      <div role="status">{notice && !inTown ? <p class="notice plate">{notice}</p> : null}</div>
     </div>
   );
 }
