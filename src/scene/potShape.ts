@@ -113,7 +113,7 @@ export function radiusAt(wall: Profile, y: number): number {
   return wall.at(-1)![0];
 }
 
-const SEAM_RADIUS = 0.0065;
+const SEAM_RADIUS = 0.0045;
 const SEAM_SIDES = 5;
 const CRACK_STEPS = 18;
 
@@ -124,14 +124,14 @@ export function seamPaths(recipe: PotRecipe, cracks: number): { path: V3[]; orde
   const lip = wall.at(-1)![1];
   const pieces: { path: V3[]; order: number }[] = [];
   const point = (theta: number, y: number): V3 => {
-    const r = radiusAt(wall, y) + 0.004;
+    const r = radiusAt(wall, y) + 0.002;
     return [r * Math.sin(theta), y, r * Math.cos(theta)];
   };
   for (let c = 0; c < cracks; c++) {
     const start = rng.next() * Math.PI * 2;
     const phase = rng.next() * 6;
     const depth = lip * (0.55 + rng.next() * 0.35);
-    const theta = (t: number) => start + 0.22 * Math.sin(t * 4 + phase);
+    const theta = (t: number) => start + 0.1 * Math.sin(t * 4 + phase);
     const main: V3[] = [];
     for (let s = 0; s <= CRACK_STEPS; s++) {
       const t = s / CRACK_STEPS;
