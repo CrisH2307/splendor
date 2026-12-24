@@ -20,8 +20,3 @@ test('int covers its range evenly', () => {
   for (let i = 0; i < 50_000; i++) counts[rng.int(5)]!++;
   for (const n of counts) assert.ok(Math.abs(n - 10_000) < 400, `counts were ${counts}`);
 });
-
-test('shuffle keeps every item', () => {
-  const shuffled = new Rng(3).shuffle([1, 2, 3, 4, 5, 6, 7, 8]);
-  assert.deepEqual([...shuffled].sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
-});

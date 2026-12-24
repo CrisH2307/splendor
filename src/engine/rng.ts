@@ -38,14 +38,4 @@ export class Rng {
   normal(): number {
     return Math.sqrt(-2 * Math.log(1 - this.next())) * Math.cos(2 * Math.PI * this.next());
   }
-
-  shuffle<T>(items: T[]): T[] {
-    for (let i = items.length - 1; i > 0; i--) {
-      const j = this.int(i + 1);
-      const held = items[i]!;
-      items[i] = items[j]!;
-      items[j] = held;
-    }
-    return items;
-  }
 }
