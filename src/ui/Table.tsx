@@ -116,7 +116,7 @@ export function Table(p: TableProps) {
                   </div>
                 );
               })}
-              <span class="sign is-left"><Lettering text={TIER_NAME(tier)} /><span class="deck">{game.decks[tier]!.length}<span class="sr-only"> more in the pile</span></span></span>
+              <span class="sign is-left"><Lettering text={TIER_NAME(tier)} /><span class="deck">{game.decks[tier]!.length} left</span></span>
             </div>
           ))}
         </section>
