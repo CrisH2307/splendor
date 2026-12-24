@@ -54,6 +54,14 @@ export function Table(p: TableProps) {
   const markOf = (kind: Mark['kind'], index: number) => p.marks.find((m) => m.kind === kind && m.index === index);
   const inKiln = game.kiln.map((sketch, i) => `${potName(sketch)} by ${seatName(session.seats, game.kilnSeats[i]!)}`);
 
+  // On a small screen the sketches slide over the kiln, and make room while it fires.
+  const hillside = useRef<HTMLDivElement>(null);
+  const firing = p.skip !== null;
+  useEffect(() => {
+    const el = hillside.current!;
+    el.scrollTop = firing ? 0 : el.scrollHeight;
+  }, [firing, viewSeat]);
+
   // The jar under the pointer is forgotten once the turn has passed, or its promise would stay on the bench.
   useEffect(() => setAim(null), [game]);
 
@@ -67,7 +75,7 @@ export function Table(p: TableProps) {
         {p.tools}
       </header>
 
-      <div class="hillside">
+      <div class="hillside" ref={hillside}>
       <section class="kiln" aria-label="The kiln">
         <div class="kiln-view" ref={(el) => { p.viewRef.current = el; }} />
         {p.flat ? <KilnDrawing spots={spots} pots={game.kiln.map((sketch, i) => ({ sketch, seams: game.kilnSeams[i]!, seat: game.kilnSeats[i]! }))} /> : null}
