@@ -337,6 +337,7 @@ dialog.plate::before { display: none; }
 .marks .shield { position: static; width: 24px; padding-bottom: 5px; font-size: 17px; }
 .marks .ready { position: static; width: 25px; }
 .marks .cup { --cup: 22px; }
+.advice { display: grid; gap: 6px; padding-left: 20px; list-style: disc; }
 
 .setup form { display: grid; gap: 12px; }
 .setup label { display: grid; grid-template-columns: 11px 84px minmax(0, 1fr); align-items: center; gap: 11px; font-weight: 700; }

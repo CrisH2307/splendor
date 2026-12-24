@@ -212,6 +212,13 @@ export function HelpPlate({ onClose }: { onClose: () => void }) {
         <li><Ready how="mended" /> You can pay for it with gold</li>
         <li><Pennant seat={1} /> This potter can load it too</li>
       </ul>
+      <h3>Playing well</h3>
+      <ul class="advice">
+        <li>Save for a bigger pot while your bench has room.</li>
+        <li>Do not leave the opening of the kiln to the others.</li>
+        <li>Take the glaze you need, not the fullest jar.</li>
+        <li>Look at the collectors before you choose a sketch.</li>
+      </ul>
       <button type="button" class="primary" onClick={onClose}>Close</button>
     </Dialog>
   );
