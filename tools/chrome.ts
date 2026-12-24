@@ -123,7 +123,7 @@ export async function openPage(url: string, { width, height, dark, still, flat, 
           const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
           return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height, scale: 1 };
         })()`);
-        const { data } = await send('Page.captureScreenshot', { format: 'png', clip: clip || undefined, captureBeyondViewport: true });
+        const { data } = await send('Page.captureScreenshot', { format: 'png', clip: clip || undefined, captureBeyondViewport: !!clip });
         return Buffer.from(data, 'base64');
       },
     };
