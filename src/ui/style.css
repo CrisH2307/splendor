@@ -142,6 +142,7 @@ button.quiet { border-color: transparent; background: transparent; }
 .tools button { width: 44px; min-height: 44px; padding: 0; border-color: transparent; background: transparent; }
 .tools button:hover:not(:disabled) { background: #e3eef2; }
 .tools button:disabled { opacity: 0.35; }
+.tools [aria-busy='true'] svg { opacity: 0.25; animation: ponder 0.4s 0.12s ease-in-out infinite alternate backwards; }
 
 /* A sketch is a painted postcard with its price on the white edge. It lays itself out by its own width. */
 .sketches { grid-area: field; display: grid; gap: var(--gap); align-content: start; }
@@ -407,6 +408,7 @@ select:hover { border-color: var(--ink); }
 @keyframes land { from { opacity: 0; scale: 0.4; } }
 @keyframes bump { 35% { scale: 1.24; } }
 @keyframes arrive { from { opacity: 0; translate: 0 16px; } }
+@keyframes ponder { from { opacity: 1; } }
 
 .replay { grid-area: work; display: grid; grid-template-columns: 250px minmax(0, 1fr) auto; align-items: center; gap: 22px; padding: 14px 20px; }
 .replay-text { display: flex; align-items: center; gap: 8px; min-width: 0; }

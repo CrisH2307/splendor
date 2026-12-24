@@ -67,6 +67,8 @@ export function App() {
   /** A neighbour whose workshop is on show. */
   const [visit, setVisit] = useState<number | null>(null);
   const [advice, setAdvice] = useState<{ game: Game; move: number; text: string } | null>(null);
+  /** The turn the coach is thinking about. */
+  const [asked, setAsked] = useState<Game | null>(null);
   const [tipsOn, flipTips] = useSwitch('goldseam.tips');
   /** The tips this person has already been told. */
   const [told, tell] = useWords('goldseam.told');
@@ -272,14 +274,16 @@ export function App() {
   }
 
   async function hint() {
-    if (!game) return;
+    if (!game || asked === game) return;
     if (puzzle) {
       const move = answerTo(puzzle, game);
       setNotice(null);
       return setAdvice({ game, move, text: `${order(game, move)}. ${puzzle.why}` });
     }
+    setAsked(game);
     const { move } = await thinker.think(game, 'coach');
     const why = await thinker.explain(game, move, namesOf(session!.seats));
+    setAsked((now) => (now === game ? null : now));
     // The thought can arrive after somebody has moved or left.
     if (latest.current === game) setAdvice({ game, move, text: `${order(game, move)}. ${why}` });
   }
@@ -385,7 +389,7 @@ export function App() {
                   <button type="button" aria-label="Undo" title="Undo" disabled={!play.canUndo} onClick={play.undo}><Icon name="undo" /></button>
                 ) : null}
                 {screen !== 'replay' ? (
-                  <button type="button" aria-label="Hint" title="Hint" disabled={!myTurn || tried !== null} onClick={() => void hint()}><Icon name="hint" /></button>
+                  <button type="button" aria-label="Hint" title="Hint" aria-busy={myTurn && asked === game} disabled={!myTurn || tried !== null} onClick={() => void hint()}><Icon name="hint" /></button>
                 ) : null}
                 <button type="button" aria-label="Sound" title="Sound" aria-pressed={soundOn} onClick={flipSound}><Icon name={soundOn ? 'sound' : 'mute'} /></button>
                 <button type="button" aria-label="Menu" title="Menu" onClick={() => setPlate('menu')}><Icon name="menu" /></button>
