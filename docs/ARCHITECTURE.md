@@ -4,7 +4,7 @@ Goldseam is a web page and nothing else. There is no server and no account. Ther
 sound file: every picture, letter and note is made by code in the browser. It uses two libraries, Preact for
 the page and three.js for 3D.
 
-The page is about 64 KB compressed. The painted town is another 167 KB and loads after the page.
+The page is about 65 KB compressed. The painted town is another 168 KB and loads after the page.
 
 ## Folders
 
@@ -72,9 +72,9 @@ is what the tests build on.
 ### The page never needs the town
 
 All that is needed to play stands on the page itself: sketches, jars, bench, board and the spots left in the
-kiln. The town stands behind it and arrives later. When a browser cannot draw 3D, or loses its graphics in
-the middle of a game, a drawn hillside takes over and the game goes on. `src/scene/api.ts` is everything the
-page knows about the town.
+kiln. The town stands behind it and arrives later. When a browser cannot draw 3D, a drawn hillside takes its
+place. When it loses its graphics in the middle of a game, the game goes on, and the town comes back with the
+graphics. `src/scene/api.ts` is everything the page knows about the town.
 
 ## The painted town
 
@@ -86,7 +86,8 @@ them.
   slope, on trees and walls it runs around them. The two finest layers only touch edges and details. The
   idea comes from two papers on painterly pictures [1, 2].
 - **Two lights.** The town is painted once in the morning and once at dusk. When the kiln fires, one
-  painting fades into the other.
+  painting fades into the other and the view leans in. Nothing is painted again for that. The page shows a
+  smaller part of the same painting, and the camera of the live things narrows to the same part.
 - **A still picture costs nothing.** It is painted again only when the window or the kiln changes its size.
   Pots, doors, fire and smoke are live 3D in front of it. The painting keeps its depth, so a pot can stand
   behind a painted wall.
