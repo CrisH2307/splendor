@@ -395,7 +395,7 @@ input[type='range'] { width: 100%; }
 .start-sound { position: fixed; top: 20px; right: 20px; width: 48px; min-height: 48px; padding: 0; border: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  *, ::before, ::after { animation: none !important; transition: none !important; }
 }
 
 /* Smaller windows. First the workshop folds, then the name and the signs make room for the game. */
@@ -419,7 +419,7 @@ input[type='range'] { width: 100%; }
     gap: 8px; padding: 8px 10px 10px;
     grid-template: 'top' auto 'hill' minmax(0, 1fr) 'jars' auto 'work' auto / minmax(0, 1fr);
   }
-  .hillside { grid-area: hill; display: block; overflow: hidden auto; scroll-behavior: smooth; margin: 0 -10px; padding: 0 10px; scrollbar-width: none; }
+  .hillside { grid-area: hill; display: block; overflow: hidden auto; margin: 0 -10px; padding: 0 10px; scrollbar-width: none; }
   .kiln { position: sticky; top: 0; height: clamp(160px, 25dvh, 380px); }
   .field { position: relative; z-index: 1; display: grid; gap: 10px; }
   .people { grid-area: auto; justify-self: stretch; overflow: auto hidden; margin: 0 -10px; padding: 3px 10px 8px; scrollbar-width: none; }
@@ -466,6 +466,9 @@ input[type='range'] { width: 100%; }
 
 /* Phones, either way up. */
 @media (max-width: 700px), (max-height: 560px) {
+  .is-close :is(.field, .jars, .workshop) { visibility: hidden; }
+  .is-close .kiln { position: fixed; inset: 50px 10px 10px; height: auto; }
+  .is-close .kiln-view { inset: 50px 0 20px; }
   .potter { padding: 0 11px 5px; gap: 7px; min-height: 0; }
   .start .wordmark svg, .start h1 svg { width: min(780px, 88vw, 120vh); }
   .potter::before { inset: 3px; }

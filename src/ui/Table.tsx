@@ -6,6 +6,7 @@ import { COLLECTORS } from '../engine/collectors.ts';
 import { GOLD, SKETCHES } from '../engine/content.ts';
 import { EMPTY, SLOT_TIER, canLoad, fits, held, isPleased, kilnSize, price, shortfall, type Game, type Player } from '../engine/game.ts';
 import { LOAD, LOAD_PINNED, PIN, RINSE } from '../engine/moves.ts';
+import { LOAD_SECONDS } from '../scene/timeline.ts';
 import type { Session } from '../session/session.ts';
 import { CollectorCard, Pennant, PotShelf, SketchCard, needs, range, type Finished } from './parts.tsx';
 import { GLAZE_NAME, TIER_NAME, amounts, cap, isYou, plural, potName, seatName } from './text.ts';
@@ -54,19 +55,24 @@ export function Table(p: TableProps) {
   const markOf = (kind: Mark['kind'], index: number) => p.marks.find((m) => m.kind === kind && m.index === index);
   const inKiln = game.kiln.map((sketch, i) => `${potName(sketch)} by ${seatName(session.seats, game.kilnSeats[i]!)}`);
 
-  // On a small screen the sketches slide over the kiln, and make room while it fires.
+  // Where not everything fits, the cheap sketches come first, and the kiln is a short scroll away.
   const hillside = useRef<HTMLDivElement>(null);
+  useEffect(() => { hillside.current!.scrollTop = hillside.current!.scrollHeight; }, [viewSeat]);
+
+  // Once the last pot is in, a small screen belongs to the kiln until it has opened.
   const firing = p.skip !== null;
+  const [close, setClose] = useState(false);
   useEffect(() => {
-    const el = hillside.current!;
-    el.scrollTop = firing ? 0 : el.scrollHeight;
-  }, [firing, viewSeat]);
+    if (!firing) return setClose(false);
+    const t = setTimeout(() => setClose(true), LOAD_SECONDS * 1000);
+    return () => clearTimeout(t);
+  }, [firing]);
 
   // The jar under the pointer is forgotten once the turn has passed, or its promise would stay on the bench.
   useEffect(() => setAim(null), [game]);
 
   return (
-    <div class="table">
+    <div class={`table${close ? ' is-close' : ''}`}>
       <header class="topbar">
         <Wordmark height={40} />
         <div class="potters" role="group" aria-label="Potters">
