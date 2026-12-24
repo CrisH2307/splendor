@@ -58,6 +58,7 @@ export function describe(game: Game, seat: number, out: Float32Array, at: number
     if (me.dabs[g]! > 0) kinds++;
     for (let k = 0; k < 5; k++) if (mine[g]! > k) out[at + 7 + k]! += 0.2;
   }
+  const room = rules.bench - dabs - gold;
   out[at + 6] = me.pots.length / 12;
   out[at + 12] = inside / size;
   out[at + 13] = dabs / rules.bench;
@@ -90,7 +91,7 @@ export function describe(game: Game, seat: number, out: Float32Array, at: number
       const gap = bill - me.mastery[g]! - me.dabs[g]!;
       if (gap > 0) {
         short += gap;
-        const poured = gap < jars[g]! ? gap : jars[g]!;
+        const poured = Math.min(gap, jars[g]!, room);
         if (poured > help) help = poured;
       }
       const rest = bill - mine[g]!;
