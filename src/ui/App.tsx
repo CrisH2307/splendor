@@ -77,7 +77,7 @@ export function App() {
   useEffect(() => {
     let closed = false;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    void createStage(canvas.current!, { quality: 'high', still }).then((made) => {
+    void createStage(canvas.current!, { still }).then((made) => {
       if (closed) made?.dispose();
       else {
         stage.current = made;

@@ -9,7 +9,6 @@ import { SCENE } from './hill.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const body = document.body;
-let quality: 'high' | 'low' = new URLSearchParams(location.search).has('low') ? 'low' : 'high';
 let stage: Stage | null = null;
 let turntable: Turntable | null = null;
 const params = new URLSearchParams(location.search);
@@ -75,7 +74,7 @@ function someGame(count: number): Game {
 const opening = showyOpening();
 
 async function town(): Promise<void> {
-  if (!stage) stage = await createStage($<HTMLCanvasElement>('stage'), { quality, still: params.has('still') });
+  if (!stage) stage = await createStage($<HTMLCanvasElement>('stage'), { still: params.has('still') });
   if (!stage) {
     body.insertAdjacentHTML('beforeend', '<p style="position:fixed;bottom:12px;left:12px;color:#fff">No 3D here.</p>');
     return;
@@ -129,7 +128,7 @@ async function turn(): Promise<void> {
   turntable?.show(SKETCHES.length - 4, 3);
 }
 
-/** Picks a game and a frame by URL: ?seats=2|3|4 &frame=start|table|table1180|phone &still &low. */
+/** Picks a game and a frame by URL: ?seats=2|3|4 &frame=start|table|table1180|phone &still. */
 const actions: Record<string, () => void | Promise<void>> = {
   empty: () => { game = newGame(seats, 2026); return town(); },
   some: () => { game = someGame(seats); return town(); },
@@ -140,12 +139,6 @@ const actions: Record<string, () => void | Promise<void>> = {
   skip: () => stage?.skip(),
   wall: () => { body.dataset.view = 'wall'; wall(); },
   turn: () => turn(),
-  quality: () => {
-    quality = quality === 'high' ? 'low' : 'high';
-    $('quality').setAttribute('aria-pressed', String(quality === 'low'));
-    $('quality').textContent = quality === 'high' ? 'Low quality' : 'High quality';
-    stage?.setQuality(quality);
-  },
 };
 
 document.querySelectorAll<HTMLButtonElement>('button[data-action]').forEach((button) => {

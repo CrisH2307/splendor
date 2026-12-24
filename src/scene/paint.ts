@@ -149,7 +149,6 @@ export class Painter {
   private night: THREE.WebGLRenderTarget | null = null;
   private layers: Layer[] = [];
   private key = '';
-  private factor: number;
   private readonly ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly quad = new THREE.PlaneGeometry(2, 2);
   private readonly quadScene = new THREE.Scene();
@@ -161,9 +160,8 @@ export class Painter {
   private readonly pictureMesh: THREE.Mesh;
   private readonly renderer: THREE.WebGLRenderer;
 
-  constructor(renderer: THREE.WebGLRenderer, quality: 'low' | 'high') {
+  constructor(renderer: THREE.WebGLRenderer) {
     this.renderer = renderer;
-    this.factor = quality === 'high' ? 1 : 2;
     this.blurMaterial = new THREE.ShaderMaterial({
       uniforms: { src: { value: null }, step: { value: new THREE.Vector2() } },
       vertexShader: VERTEX,
@@ -190,15 +188,9 @@ export class Painter {
     this.pictureScene.add(this.pictureMesh);
   }
 
-  /** Low quality paints a quarter of the strokes. Takes effect at the next paint. */
-  setQuality(quality: 'low' | 'high'): void {
-    this.factor = quality === 'high' ? 1 : 2;
-    this.key = '';
-  }
-
   /** Makes the targets and the stroke grids the size of the canvas drawing buffer. */
   private size(width: number, height: number): void {
-    const key = `${width}x${height}x${this.factor}`;
+    const key = `${width}x${height}`;
     if (key === this.key) return;
     this.dispose(false);
     this.key = key;
@@ -210,14 +202,9 @@ export class Painter {
     this.day = new THREE.WebGLRenderTarget(width, height, half);
     this.night = new THREE.WebGLRenderTarget(width, height, half);
     this.layers = LAYERS.map((spec) => {
-      const cell = this.cellOf(spec, unit);
+      const cell = spec.len * spec.cell * unit;
       return this.makeLayer(spec, Math.ceil(width / cell) * Math.ceil(height / cell));
     });
-  }
-
-  /** Grid spacing in pixels: a share of the stroke length, doubled at low quality. */
-  private cellOf(spec: (typeof LAYERS)[number], unit: number): number {
-    return spec.len * spec.cell * this.factor * unit;
   }
 
   private makeLayer(layer: (typeof LAYERS)[number], count: number): Layer {
@@ -285,7 +272,7 @@ export class Painter {
       renderer.autoClear = false;
       LAYERS.forEach((spec, i) => {
         const layer = this.layers[i]!;
-        const cell = this.cellOf(spec, unit);
+        const cell = spec.len * spec.cell * unit;
         const u = layer.material.uniforms;
         u.raw!.value = raw.texture;
         u.guide!.value = guide.texture;

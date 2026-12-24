@@ -451,9 +451,8 @@ export interface Hill {
 }
 
 /** The whole still panorama. Built once per stage; the picture is painted from it, never redrawn live. */
-export function buildHill(quality: 'low' | 'high'): Hill {
+export function buildHill(): Hill {
   const group = new THREE.Group();
-  const k = quality === 'high' ? 1 : 0.4;
   const dome = sky();
   const mist = haze();
   const village_ = village(56);
@@ -482,11 +481,11 @@ export function buildHill(quality: 'low' | 'high'): Hill {
     village_.windows,
     village_.chimneys,
     landmarks(),
-    forest(Math.round(7000 * k), village_.placed, { x0: -62, x1: 34, z0: -84, z1: 0 }),
-    forest(Math.round(70 * k), village_.placed, { x0: -46, x1: -18, z0: 8, z1: 18 }),
-    forest(Math.round(50 * k), village_.placed, { x0: 18, x1: 34, z0: 6, z1: 16 }),
-    bushes(Math.round(260 * k)),
-    bushes(Math.round(90 * k), { z0: 8, z1: 22 }),
+    forest(7000, village_.placed, { x0: -62, x1: 34, z0: -84, z1: 0 }),
+    forest(70, village_.placed, { x0: -46, x1: -18, z0: 8, z1: 18 }),
+    forest(50, village_.placed, { x0: 18, x1: 34, z0: 6, z1: 16 }),
+    bushes(260),
+    bushes(90, { z0: 8, z1: 22 }),
   ];
   group.add(...parts);
   return {

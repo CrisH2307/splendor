@@ -17,14 +17,10 @@ export interface Stage {
   frame(area: { x: number; y: number; width: number; height: number }): void;
   /** Called after the camera or the size changed, so labels can move. */
   onMove(listener: () => void): () => void;
-  setQuality(quality: Quality): void;
   dispose(): void;
 }
 
-export type Quality = 'low' | 'high';
-
 export interface StageOptions {
-  readonly quality: Quality;
   /** No camera moves and no long scenes. */
   readonly still: boolean;
 }

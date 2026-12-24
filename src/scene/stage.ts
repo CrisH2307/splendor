@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { kilnSize, type Game, type GameEvent } from '../engine/game.ts';
-import type { Quality, Stage, StageOptions } from './api.ts';
+import type { Stage, StageOptions } from './api.ts';
 import { buildHill, SCENE } from './hill.ts';
 import { brickTexture, buildKiln, pennant, type Kiln } from './kiln.ts';
 import { chamberY, KILN, kilnBox } from './layout.ts';
@@ -100,13 +100,12 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   };
   const worldLights = sunLight(world, 1);
   const liveLights = sunLight(live, LIVE_LIGHT);
-  worldLights.sun.castShadow = options.quality === 'high';
-  liveLights.sun.castShadow = false;
+  worldLights.sun.castShadow = true;
 
-  const hill = buildHill(options.quality);
+  const hill = buildHill();
   world.add(hill.group);
   const bricks = brickTexture();
-  const painter = new Painter(renderer, options.quality);
+  const painter = new Painter(renderer);
   const glint = glintSprite();
   live.add(glint.sprite);
 
@@ -117,8 +116,6 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   let area: Area | null = null;
   const base = new THREE.Vector3();
   const target = new THREE.Vector3();
-  let quality: Quality = options.quality;
-  let still = options.still;
   let night = 0;
   let clock = 0;
   let raf = 0;
@@ -133,7 +130,6 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   let onScreen = true;
 
   const size = () => ({ w: canvas.clientWidth || window.innerWidth, h: canvas.clientHeight || window.innerHeight });
-  const pixelScale = () => (quality === 'high' ? 1 : 0.5);
 
   /** The look at a night value: colours and strengths of the light, the sky, the fog and the windows. */
   function look(mix: number): void {
@@ -171,6 +167,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   /** Puts the camera so the whole kiln sits inside the open area, which is the whole canvas when none is set. */
   function fit(): void {
     const { w, h } = size();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const a = area ?? { x: 0, y: 0, width: w, height: h };
@@ -211,10 +208,8 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
 
   function paintNow(): void {
     repaintTimer = 0;
-    const { w, h } = size();
-    const pw = Math.max(1, Math.round(w * (window.devicePixelRatio || 1) * pixelScale()));
-    const ph = Math.max(1, Math.round(h * (window.devicePixelRatio || 1) * pixelScale()));
-    painter.paint(world, camera, (n) => look(n), pw, ph);
+    const { x, y } = renderer.getDrawingBufferSize(new THREE.Vector2());
+    painter.paint(world, camera, look, Math.max(1, x), Math.max(1, y));
     look(night);
     painted = true;
     draw();
@@ -442,18 +437,9 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   canvas.addEventListener('webglcontextlost', onLost);
   canvas.addEventListener('webglcontextrestored', onRestored);
 
-  setQuality(quality);
   setKiln(3);
   look(0);
   startLoop();
-
-  function setQuality(next: Quality): void {
-    quality = next;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'high' ? 2 : 1));
-    worldLights.sun.castShadow = quality === 'high';
-    painter.setQuality(quality);
-    paintLater();
-  }
 
   return {
     show(game) {
@@ -462,7 +448,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     },
     play(events, after) {
       drain();
-      if (still) {
+      if (options.still) {
         reconcile(after);
         return Promise.resolve();
       }
@@ -497,7 +483,6 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    setQuality,
     dispose() {
       stopLoop();
       clearTimeout(repaintTimer);
