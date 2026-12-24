@@ -8,6 +8,7 @@ import { chamberY, fireBox, KILN, kilnBox } from './layout.ts';
 import { buildPot, type Pot } from './pot.ts';
 import { Painter } from './paint.ts';
 import { landOn } from './seasons.ts';
+import { snowfall } from './snow.ts';
 import { closeAt, doorAt, firingOf, flameAt, FLIGHT_SECONDS, flightAt, glintAt, heatAt, ironAt, LOAD_SECONDS, nightAt, openSeconds, outAt, rawAt, seamsAt } from './timeline.ts';
 import { CRACK, heightAt } from './world.ts';
 
@@ -111,13 +112,16 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   const liveLights = sunLight(live, LIVE_LIGHT);
   worldLights.sun.castShadow = true;
 
-  const hill = buildHill(landOn(new Date()));
+  const land = landOn(new Date());
+  const hill = buildHill(land);
   world.add(hill.group);
   const bricks = brickTexture();
   const ember = glowTexture();
   const painter = new Painter(renderer);
   const glint = glintSprite();
   live.add(glint.sprite);
+  const snow = land.falling ? snowfall() : null;
+  if (snow) live.add(snow.flakes);
 
   let spots = 0;
   let kiln: Kiln | null = null;
@@ -191,6 +195,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       renderer.setSize(w, h, false);
       if (painted) restUntil = performance.now() + REPAINT_DELAY;
     }
+    snow?.fit(w, h, ratio);
     camera.aspect = w / h;
     const a = area ?? { x: 0, y: 0, width: w, height: h };
     const box = kilnBox(Math.max(1, spots));
@@ -459,6 +464,8 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     clock += dt;
     kiln?.update(dt, 1 / part.z);
     moveGlint(clock);
+    // Snow falls with the dusk. On the quiet table nothing moves in front of the town.
+    snow?.fall(clock, night);
     if (stale && now >= restUntil) paintNow();
     else if (busy || now - lastDraw >= FRAME_GAP) draw();
   }
@@ -548,6 +555,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       bricks.dispose();
       ember.dispose();
       glint.dispose();
+      snow?.dispose();
       painter.dispose();
       live.environment?.dispose();
       world.clear();

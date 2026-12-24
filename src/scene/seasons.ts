@@ -13,6 +13,8 @@ export interface Land {
   readonly straw: string;
   /** How far the snow comes down the mountains, against summer. */
   readonly snow: number;
+  /** Snow falls while the kiln burns. */
+  readonly falling: boolean;
 }
 
 const SUMMER: Land = {
@@ -26,6 +28,7 @@ const SUMMER: Land = {
   barn: '#5a3a2a',
   straw: '#d2cba4',
   snow: 0,
+  falling: false,
 };
 const SPRING: Land = {
   ...SUMMER,
@@ -59,6 +62,7 @@ const WINTER: Land = {
   barn: '#eef3f8',
   straw: '#eef3f8',
   snow: 9,
+  falling: true,
 };
 
 /** The season of a date, in the mountains north of the equator. */
