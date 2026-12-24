@@ -149,6 +149,14 @@ button.pill { border-radius: 999px; padding: 0 12px; min-height: 36px; }
   font-size: 12.5px;
 }
 .card.is-empty { border-style: dashed; background: transparent; width: 128px; height: 140px; }
+.card { position: relative; }
+.card.is-ready { border: 2px solid var(--ink); }
+.ready-tag {
+  position: absolute; top: 4px; left: 4px;
+  padding: 0 5px; border-radius: 4px;
+  background: var(--ink); color: var(--snow);
+  font-size: 10.5px; font-weight: 800; line-height: 16px;
+}
 .card.is-selected { border: 3px solid var(--ink); padding: 2px 2px 3px; }
 .card.is-small { width: 104px; padding: 3px; font-size: 11.5px; }
 .card-art { display: block; }
@@ -185,6 +193,9 @@ button.pill { border-radius: 999px; padding: 0 12px; min-height: 36px; }
 .kiln-open { position: relative; min-height: 0; pointer-events: none; }
 .kiln-plates { display: flex; gap: 10px; justify-content: center; align-items: flex-end; height: 100%; flex-wrap: wrap; align-content: center; }
 .kiln-plates .spot { pointer-events: auto; }
+.app[data-stage='on'] .kiln-plates { display: none; }
+.spot.is-compact { min-width: 0; padding: 3px 7px 4px; font-size: 11px; gap: 0; }
+.spot.is-compact .spot-no { font-size: 10px; }
 .sign-at { position: fixed; transform: translate(-50%, -100%); pointer-events: none; }
 .spot {
   display: grid; justify-items: center; gap: 1px;
@@ -286,10 +297,10 @@ button.pill { border-radius: 999px; padding: 0 12px; min-height: 36px; }
 .menu button { justify-content: flex-start; text-align: left; }
 
 /* Start */
-.start { position: fixed; inset: 0; display: grid; place-items: center start; padding: 24px 6vw; pointer-events: none; }
-.start-plate { width: min(440px, 92vw); padding: 30px 30px 28px; display: grid; gap: 18px; pointer-events: auto; }
+.start { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center start; padding: 24px 6vw; pointer-events: none; }
+.start-plate { width: min(440px, 92vw); max-width: 100%; padding: 30px 30px 28px; display: grid; gap: 18px; pointer-events: auto; }
 .start-plate .wordmark { margin: 0; color: var(--snow); }
-.start-plate .wordmark svg { color: var(--snow); }
+.start-plate .wordmark svg { color: var(--snow); width: 100%; height: auto; max-width: 100%; }
 .lede { margin: 0; font-size: 17px; color: var(--ink-soft); }
 .start-actions { display: grid; gap: 8px; }
 .start-actions button { justify-content: flex-start; }
@@ -297,9 +308,68 @@ button.pill { border-radius: 999px; padding: 0 12px; min-height: 36px; }
 .setup label { display: grid; gap: 4px; font-weight: 700; }
 .setup select { min-height: 44px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(20, 50, 59, 0.4); background: #fff; }
 
-/* Narrow windows and phones */
-@media (max-width: 1100px) {
-  .main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* Narrow windows, phones and short landscape screens. Nothing scrolls the page; panels scroll inside. */
+.main > *, .left, .right, .workshop > * { min-width: 0; }
+.workshop { flex-wrap: wrap; }
+.work-bench { flex: 1 1 250px; }
+.dish { min-width: 0; }
+.dish .dabs svg { width: 26px; height: 26px; }
+
+@media (max-width: 1180px) {
+  .main { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); }
   .card { width: 118px; }
   .card.is-empty { width: 118px; }
+  .card-art svg { width: 46px; height: 46px; }
+  .workshop { gap: 10px 16px; }
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .app .sign-at { display: none; }
+  .app[data-stage] .kiln-plates { display: flex; }
+  .table { gap: 8px; padding: 8px; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .topbar { flex-wrap: wrap; gap: 8px; }
+  .topbar .wordmark { display: block; }
+  .turn { order: 3; flex-basis: 100%; font-size: 16px; padding: 6px 14px; }
+  .tool { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+  .topbar > svg { height: 26px; width: auto; }
+  .main { grid-template-columns: minmax(0, 1fr); overflow-y: auto; overscroll-behavior: contain; }
+  .right { order: -1; grid-template-rows: auto auto auto; }
+  .collectors { display: flex; overflow-x: auto; padding: 6px; }
+  .collectors .collector { flex: 0 0 200px; }
+  .kiln-open { min-height: 150px; }
+  .left { flex: 0 0 auto; }
+  .terrace { flex: 0 0 auto; }
+  .row { overflow-x: auto; }
+  .dishes { overflow-x: auto; justify-content: flex-start; }
+  .dish { flex: 0 0 92px; }
+  .workshop { max-height: 34vh; overflow-y: auto; gap: 8px 12px; padding: 8px 10px; }
+  .work-bench, .work-mastery, .work-pins, .work-shelf { flex: 1 1 100%; }
+  .work-renown { flex: 0 0 auto; min-width: 0; }
+  .work-renown .renown { font-size: 34px; }
+  .act { left: 8px; right: 8px; min-width: 0; }
+  .replay-bar { grid-template-columns: 1fr; }
+  .scrim.light { padding: 60px 8px 8px; place-items: start center; }
+  .start { place-items: end center; padding: 16px; }
+  .start-plate { width: 100%; padding: 22px; }
+}
+
+@media (max-height: 520px) {
+  .app .sign-at { display: none; }
+  .app[data-stage] .kiln-plates { display: flex; }
+  .main { align-items: start; }
+  .left { min-height: auto; }
+  .table { gap: 6px; padding: 6px 10px; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .tool { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+  .main { overflow-y: auto; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+  .collectors { display: none; }
+  .card { width: 108px; padding: 3px; font-size: 11px; }
+  .card-art svg { width: 46px; height: 46px; }
+  .terrace { padding: 6px 8px; }
+  .terrace-head b { font-size: 14px; }
+  .dish { min-height: 58px; }
+  .dish .dabs svg { width: 22px; height: 22px; }
+  .workshop { max-height: 40vh; overflow-y: auto; padding: 6px 10px; }
+  .work-renown .renown { font-size: 30px; }
+  .turn { font-size: 16px; padding: 5px 12px; }
+  .act { bottom: calc(100% + 6px); }
 }
