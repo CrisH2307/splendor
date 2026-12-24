@@ -207,13 +207,16 @@ recipe. Never draw a pot by hand.
 - **Sketch.** A postcard: the pot in its landscape, with its price on the white edge. The landscape says how high the clay
   was dug: meadow, rock or snow. A brick mark means you can pay for it, a white mark with a seam means you can pay
   with gold. Below 100 pixels it drops its name and sets the price in two columns.
-- **Sign.** On the start page signs are the menu, on one post. At the table they name rows and tell the state of the kiln.
+- **Sign.** On the start page signs are the menu, on one post, or on two when a phone lies on its side. At the table
+  they name rows and tell the state of the kiln.
 - **Potter.** Name, last action, renown, and a line that fills on the way to eighteen.
 - **Jar.** The glaze stands as high in the glass as there are dabs in it. Nine fill it.
 - **Collector.** A portrait, a shield, and what they wish for. Wishes that are met are solid, the others are pale.
 - **Buttons.** White with a thin line. The one main action is brick. Quiet buttons have no box until you point at them.
   They are 42 high or more, and the tools on a phone 40. Only a few small ones are lower, down to 30.
 - **Tips and hints.** One short plate, and a dashed ink outline round the thing it talks about. A sign turns to ink instead.
+  A puzzle asks its question and gives its answer on the same plate.
+- **Cabinet.** Five shelves, one for each glaze. A pot you made has its colours, one still to be made is raw clay.
 - **Chart of chances.** Bands in the seat colours that always add up to the whole height, with two pixels of snow between
   them. The numbers stand below in ink, next to the name.
 
