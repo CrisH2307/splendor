@@ -109,7 +109,7 @@ function Well({ pot, tilt }: { pot: PotRecipe; tilt: number }) {
   });
   return (
     <g>
-      <ellipse cx="0" cy={f(-yLip * K)} rx={f(rw)} ry={f(rw * tilt)} fill={tone.pool} opacity="0.35" stroke={tone.pool} stroke-width="1.4" />
+      <ellipse cx="0" cy={f(-yLip * K)} rx={f(rw)} ry={f(rw * tilt)} fill={tone.pool} opacity="0.55" stroke={tone.pool} stroke-width="1.8" />
       {dots}
     </g>
   );
