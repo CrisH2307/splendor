@@ -1,0 +1,13 @@
+{
+  "name": "Goldseam",
+  "short_name": "Goldseam",
+  "description": "Two to four potters share one kiln. A strategy game about glaze, fire and mending with gold.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#8fc3e8",
+  "theme_color": "#8fc3e8",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
