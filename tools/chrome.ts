@@ -47,6 +47,8 @@ export async function openPage(url: string, { width, height, dark, still, flat, 
     const gone = new Promise((done) => chrome.once('exit', done));
     chrome.kill();
     await gone;
+    // A helper of Chrome that lives on would hold this pipe open, and the script would never end.
+    chrome.stderr.destroy();
     rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   };
 
