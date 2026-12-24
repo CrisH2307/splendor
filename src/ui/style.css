@@ -399,7 +399,7 @@ input[type='range'] { width: 100%; }
 /* Smaller windows. First the workshop folds, then the name and the signs make room for the game. */
 @media (max-width: 1240px) {
   .workshop { grid-template: 'own bench board' auto 'own learned board' auto / auto minmax(0, 1fr) auto; }
-  .tray { --hole: clamp(24px, calc((100vw - 610px) / 12), 40px); }
+  .tray { --hole: clamp(18px, calc((100vw - 640px) / 12), 40px); gap: clamp(3px, 0.5vw, 6px); }
   .learned { display: flex; align-items: center; gap: 14px; }
   .lesson { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; }
   .lesson svg { width: 22px; height: 22px; }
@@ -426,12 +426,40 @@ input[type='range'] { width: 100%; }
   .collector:last-child { margin-right: auto; }
   .sketches { grid-area: auto; justify-items: center; padding-bottom: 4px; }
   .topbar { display: grid; }
-  .potter { min-height: 48px; max-width: none; }
+  .potter { min-height: 58px; max-width: none; padding-bottom: 8px; }
   .tools { position: absolute; z-index: 2; right: 10px; top: 64px; }
   .kiln > .sign { height: 34px; font-size: 16px; }
   .skip { top: 52px; }
+  /* The jars stand where the shelf would be, so the pots move into the workshop. */
+  .workshop { grid-template: 'own bench board' auto 'own learned board' auto 'shelf shelf board' auto / auto minmax(0, 1fr) auto; }
+  .workshop .shelf { grid-area: shelf; position: static; --pot: 54px; max-width: none; }
+  .workshop .shelf:empty { display: none; }
   .message { top: 58px; left: 0; max-width: none; }
   .opening { inset: 8px 8px auto; max-height: calc(100dvh - 16px); max-width: none; }
+  .hill {
+    background:
+      radial-gradient(150% 40% at 20% 112%, #7daa4b 0 60%, transparent 60.4%),
+      radial-gradient(400% 130% at 76% 114%, #3e7b47 0 72%, transparent 72.2%),
+      radial-gradient(90% 100% at 6% 100%, #17463c 0 72%, transparent 72.3%),
+      linear-gradient(#2e6db4 0%, #8fc3e8 18%, #ddeff6 34%);
+  }
+  .start-view { left: 24vw; right: 4vw; top: 54vh; bottom: 8vh; }
+  .start-sound { top: auto; bottom: 20px; }
+}
+
+/* Upright tablets: every sketch stays in sight, so the cards share the height that is left. */
+@media (max-aspect-ratio: 1/1) and (min-width: 701px) {
+  .table {
+    --card-h: clamp(102px, calc((76dvh - 400px) / 3.9), 200px);
+    --card-w: calc(var(--card-h) * 0.76);
+  }
+  .kiln { height: clamp(180px, calc(100dvh - 818px), 24dvh); }
+  .kiln-view { inset: 44px 0 6px; }
+  .jars { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .collector { width: max(106px, calc(var(--card-w) * 0.87)); height: max(112px, calc(var(--card-h) * 0.9)); }
+  .board { --card-w: 72px; --card-h: 88px; }
+  .learned { gap: 10px; }
+  .lessons { gap: 8px; }
 }
 
 /* Phones, either way up. */
