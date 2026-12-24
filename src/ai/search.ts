@@ -20,6 +20,8 @@ export interface Budget {
   readonly curiosity?: number;
   /** How much worse a move must seem before it is mostly ignored. */
   readonly doubt?: number;
+  /** Starts with one of these moves, and leaves the others out. */
+  readonly among?: readonly number[];
 }
 
 export interface Thought {
@@ -51,7 +53,7 @@ function nameOf(game: Game, move: number): number {
   return 3000 + move;
 }
 
-export function search(game: Game, w: Float32Array, rng: Rng, { rounds, millis, curiosity = 1.1, doubt = 0.05 }: Budget): Thought {
+export function search(game: Game, w: Float32Array, rng: Rng, { rounds, millis, curiosity = 1.1, doubt = 0.05, among = legalMoves(game) }: Budget): Thought {
   const seats = game.players.length;
   const root: Node = new Map();
   const win = new Float64Array(seats);
@@ -74,7 +76,7 @@ export function search(game: Game, w: Float32Array, rng: Rng, { rounds, millis, 
       }
       const seat = now.seat;
       const fresh = node.size === 0;
-      const moves = legalMoves(now);
+      const moves = node === root ? among : legalMoves(now);
       const edges: Edge[] = [];
       let pulls = 0;
       let top = -1;
@@ -121,7 +123,7 @@ export function search(game: Game, w: Float32Array, rng: Rng, { rounds, millis, 
     done++;
   }
 
-  const found = legalMoves(game).map((move) => {
+  const found = among.map((move) => {
     const { guess, total, visits } = root.get(nameOf(game, move))!;
     return { move, visits, win: (guess + total) / (1 + visits) };
   });
