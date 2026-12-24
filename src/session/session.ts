@@ -83,7 +83,7 @@ export interface KeyValue {
   removeItem(key: string): void;
 }
 
-export const SAVE_KEY = 'goldseam.game';
+const SAVE_KEY = 'goldseam.game';
 
 export function saveSession(store: KeyValue, session: Session): void {
   store.setItem(SAVE_KEY, JSON.stringify(session));
