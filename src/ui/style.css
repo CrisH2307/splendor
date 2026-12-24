@@ -599,6 +599,7 @@ input[type='range'] { width: 100%; }
   .people { gap: 5px; justify-self: stretch; overflow: auto hidden; margin: 0 -9px 0 0; padding: 0 9px 6px 0; scrollbar-width: none; }
   .jars { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .kiln > .sign { top: 0; height: 30px; font-size: 14px; }
+  .notice { inset: auto 14px 12px auto; translate: none; }
   .kiln-view { inset: 0 0 0 30%; }
   .skip { top: 0; }
   .message { position: fixed; z-index: 12; inset: 7px 9px auto; max-width: none; min-height: 46px; padding: 5px 7px 5px 15px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; font-size: 15px; line-height: 1.25; }
