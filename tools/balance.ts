@@ -1,11 +1,12 @@
 /**
  * Seats the trained network in every chair, plays many games and reports how fair and how
- * lively the game is.
+ * lively the game is, and how far the network's chances to win can be trusted.
  *
  *   node tools/balance.ts [--games 2000] [--seats 2] [--threads 4]
  */
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { judge } from '../src/ai/net.ts';
 import { rank } from '../src/ai/policy.ts';
 import { loadWeights } from '../src/ai/weights.ts';
 import { COLLECTORS } from '../src/engine/collectors.ts';
@@ -49,6 +50,10 @@ export interface Report {
   loadedByWinner: number[];
   offered: number[];
   visited: number[];
+  /** Per tenth of the scale: how often the network gave a chance like that, their sum, and how often it came true. */
+  told: number[];
+  toldSum: number[];
+  cameTrue: number[];
 }
 
 /** The number of the price pattern a sketch was made from. */
@@ -74,7 +79,7 @@ export function measure({ seats, games, first, deck }: Job): Report {
     games: 0, unfinished: 0, turns: 0, openings: 0, seatWins: zeros(seats), halfway: 0, halfwayWon: 0, leadChanges: 0, gap: 0,
     gathers: 0, pins: 0, loads: 0, rinses: 0, sources: zeros(3), winnerPots: zeros(3), winnerGlazes: zeros(5), winnerForms: zeros(5),
     shown: zeros(patterns), loaded: zeros(patterns), loadedByWinner: zeros(patterns),
-    offered: zeros(COLLECTORS.length), visited: zeros(COLLECTORS.length),
+    offered: zeros(COLLECTORS.length), visited: zeros(COLLECTORS.length), told: zeros(10), toldSum: zeros(10), cameTrue: zeros(10),
   };
   for (let seed = first; seed < first + games; seed++) {
     const rng = new Rng(seed);
@@ -82,8 +87,12 @@ export function measure({ seats, games, first, deck }: Job): Report {
     const guests = [...game.collectors];
     const leads: number[] = [];
     const log: GameEvent[] = [];
+    const told: number[][] = [];
+    const win = new Float64Array(seats);
     while (game.phase !== 'over' && game.turn < TURN_LIMIT) {
       for (const id of game.table) if (id >= 0) r.shown[patternOf(id)]!++;
+      judge(game, w, win);
+      told.push(Array.from(win));
       const ranked = rank(game, w, rng).map(({ move, win }) => ({ move, score: win - SLIP * Math.log(-Math.log(rng.next() || 0.5)) }));
       step(game, ranked.reduce((a, b) => (b.score > a.score ? b : a)).move, log);
       if (log.some((e) => e.t === 'open')) {
@@ -106,6 +115,14 @@ export function measure({ seats, games, first, deck }: Job): Report {
     r.turns += game.turn + 1;
     r.openings += leads.length;
     r.seatWins[game.winner]!++;
+    for (const row of told) {
+      row.forEach((chance, seat) => {
+        const tenth = Math.min(9, Math.floor(chance * 10));
+        r.told[tenth]!++;
+        r.toldSum[tenth]! += chance;
+        if (seat === game.winner) r.cameTrue[tenth]!++;
+      });
+    }
     for (const id of guests) r.offered[id]!++;
     const middle = leads[Math.floor(leads.length / 2) - 1] ?? -1;
     if (middle >= 0) {
@@ -159,6 +176,9 @@ function print(r: Report, seats: number): void {
   console.log(`          ${TIERS.map((name, t) => `${name} ${each(r.winnerPots[t]!)}`).join('  ')}`);
   console.log(`          ${spread(GLAZES, r.winnerGlazes)}`);
   console.log(`          ${spread(FORMS, r.winnerForms)}`);
+  const trust = r.told.map((n, i) => `${pc(r.toldSum[i]! / n)} came true ${pc(r.cameTrue[i]! / n)}`);
+  console.log(`chances   ${trust.slice(0, 5).join(', ')}`);
+  console.log(`          ${trust.slice(5).join(', ')}`);
   console.log('sketches  renown and price, loads per 100 turns on the table, share of its loads made by the winner');
   PATTERNS.flat().forEach(({ renown, cost }, p) => {
     console.log(`          ${renown}  ${cost.join(' ')}   ${((100 * r.loaded[p]!) / r.shown[p]!).toFixed(1).padStart(5)}   ${pc(r.loadedByWinner[p]! / r.loaded[p]!)}`);
