@@ -86,12 +86,21 @@ function growSeams(geometry: THREE.BufferGeometry, full: Uint32Array, ranges: re
 /** A pot for a sketch. `seams` is how many gold seams it has; four is the most drawn. */
 export function buildPot(sketchId: number, seams: number): Pot {
   const recipe = recipeOf(sketchId);
-  const { glaze } = SKETCHES[sketchId]!;
+  const { glaze, form } = SKETCHES[sketchId]!;
   const cracks = Math.min(4, seams);
   const shape = buildPotShape(recipe, cracks);
   const uniforms: Uniforms = { uRaw: { value: 1 }, uHeat: { value: 0 } };
   const disposables: { dispose(): void }[] = [];
   const group = new THREE.Group();
+  // A plate stands on its foot, face to the viewer and leaning back 12 degrees, so its well shows.
+  const upright = form === 4;
+  const rim = Math.max(...recipe.wall.map(([r]) => r));
+  const tilt = new THREE.Group();
+  if (upright) {
+    tilt.rotation.x = Math.PI / 2 - (12 * Math.PI) / 180;
+    tilt.position.y = rim;
+  }
+  group.add(tilt);
 
   const painted = paintGlaze(recipe, bodyProfile(recipe));
   const colour = texture(painted.colour, 256, true);
@@ -100,14 +109,14 @@ export function buildPot(sketchId: number, seams: number): Pot {
   const body = new THREE.Mesh(shape.body, bodyMaterial);
   body.castShadow = true;
   body.receiveShadow = true;
-  group.add(body);
+  tilt.add(body);
   disposables.push(shape.body, colour, rough, bodyMaterial);
 
   if (shape.plain) {
     const plainMaterial = ceramic(uniforms, { color: GLAZE_TONES[glaze]!.body, roughness: 0.2 });
     const plain = new THREE.Mesh(shape.plain, plainMaterial);
     plain.castShadow = true;
-    group.add(plain);
+    tilt.add(plain);
     disposables.push(shape.plain, plainMaterial);
   }
 
@@ -118,7 +127,7 @@ export function buildPot(sketchId: number, seams: number): Pot {
     const seamMaterial = new THREE.MeshStandardMaterial({
       color: GOLD_TONES.body, metalness: 0.55, roughness: 0.3, emissive: GOLD_TONES.body, emissiveIntensity: 0.18, side: THREE.DoubleSide,
     });
-    group.add(new THREE.Mesh(seamGeometry, seamMaterial));
+    tilt.add(new THREE.Mesh(seamGeometry, seamMaterial));
     disposables.push(seamGeometry, seamMaterial);
     grow = (amount) => growSeams(seamGeometry, full, shape.seamRanges, cracks, amount);
     grow(0);
@@ -126,7 +135,7 @@ export function buildPot(sketchId: number, seams: number): Pot {
 
   return {
     group,
-    top: recipe.height,
+    top: upright ? 2 * rim : recipe.height,
     set(raw, heat) {
       uniforms.uRaw.value = raw;
       uniforms.uHeat.value = heat;
