@@ -12,24 +12,25 @@ type Chair = Level | 'friend' | 'nobody';
 
 const HOW_HARD: Record<Level, string> = { apprentice: 'easy', journeyman: 'medium', master: 'hard', elder: 'very hard' };
 
-const QUICK: readonly Chair[] = ['journeyman', 'journeyman', 'nobody'];
-/** Kinder rivals while the tips explain the game. */
-const FIRST: readonly Chair[] = ['apprentice', 'apprentice', 'nobody'];
+/** Today's kiln has the same rivals for everybody. */
+const TODAY: readonly Chair[] = ['journeyman', 'journeyman'];
 
 /** Pots for the kiln on the start screen: a vase, a teapot and a plate. */
 const SHOWN = [5, 11, 16].map((sketch, seat) => ({ sketch, seams: seat === 1 ? 2 : 0, seat }));
 
 /** The first potter is always the person at this screen. */
-const seatsFor = (chairs: readonly Chair[]): Seat[] => [
+export const seatsFor = (chairs: readonly Chair[]): Seat[] => [
   PERSON,
   ...chairs.flatMap((chair, i): Seat[] =>
     chair === 'nobody' ? [] : chair === 'friend' ? [PERSON] : [{ kind: 'computer', level: chair, name: RIVAL_NAMES[i]! }]),
 ];
 
-export function Start({ saved, fresh, pots, flat, viewRef, soundOn, onSound, onBegin, onContinue, onPuzzles, onPots, onHelp }: {
+export function Start({ saved, fresh, rivals, pots, flat, viewRef, soundOn, onSound, onQuick, onBegin, onContinue, onPuzzles, onPots, onHelp }: {
   saved: boolean;
   /** Nobody has played on this browser yet. */
   fresh: boolean;
+  /** Who comes to a quick game. */
+  rivals: readonly Level[];
   /** The pots in the cabinet, the newest one last. */
   pots: ReadonlyMap<number, number>;
   /** This browser cannot draw the town in 3D. */
@@ -37,6 +38,7 @@ export function Start({ saved, fresh, pots, flat, viewRef, soundOn, onSound, onB
   viewRef: { current: HTMLElement | null };
   soundOn: boolean;
   onSound(): void;
+  onQuick(): void;
   onBegin(seats: readonly Seat[], daily: boolean): void;
   onContinue(): void;
   onPuzzles(): void;
@@ -44,7 +46,7 @@ export function Start({ saved, fresh, pots, flat, viewRef, soundOn, onSound, onB
   onHelp(): void;
 }) {
   const [setup, setSetup] = useState(false);
-  const [chairs, setChairs] = useState<readonly Chair[]>(QUICK);
+  const [chairs, setChairs] = useState<readonly Chair[]>(RIVAL_NAMES.map((_, i) => rivals[i] ?? 'nobody'));
   const newest = [...pots.keys()].at(-1);
   const seat = (i: number, chair: Chair) => setChairs((all) => all.with(i, chair));
   /** The seat in the game, which gives a potter their name and colour. Empty chairs do not count. */
@@ -61,9 +63,9 @@ export function Start({ saved, fresh, pots, flat, viewRef, soundOn, onSound, onB
       </header>
       <nav class="signpost" aria-label="Start">
         {saved ? sign('Continue', onContinue, true) : null}
-        {fresh ? sign('First game', () => onBegin(seatsFor(FIRST), false), !saved) : sign('Quick game', () => onBegin(seatsFor(QUICK), false), !saved)}
+        {sign(fresh ? 'First game' : 'Quick game', onQuick, !saved)}
         {sign('New game', () => setSetup(true))}
-        {sign("Today's kiln", () => onBegin(seatsFor(QUICK), true))}
+        {sign("Today's kiln", () => onBegin(seatsFor(TODAY), true))}
         {sign('Puzzles', onPuzzles)}
         {sign('How to play', onHelp)}
       </nav>

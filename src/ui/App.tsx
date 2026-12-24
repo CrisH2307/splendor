@@ -10,6 +10,7 @@ import { LAND } from '../scene/seasons.ts';
 import { cabinetOf, withWords, wordOf } from '../session/cabinet.ts';
 import { decode, encode } from '../session/code.ts';
 import { tipFor } from '../session/guide.ts';
+import { LADDER, climb, rungOf } from '../session/ladder.ts';
 import { PUZZLES } from '../session/puzzles.data.ts';
 import { answerTo, idOf, judged, nextPuzzle, puzzleSession } from '../session/puzzles.ts';
 import { review, type Lapse } from '../session/review.ts';
@@ -19,9 +20,9 @@ import { useKeptFocus } from './focus.ts';
 import { EndPlate, HelpPlate, MenuPlate, OpeningPlate, PotPlate } from './Plates.tsx';
 import type { Finished } from './parts.tsx';
 import { ReplayBar } from './Replay.tsx';
-import { Start } from './Start.tsx';
+import { Start, seatsFor } from './Start.tsx';
 import { Table } from './Table.tsx';
-import { RIVAL_NAMES, namesOf, order, seatName, winsText } from './text.ts';
+import { RIVAL_NAMES, namesOf, order, rivalsText, seatName, winsText } from './text.ts';
 import { deedsAt, marksBetween, pointOf } from './traces.ts';
 import { useGame } from './useGame.ts';
 
@@ -83,6 +84,11 @@ export function App() {
   /** Every pot that ever came home to somebody at this screen. */
   const [made, collect] = useWords('goldseam.pots');
   const pots = useMemo(() => cabinetOf(made), [made]);
+  /** Where the person at this screen stands among the rivals, and the last game that counted for it. */
+  const [rung, setRung] = useState(() => rungOf(store.getItem('goldseam.rung')));
+  const [climbed, setClimbed] = useState<{ session: Session; by: number } | null>(null);
+  /** Nobody has played on this browser yet. */
+  const fresh = tipsOn && told.size === 0;
   /** What the move is worth that somebody tried in a puzzle, and the position it was tried in. */
   const [tried, setTried] = useState<ReturnType<typeof judged> & { from: Game | null } | null>(null);
   const right = tried !== null && tried.mine > tried.other;
@@ -194,6 +200,15 @@ export function App() {
   }, [finished]);
 
   useEffect(() => {
+    if (!finished || climbed?.session === finished) return;
+    const next = climb(rung, finished.seats, game!.winner);
+    if (next === null) return;
+    setRung(next);
+    store.setItem('goldseam.rung', String(next));
+    setClimbed({ session: finished, by: next - rung });
+  }, [finished]);
+
+  useEffect(() => {
     if (screen !== 'play' || !session || !play.settled) return;
     collect(...play.settled.players.flatMap((p, seat) => (session.seats[seat]!.kind === 'person' ? p.pots.map((sketch, i) => wordOf(sketch, p.seams[i]!)) : [])));
   }, [play.settled]);
@@ -222,6 +237,13 @@ export function App() {
   function begin(seats: readonly Seat[], seed: number) {
     play.open(newSession(seats, seed));
     enter('play');
+  }
+
+  /** Against rivals that fit the person at this screen. */
+  function quick() {
+    const seats = seatsFor(LADDER[rung]!);
+    begin(seats, randomSeed());
+    if (!fresh) setNotice(`${rivalsText(seats)}.`);
   }
 
   function openPuzzle(at: number) {
@@ -318,12 +340,14 @@ export function App() {
       {screen === 'start' ? (
         <Start
           saved={loadSession(store) !== null}
-          fresh={tipsOn && told.size === 0}
+          fresh={fresh}
+          rivals={LADDER[rung]!}
           pots={pots}
           flat={town === 'off'}
           viewRef={view}
           soundOn={soundOn}
           onSound={flipSound}
+          onQuick={quick}
           onBegin={(seats, daily) => {
             begin(seats, daily ? todaySeed(new Date()) : randomSeed());
             if (daily) setNotice('Everybody gets this same deal today.');
@@ -416,7 +440,7 @@ export function App() {
 
       {screen === 'play' && session && game?.phase === 'over' && !play.opening && !play.acting ? (
         <EndPlate session={session} frames={frames} lapses={verdict?.session === session ? verdict.lapses : null}
-          onAgain={() => begin(session.seats, randomSeed())} onWatch={watch} onCopy={() => void copyLink()} onLeave={leave} onPot={setPot} />
+          onAgain={() => (climbed?.session === session ? quick() : begin(session.seats, randomSeed()))} onWatch={watch} onCopy={() => void copyLink()} onLeave={leave} onPot={setPot} />
       ) : null}
       {plate === 'pots' ? <CabinetPlate pots={pots} onPot={setPot} onClose={() => setPlate(null)} /> : null}
       {pot ? <PotPlate pot={pot} onClose={() => setPot(null)} /> : null}

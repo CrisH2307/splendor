@@ -1,3 +1,4 @@
+import type { Level } from '../ai/levels.ts';
 import type { Seat } from '../session/session.ts';
 import { FORMS, GLAZES, GOLD, SKETCHES, TIERS } from '../engine/content.ts';
 import { fits, type Game } from '../engine/game.ts';
@@ -63,6 +64,16 @@ export function seatName(seats: readonly Seat[], seat: number): string {
 export const namesOf = (seats: readonly Seat[]): string[] => seats.map((_, seat) => seatName(seats, seat));
 
 export const winsText = (seats: readonly Seat[], seat: number): string => (isYou(seats, seat) ? 'You win' : `${seatName(seats, seat)} wins`);
+
+const MANY: Record<Level, string> = { apprentice: 'apprentices', journeyman: 'journeymen', master: 'masters', elder: 'elders' };
+
+/** "Rook and Wren are journeymen", or "Rook is a master, Wren is a journeyman". */
+export function rivalsText(seats: readonly Seat[]): string {
+  const rivals = seats.flatMap((seat) => (seat.kind === 'computer' ? [seat] : []));
+  return rivals.length > 1 && rivals.every(({ level }) => level === rivals[0]!.level)
+    ? `${listOf(rivals.map(({ name }) => name))} are ${MANY[rivals[0]!.level]}`
+    : rivals.map(({ name, level }) => `${name} is ${withArticle(level)}`).join(', ');
+}
 
 /** Names for the computer potters, in seat order. */
 export const RIVAL_NAMES = ['Rook', 'Wren', 'Sable'] as const;
