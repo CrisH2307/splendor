@@ -72,10 +72,14 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   // Haze only reaches the far country; the meadow in front stays its own colour, even from a phone's low view.
   world.fog = new THREE.Fog(SCENE.skyLow, 150, 420);
   const live = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  live.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   live.environmentIntensity = 0.35;
-  pmrem.dispose();
+  /** What the glazes mirror. The graphics card holds the only copy, so it is made again when the card forgets it. */
+  const lightRoom = () => {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    live.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+  };
+  lightRoom();
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 2000);
   const sunLight = (scene: THREE.Scene, share: number) => {
@@ -424,6 +428,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     stopLoop();
   };
   const onRestored = () => {
+    lightRoom();
     paintLater();
     startLoop();
   };
