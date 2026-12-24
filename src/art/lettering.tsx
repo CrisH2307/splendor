@@ -137,13 +137,16 @@ export function Lettering({ text, weight = 9.4, edge }: { text: string; weight?:
 }
 
 /** One crack through the whole name, with side cracks. Only the clay shows it. */
-const SEAM = 'M-8 47L14 37L24 41L45 25L60 31L83 18L98 33L113 27L131 41L151 31L163 43L186 30L203 37L219 22L236 36L252 29L271 42L290 27L304 33L326 14'
-  + 'M45 25L41 9M98 33L93 56M131 41L137 58M186 30L181 14M236 36L240 57M290 27L287 8M163 43L160 58';
+const CRACK = 'M-8 47L14 37L24 41L45 25L60 31L83 18L98 33L113 27L131 41L151 31L163 43L186 30L203 37L219 22L236 36L252 29L271 42L290 27L304 33L326 14';
+const BRANCHES = 'M45 25L41 9M98 33L93 56M131 41L137 58M186 30L181 14M236 36L240 57M290 27L287 8M163 43L160 58';
 
 /** The name of the game: white coils with a deep blue edge, broken once and mended with one gold seam. */
 export function Wordmark({ height = 40 }: { height?: number }) {
   const { places, width } = layOut('Goldseam', 1.6);
   const clay = useId();
+  // Small, only the one long crack stays legible.
+  const small = height < 60;
+  const seam = small ? CRACK : CRACK + BRANCHES;
   const coils = places.map(({ x, d }, i) => <path key={i} d={d} transform={`translate(${x.toFixed(1)} 0)`} />);
   return (
     <svg class="wordmark" height={height} viewBox={`-3 -2 ${(width + 6).toFixed(1)} 66`} role="img" aria-label="Goldseam" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -153,8 +156,8 @@ export function Wordmark({ height = 40 }: { height?: number }) {
       <g stroke="#16336b" stroke-width="15.6">{coils}</g>
       <g stroke="#ffffff" stroke-width="9.6">{coils}</g>
       <g mask={`url(#${clay})`}>
-        <path d={SEAM} stroke={GOLD_TONES.pool} stroke-width="4.6" />
-        <path d={SEAM} stroke={GOLD_TONES.body} stroke-width="3" />
+        <path d={seam} stroke={GOLD_TONES.pool} stroke-width={small ? 0 : 4.6} />
+        <path d={seam} stroke={GOLD_TONES.body} stroke-width={small ? 3.6 : 3} />
       </g>
     </svg>
   );
