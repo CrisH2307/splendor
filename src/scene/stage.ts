@@ -6,13 +6,41 @@ import { buildHill, SCENE } from './hill.ts';
 import { brickTexture, buildKiln, pennant, type Kiln } from './kiln.ts';
 import { kilnBox } from './layout.ts';
 import { buildPot, type Pot } from './pot.ts';
-import { doorAt, firingOf, flameAt, flightAt, heatAt, OPEN_SECONDS, rawAt, seamsAt } from './timeline.ts';
+import { Painter } from './paint.ts';
+import { doorAt, firingOf, flameAt, flightAt, glintAt, heatAt, nightAt, openSeconds, rawAt, seamsAt } from './timeline.ts';
+import { CRACK, heightAt } from './world.ts';
 
-const FOV = 28;
+const FOV = 32;
 const LOAD_SECONDS = 0.7;
+const REPAINT_DELAY = 150;
+const FRAME_GAP = 1000 / 30;
 /** Which way each potter's pots fly: seat 0 down toward the viewer, the others to the right. */
 const FLIGHT: readonly THREE.Vector3[] = [new THREE.Vector3(0.8, -7, 6), new THREE.Vector3(16, 0.6, 2), new THREE.Vector3(16, 1.6, -1), new THREE.Vector3(16, 2.4, -2)];
-const VIEW = new THREE.Vector3(-0.25, 0.07, 1).normalize();
+const VIEW = new THREE.Vector3(-0.2, 0.06, 1).normalize();
+
+/** Light for morning and for dusk, mixed by the night value. */
+const MORNING = {
+  hemiSky: new THREE.Color('#cfe6ff'),
+  hemiGround: new THREE.Color('#7a6f8c'),
+  hemi: 1.6,
+  sunColour: new THREE.Color('#ffe2b0'),
+  sun: 2.8,
+  top: new THREE.Color(SCENE.skyTop),
+  mid: new THREE.Color(SCENE.skyMid),
+  low: new THREE.Color(SCENE.skyLow),
+  windows: new THREE.Color('#3a4a5c'),
+} as const;
+const DUSK = {
+  hemiSky: new THREE.Color('#4a63a8'),
+  hemiGround: new THREE.Color('#2a3358'),
+  hemi: 1.7,
+  sunColour: new THREE.Color('#ffb070'),
+  sun: 0.7,
+  top: new THREE.Color('#101c4a'),
+  mid: new THREE.Color('#2b4a86'),
+  low: new THREE.Color('#7e8fbf'),
+  windows: new THREE.Color('#ffd27a'),
+} as const;
 
 interface Slot {
   readonly sketch: number;
@@ -31,38 +59,50 @@ interface Step {
 
 type Area = { x: number; y: number; width: number; height: number };
 
-/** Builds the whole stage on one canvas. Called only when the browser can draw 3D. */
+/** Builds the stage on one canvas: a still painting with the live things on top. Called only when the browser can draw 3D. */
 export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): Stage {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.autoClear = false;
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(SCENE.skyLow, 80, 260);
+  const world = new THREE.Scene();
+  world.fog = new THREE.Fog(SCENE.skyLow, 70, 300);
+  const live = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.35;
+  live.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  live.environmentIntensity = 0.35;
   pmrem.dispose();
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 2000);
-  const hemi = new THREE.HemisphereLight(0xcfe6ff, 0x5b5c8c, 1.1);
-  const sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
-  sun.position.set(-14, 22, 18);
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -20;
-  sun.shadow.camera.right = 20;
-  sun.shadow.camera.top = 14;
-  sun.shadow.camera.bottom = -14;
-  sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 90;
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.02;
-  scene.add(hemi, sun, sun.target);
+  const sunLight = (scene: THREE.Scene) => {
+    const hemi = new THREE.HemisphereLight(MORNING.hemiSky, MORNING.hemiGround, MORNING.hemi);
+    const sun = new THREE.DirectionalLight(MORNING.sunColour, MORNING.sun);
+    sun.position.set(-14, 22, 18);
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -40;
+    sun.shadow.camera.right = 40;
+    sun.shadow.camera.top = 30;
+    sun.shadow.camera.bottom = -30;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 120;
+    sun.shadow.bias = -0.0015;
+    sun.shadow.normalBias = 0.05;
+    scene.add(hemi, sun, sun.target);
+    return { hemi, sun };
+  };
+  const worldLights = sunLight(world);
+  const liveLights = sunLight(live);
+  worldLights.sun.castShadow = options.quality === 'high';
+  liveLights.sun.castShadow = false;
 
-  const hill = buildHill();
-  scene.add(hill.group);
+  const hill = buildHill(options.quality);
+  world.add(hill.group);
   const bricks = brickTexture();
+  const painter = new Painter(renderer, options.quality);
+  const glint = glintSprite();
+  live.add(glint.sprite);
 
   let spots = 0;
   let kiln: Kiln | null = null;
@@ -73,10 +113,12 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   const target = new THREE.Vector3();
   let quality: Quality = options.quality;
   let still = options.still;
+  let night = 0;
   let clock = 0;
   let raf = 0;
-  let dirty = true;
-  let lastFrame = performance.now();
+  let lastDraw = 0;
+  let repaintTimer = 0;
+  let painted = false;
   let queue: Step[] = [];
   let current: Step | null = null;
   let elapsed = 0;
@@ -84,17 +126,41 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   /** False while the canvas is scrolled or covered off screen, so no frames are drawn for nobody. */
   let onScreen = true;
 
+  const size = () => ({ w: canvas.clientWidth || window.innerWidth, h: canvas.clientHeight || window.innerHeight });
+  const pixelScale = () => (quality === 'high' ? 1 : 0.5);
+
+  /** The look at a night value: colours and strengths of the light, the sky, the fog and the windows. */
+  function look(mix: number): void {
+    const c = (from: THREE.Color, to: THREE.Color) => new THREE.Color().lerpColors(from, to, mix);
+    for (const { hemi, sun } of [worldLights, liveLights]) {
+      hemi.color.copy(c(MORNING.hemiSky, DUSK.hemiSky));
+      hemi.groundColor.copy(c(MORNING.hemiGround, DUSK.hemiGround));
+      hemi.intensity = MORNING.hemi + (DUSK.hemi - MORNING.hemi) * mix;
+      sun.color.copy(c(MORNING.sunColour, DUSK.sunColour));
+      sun.intensity = MORNING.sun + (DUSK.sun - MORNING.sun) * mix;
+    }
+    hill.sky.uniforms.top!.value = c(MORNING.top, DUSK.top);
+    hill.sky.uniforms.mid!.value = c(MORNING.mid, DUSK.mid);
+    hill.sky.uniforms.low!.value = c(MORNING.low, DUSK.low);
+    world.fog!.color.copy(c(MORNING.low, DUSK.low));
+    hill.windows.color.copy(c(MORNING.windows, DUSK.windows));
+    hill.haze.color.copy(c(MORNING.low, DUSK.low));
+  }
+
   const setKiln = (count: number) => {
     for (let spot = 0; spot < slots.length; spot++) disposeSlot(spot);
-    kiln?.dispose();
+    if (kiln) {
+      world.remove(kiln.body);
+      live.remove(kiln.live);
+      kiln.dispose();
+    }
     spots = count;
     kiln = buildKiln(count, bricks);
-    scene.add(kiln.group);
+    world.add(kiln.body);
+    live.add(kiln.live);
     slots = Array.from({ length: count }, () => null);
     fit();
   };
-
-  const size = () => ({ w: canvas.clientWidth || window.innerWidth, h: canvas.clientHeight || window.innerHeight });
 
   /** Puts the camera so the whole kiln sits inside the open area, which is the whole canvas when none is set. */
   function fit(): void {
@@ -114,7 +180,8 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     const elevation = Math.asin(VIEW.y);
     const visibleY = half[1]! * Math.cos(elevation) + half[2]! * Math.sin(elevation);
     // Portrait screens give the kiln more of the width, so it reads on a phone.
-    const fill = h > w ? 0.78 : 0.5;
+    // The game page passes a narrow open area, and the kiln fills its width.
+    const fill = h > w ? 0.78 : a.width < w * 0.8 ? 0.9 : 0.58;
     const needX = (half[0]! * focal) / ((a.width / 2) * fill);
     const needY = (visibleY * focal) / ((a.height / 2) * fill);
     const distance = Math.max(needX, needY, 6);
@@ -124,11 +191,31 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     camera.lookAt(target);
     camera.setViewOffset(w, h, w / 2 - (a.x + a.width / 2), h / 2 - (a.y + a.height / 2), w, h);
     camera.updateProjectionMatrix();
-    dirty = true;
+    camera.updateMatrixWorld();
+    paintLater();
     for (const listener of listeners) listener();
   }
 
+  /** Paints the still picture a moment after the last change, so a drag of the window paints once. */
+  function paintLater(): void {
+    clearTimeout(repaintTimer);
+    repaintTimer = window.setTimeout(paintNow, REPAINT_DELAY);
+    if (!painted) startLoop();
+  }
+
+  function paintNow(): void {
+    repaintTimer = 0;
+    const { w, h } = size();
+    const pw = Math.max(1, Math.round(w * (window.devicePixelRatio || 1) * pixelScale()));
+    const ph = Math.max(1, Math.round(h * (window.devicePixelRatio || 1) * pixelScale()));
+    painter.paint(world, camera, (n) => look(n), pw, ph);
+    look(night);
+    painted = true;
+    draw();
+  }
+
   function releaseSlot(slot: Slot): void {
+    live.remove(slot.pot.group);
     slot.pot.dispose();
     slot.pen.geometry.dispose();
     (slot.pen.material as THREE.Material).dispose();
@@ -147,7 +234,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     const pen = pennant(seat, pot.top);
     pot.group.add(pen);
     pot.group.position.copy(kiln!.standAt(spot));
-    scene.add(pot.group);
+    live.add(pot.group);
     const slot = { sketch, seat, seams, pot, pen };
     slots[spot] = slot;
     return slot;
@@ -169,7 +256,8 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       kiln!.setDoor(spot, 1);
       kiln!.setFlame(spot, 0);
     }
-    dirty = true;
+    paintLater();
+    draw();
   }
 
   function dropStep(spot: number, sketch: number, seat: number, seams: number): Step {
@@ -194,7 +282,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     const starts: THREE.Vector3[] = [];
     const taken: (Slot | null)[] = [];
     return {
-      duration: OPEN_SECONDS,
+      duration: openSeconds(spots),
       start() {
         for (let spot = 0; spot < spots; spot++) {
           taken[spot] = slots[spot] ?? null;
@@ -202,10 +290,12 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
         }
       },
       update(t) {
+        night = nightAt(t);
+        look(night);
         for (let spot = 0; spot < spots; spot++) {
           const f = firingOf(spot);
           kiln!.setFlame(spot, flameAt(f, t));
-          kiln!.setDoor(spot, t < 0.2 ? 1 - t / 0.2 : doorAt(f, t));
+          kiln!.setDoor(spot, doorAt(f, t));
           const slot = taken[spot];
           if (!slot) continue;
           slot.pot.set(rawAt(f, t), heatAt(f, t));
@@ -214,9 +304,10 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
           slot.pot.group.position.copy(starts[spot]!).addScaledVector(FLIGHT[slot.seat] ?? FLIGHT[0]!, p);
           slot.pot.group.visible = p < 1;
         }
-        dirty = true;
       },
       finish() {
+        night = 0;
+        look(0);
         for (let spot = 0; spot < spots; spot++) {
           const slot = taken[spot];
           if (slot) releaseSlot(slot);
@@ -224,7 +315,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
           kiln!.setFlame(spot, 0);
           kiln!.setDoor(spot, 1);
         }
-        dirty = true;
+        paintLater();
       },
     };
   }
@@ -273,55 +364,75 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     }
   }
 
+  /** The glint runs along the gold road, now and then, while nothing else is happening. */
+  function moveGlint(t: number): void {
+    const p = glintAt(t);
+    glint.sprite.visible = p >= 0;
+    if (p < 0) return;
+    const i = Math.min(CRACK.length - 1, Math.floor(p * (CRACK.length - 1)));
+    const [x, z] = CRACK[i]!;
+    glint.sprite.position.set(x, heightAt(x, z) + 0.25, z);
+    glint.sprite.scale.setScalar(0.5 + 0.5 * Math.sin(p * Math.PI));
+  }
+
+  function draw(): void {
+    if (!painted || !onScreen) return;
+    painter.draw(live, camera, night);
+    lastDraw = performance.now();
+  }
+
   function frame(now: number): void {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - lastFrame) / 1000);
     lastFrame = now;
     const busy = current !== null || queue.length > 0;
     tickQueue(dt);
-    if (!still) {
-      clock += dt;
-      if (kiln) kiln.update(dt);
-      camera.position.copy(base);
-      camera.position.x += Math.sin(clock * 0.2) * 0.12;
-      camera.lookAt(target);
-      for (const listener of listeners) listener();
-    }
-    if (onScreen && (busy || dirty || !still)) {
-      dirty = false;
-      renderer.render(scene, camera);
-    }
+    clock += dt;
+    kiln?.update(dt);
+    moveGlint(clock);
+    if (busy || now - lastDraw >= FRAME_GAP) draw();
   }
+  let lastFrame = performance.now();
 
-  const start = () => {
-    if (raf) return;
+  const startLoop = () => {
+    if (raf || document.hidden) return;
     lastFrame = performance.now();
     raf = requestAnimationFrame(frame);
   };
-  const stop = () => {
+  const stopLoop = () => {
     cancelAnimationFrame(raf);
     raf = 0;
   };
-  const onVisibility = () => (document.hidden ? stop() : start());
+  const onVisibility = () => (document.hidden ? stopLoop() : startLoop());
   const onResize = () => fit();
+  const onLost = (event: Event) => {
+    event.preventDefault();
+    stopLoop();
+  };
+  const onRestored = () => {
+    paintLater();
+    startLoop();
+  };
   const watch = new IntersectionObserver(([entry]) => {
     onScreen = entry?.isIntersecting ?? true;
-    dirty = true;
+    if (onScreen) draw();
   });
   watch.observe(canvas);
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('resize', onResize);
+  canvas.addEventListener('webglcontextlost', onLost);
+  canvas.addEventListener('webglcontextrestored', onRestored);
 
   setQuality(quality);
   setKiln(3);
-  start();
+  look(0);
+  startLoop();
 
   function setQuality(next: Quality): void {
     quality = next;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'high' ? 2 : 1));
-    renderer.shadowMap.enabled = quality === 'high';
-    sun.castShadow = quality === 'high';
-    dirty = true;
+    worldLights.sun.castShadow = quality === 'high';
+    paintLater();
   }
 
   return {
@@ -366,9 +477,12 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     },
     setQuality,
     dispose() {
-      stop();
+      stopLoop();
+      clearTimeout(repaintTimer);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', onResize);
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
       watch.disconnect();
       queue = [];
       current = null;
@@ -377,10 +491,36 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       kiln?.dispose();
       hill.dispose();
       bricks.dispose();
-      scene.environment?.dispose();
-      scene.clear();
+      glint.dispose();
+      painter.dispose();
+      live.environment?.dispose();
+      world.clear();
+      live.clear();
       renderer.dispose();
       listeners.clear();
+    },
+  };
+}
+
+/** A small warm glint, drawn only while it travels. */
+function glintSprite(): { sprite: THREE.Sprite; dispose(): void } {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d')!;
+  const grd = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,246,214,1)');
+  grd.addColorStop(0.35, 'rgba(251,227,162,0.6)');
+  grd.addColorStop(1, 'rgba(251,227,162,0)');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, 64, 64);
+  const texture = new THREE.CanvasTexture(canvas);
+  const material = new THREE.SpriteMaterial({ map: texture, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  return {
+    sprite: new THREE.Sprite(material),
+    dispose() {
+      texture.dispose();
+      material.dispose();
     },
   };
 }
