@@ -43,14 +43,19 @@ export async function openPage(url: string, { width, height, dark, still, flat, 
     '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--use-angle=metal',
     ...(flat ? ['--disable-3d-apis'] : ['--enable-unsafe-swiftshader']), 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const tidy = () => rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  // A script that fails takes its browser with it.
+  const abandon = () => { chrome.kill('SIGKILL'); tidy(); };
+  process.once('exit', abandon);
   const close = async () => {
+    process.off('exit', abandon);
     chrome.removeAllListeners('exit');
     const gone = new Promise((done) => chrome.once('exit', done));
     chrome.kill();
     await gone;
     // A helper of Chrome that lives on would hold this pipe open, and the script would never end.
     chrome.stderr.destroy();
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    tidy();
   };
 
   try {
