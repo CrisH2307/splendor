@@ -33,7 +33,7 @@ export function Story({ session, frames, lapses, onWatch }: Shared & { lapses: r
 
   const advice = (lapses ?? []).map((lapse) => ({
     at: lapse.at, lapse,
-    text: `Better: ${order(frames[lapse.at]!, lapse.better).toLowerCase()}, for ${percent(lapse.could)} instead of ${percent(lapse.played)}.`,
+    text: `Better: ${order(frames[lapse.at]!, lapse.better).toLowerCase()}, for a ${percent(lapse.could)} chance to win instead of ${percent(lapse.played)}.`,
   }));
   const rest = turns.filter((turn) => advice.every((a) => a.at !== turn.at)).slice(0, ROWS - advice.length).map((turn) => ({
     at: turn.at, lapse: undefined,
