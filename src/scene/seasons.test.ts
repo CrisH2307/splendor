@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { landOn } from './seasons.ts';
+import { AUTUMN, SPRING, SUMMER, WINTER, landOn } from './seasons.ts';
 
 describe('seasons', () => {
-  it('has four in a year, and snow falls from December to February', () => {
-    const year = Array.from({ length: 12 }, (_, month) => landOn(new Date(2026, month, 1)));
-    assert.equal(new Set(year).size, 4);
-    assert.deepEqual(year.flatMap((land, month) => (land.falling ? [month] : [])), [0, 1, 11]);
+  it('change on the first of March, June, September and December', () => {
+    const year = Array.from({ length: 12 }, (_, month) => [landOn(new Date(2026, month, 1)), landOn(new Date(2026, month + 1, 0))]).flat();
+    const three = (land: object) => Array.from({ length: 6 }, () => land);
+    assert.deepEqual(year, [...three(WINTER).slice(2), ...three(SPRING), ...three(SUMMER), ...three(AUTUMN), WINTER, WINTER]);
   });
 });

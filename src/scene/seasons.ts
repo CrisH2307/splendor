@@ -17,7 +17,7 @@ export interface Land {
   readonly falling: boolean;
 }
 
-const SUMMER: Land = {
+export const SUMMER: Land = {
   meadow: '#3e7b47',
   light: '#7daa4b',
   wood: '#17463c',
@@ -30,7 +30,7 @@ const SUMMER: Land = {
   snow: 0,
   falling: false,
 };
-const SPRING: Land = {
+export const SPRING: Land = {
   ...SUMMER,
   meadow: '#4d9150',
   light: '#93c25c',
@@ -40,7 +40,7 @@ const SPRING: Land = {
   flowers: ['#ffffff', '#c7b6f0', '#9a7ee6', '#f7f4ee'],
   snow: 4,
 };
-const AUTUMN: Land = {
+export const AUTUMN: Land = {
   ...SUMMER,
   meadow: '#76833f',
   light: '#b3aa5c',
@@ -50,7 +50,7 @@ const AUTUMN: Land = {
   flowers: ['#d9c6a8', '#b98f7a', '#9a7ea6', '#e6dccb'],
   snow: 2,
 };
-const WINTER: Land = {
+export const WINTER: Land = {
   ...SUMMER,
   meadow: '#c3d3e2',
   light: '#f4f8fc',
