@@ -112,7 +112,7 @@ describe('playtest', { concurrency: 3 }, () => {
     await page.run(`location.hash = 'game=${link.slice(0, 5)}'; await until('the notice', () => document.querySelector('.notice')?.textContent.includes('damaged'));`);
   }, nearlyWon());
 
-  visit('only keys: Tab and Enter start a game and take a jar', { width: 1280, height: 720 }, async (page) => {
+  visit('only keys: start a game, look at a sketch, take a jar', { width: 1280, height: 720 }, async (page) => {
     const tabTo = async (selector: string) => {
       for (let i = 0; i < 60; i++) {
         if (await page.run(`return document.activeElement.matches(${JSON.stringify(selector)})`)) return;
@@ -123,6 +123,11 @@ describe('playtest', { concurrency: 3 }, () => {
     await tabTo('.sign.is-main');
     await page.press('Enter');
     await page.run(`await until('a turn', () => button('Hint'));`);
+    await tabTo('.sketch');
+    await page.press('Enter');
+    await tabTo('.deal button');
+    await page.press('Escape');
+    assert.ok(await page.run(`await until('the sketch alone', () => !document.querySelector('.deal')); return document.activeElement.matches('.sketch');`), 'the focus goes back to the sketch');
     await tabTo('.jar');
     await page.press('Enter');
     await page.run(`await until('the move', () => saved().moves.length > 0);`);

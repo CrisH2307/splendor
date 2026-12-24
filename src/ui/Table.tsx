@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Dab, GlazeJar, Icon, KilnDrawing, Lettering, SeamMark, Wordmark } from '../art/index.tsx';
 import { SEAT_COLORS } from '../art/palette.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
@@ -167,8 +167,14 @@ function Deal({ game, viewSeat, session, legal, sketch, load, pin, act, pick }: 
   const name = GLAZE_NAME(glaze).toLowerCase();
   const paid = price(me, sketch);
   const missing = needs(me, sketch).map((need, g) => need - paid[g]!);
+  const el = useRef<HTMLDivElement>(null);
+  // Whoever closes this with a key goes on from its card.
+  useLayoutEffect(() => () => {
+    const deal = el.current!;
+    if (deal.contains(document.activeElement)) deal.closest('.slot')!.querySelector('button')!.focus({ preventScroll: true });
+  }, []);
   return (
-    <div class="deal plate" role="group" aria-label={potName(sketch)}>
+    <div class="deal plate" role="group" aria-label={potName(sketch)} ref={el}>
       <h3><Lettering text={potName(sketch)} /></h3>
       <p class="muted">{TIER_NAME(tier)}, {renown === 0 ? 'no renown' : `${renown} renown`}</p>
       {short === 0 ? (
