@@ -3,38 +3,18 @@
  *
  *   node tools/arena.ts elder master [--games 400] [--seats 2] [--threads 5]
  *
- * A player is a level name, `random`, `simple`, `net[:<slip>]` (one turn ahead, with mistakes of
- * that size) or `search:<rounds>[:<curiosity>[:<doubt>]]`. The first player takes one seat, copies of the
- * second take the rest. Every deal is played once from each seat, so luck of the deal and of
+ * The names of players are explained in players.ts. The first player takes one seat, copies of the second
+ * take the rest. Every deal is played once from each seat, so luck of the deal and of
  * the seat cancels out.
  */
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { LEVELS, consider, glance, type Level } from '../src/ai/levels.ts';
-import { search } from '../src/ai/search.ts';
-import { simpleMove } from '../src/ai/simple.ts';
-import { loadWeights } from '../src/ai/weights.ts';
-import { legalMoves, newGame, step, type Game } from '../src/engine/game.ts';
+import { newGame, step } from '../src/engine/game.ts';
 import { Rng } from '../src/engine/rng.ts';
+import { player } from './players.ts';
 import { margin, share } from './pool.ts';
 
-type Player = (game: Game, rng: Rng) => number;
-
 const TURN_LIMIT = 500;
-
-function player(name: string): Player {
-  const w = loadWeights();
-  const [kind, amount, curiosity, doubt] = name.split(':');
-  if (kind === 'random') return (game, rng) => { const moves = legalMoves(game); return moves[rng.int(moves.length)]!; };
-  if (kind === 'simple') return simpleMove;
-  if (kind === 'net') return (game, rng) => glance(game, w, rng, Number(amount ?? 0)).move;
-  if (kind === 'search') {
-    const budget = { rounds: Number(amount), millis: Infinity, curiosity: curiosity ? Number(curiosity) : undefined, doubt: doubt ? Number(doubt) : undefined };
-    return (game, rng) => search(game, w, rng, budget).move;
-  }
-  if (LEVELS.includes(kind as Level)) return (game, rng) => consider(game, kind as Level, w, rng).move;
-  throw new Error(`Nobody is called ${name}`);
-}
 
 interface Job { a: string; b: string; seats: number; first: number; deals: number }
 interface Tally { wins: number; games: number; unfinished: number; turns: number }
