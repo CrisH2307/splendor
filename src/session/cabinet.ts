@@ -20,6 +20,5 @@ export function cabinetOf(words: Iterable<string>): ReadonlyMap<number, number> 
   return pots;
 }
 
-/** What stands on the shelf of one glaze: from the plainest clay to the finest, and every form once in five. */
-export const shelfOf = (glaze: number): number[] => SKETCHES.flatMap((sketch, id) => (sketch.glaze === glaze ? [id] : []))
-  .sort((a, b) => Math.floor(a / 25) - Math.floor(b / 25) || SKETCHES[a]!.form - SKETCHES[b]!.form);
+/** What stands on the shelf of one glaze: from the plainest clay to the finest. */
+export const shelfOf = (glaze: number): number[] => SKETCHES.flatMap((sketch, id) => (sketch.glaze === glaze ? [id] : []));
