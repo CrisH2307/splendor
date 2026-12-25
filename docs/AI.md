@@ -69,8 +69,8 @@ rounds were set by letting the levels play each other until every step was about
 | Match, 2 seats | Wins | Games |
 |---|---|---|
 | Elder against Master | 93.3% ± 6.3 | 60 |
-| Master against Journeyman | 92.2% ± 2.3 | 504 |
-| Journeyman against Apprentice | 89.1% ± 2.2 | 800 |
+| Master against Journeyman | 91.7% ± 2.4 | 500 |
+| Journeyman against Apprentice | 90.4% ± 2.0 | 800 |
 | The bare network against a simple rule-based player | 99.8% ± 0.5 | 402 |
 | The same with 4 seats, where an even share is 25% | 96.0% ± 1.9 | 400 |
 | That simple player against random moves | 99.5% ± 0.7 | 400 |
@@ -94,9 +94,9 @@ just read the rules.
 
 | Player | Wins against two journeymen | Wins on the ladder, after ten games |
 |---|---|---|
-| Journeyman | 33%, an even share | 48.7% ± 3.0 |
-| The simple player | 6.5% ± 2.0 | 43.9% ± 3.0 |
-| Apprentice | 2.2% ± 1.2 | 36.2% ± 2.9 |
+| Journeyman | 33%, an even share | 50.2% ± 3.1 |
+| The simple player | 8.5% ± 2.2 | 46.4% ± 3.1 |
+| Apprentice | 4.1% ± 1.6 | 37.9% ± 3.0 |
 
 The first column is what fixed rivals would give. An apprentice stays below one half because nobody weaker waits at
 the bottom.
