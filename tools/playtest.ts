@@ -318,7 +318,7 @@ describe('playtest', { concurrency: 3 }, () => {
       [byTake, `${take(wrong, 'There is a better move')} await press('Try again'); await until('the same turn', () => button('Hint')); ${take(best, 'No other move')}`],
     ]);
     await page.run(`await press('Puzzles'); ${[...answers.keys()].sort((a, b) => a - b).map((at) => `
-      await until('puzzle ${at + 1}', () => button('Hint') && document.querySelector('.message')?.textContent.startsWith('Puzzle ${at + 1} of ${PUZZLES.length}.'));
+      await until('puzzle ${at + 1}', () => button('Hint') && ['.message', '.line'].every((place) => document.querySelector(place)?.textContent.startsWith('Puzzle ${at + 1} of ${PUZZLES.length}.')));
       ${answers.get(at)}`).join(`await press('Next puzzle');`)}`);
     assert.deepEqual(new Set((await page.run(`return localStorage.getItem('goldseam.solved')`)).split(' ')), new Set(PUZZLES.map(idOf)));
     assert.deepEqual(await page.run('return saved()'), mine);

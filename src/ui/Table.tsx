@@ -28,6 +28,8 @@ export interface TableProps {
   marks: readonly Mark[];
   /** Nobody is to move, because a puzzle is solved or waits for another try. */
   resting: boolean;
+  /** The question of a puzzle, until somebody tries an answer. */
+  task: string | null;
   /** The sketch or pile somebody is looking at. */
   picked: Pick | null;
   /** Unseen sketches that a person at this screen has pressed. */
@@ -177,7 +179,7 @@ export function Table(p: TableProps) {
 }
 
 /** What to do now, or what the last potter did while somebody else is thinking. */
-function lineOf({ game, session, legal, deeds }: TableProps, hand: Hand, aim: number | null): string {
+function lineOf({ game, session, legal, deeds, task }: TableProps, hand: Hand, aim: number | null): string {
   const { seat, phase, players } = game;
   const over = held(players[seat]!) + hand.length - RULES.bench;
   const last = phase === 'act' ? (seat + players.length - 1) % players.length : seat;
@@ -187,6 +189,7 @@ function lineOf({ game, session, legal, deeds }: TableProps, hand: Hand, aim: nu
   if (legal.has(PASS)) return 'There is nothing you can do this turn.';
   if (aim !== null && !mayAdd(game, hand, aim)) return whyNot(game, hand, aim);
   if (hand.length === 0) {
+    if (task) return task;
     const full = game.jars.slice(0, GOLD).filter(Boolean).length;
     if (full === 0) return 'The jars are empty. Make a pot or reserve one.';
     return `Take ${full > 2 ? '3 different dabs' : 'a dab from every jar that has one'}, or 2 alike from a jar of ${RULES.pair} or more.`;

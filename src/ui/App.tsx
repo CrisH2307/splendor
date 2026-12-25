@@ -34,6 +34,7 @@ const store: KeyValue = {
 
 const NOTHING: ReadonlySet<number> = new Set();
 const randomSeed = (): number => Math.floor(Math.random() * 0x100000000);
+const taskOf = (at: number): string => `Puzzle ${at + 1} of ${PUZZLES.length}. Find your best move.`;
 
 /** A switch the browser remembers. */
 function useSwitch(key: string): [on: boolean, flip: () => void] {
@@ -256,7 +257,7 @@ export function App() {
     play.open(puzzleSession(PUZZLES[at]!, RIVAL_NAMES), true);
     setPuzzleAt(at);
     enter('puzzle');
-    setNotice(`Puzzle ${at + 1} of ${PUZZLES.length}. Find your best move.`);
+    setNotice(taskOf(at));
   }
 
   function show(next: typeof screen) {
@@ -392,6 +393,7 @@ export function App() {
             deeds={deedsAt(frames, moves, at)}
             marks={marksBetween(frames, moves, screen === 'replay' ? Math.max(0, at - 1) : quiet, at)}
             resting={tried !== null && (right || myTurn)}
+            task={puzzle && !tried ? taskOf(puzzleAt) : null}
             picked={picked}
             seen={seen}
             point={visit !== null ? null : shown ? pointOf(shown.better) : hinted ? pointOf(hinted.move) : tip?.point ?? null}
