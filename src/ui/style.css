@@ -723,6 +723,17 @@ input[type='range'] { width: 100%; }
   .replay-buttons { gap: 6px; }
   .replay-buttons button { padding: 0 8px; }
 }
+/* Four prices on a small card stand two and two, so their numbers are as large as the others. */
+@container (max-height: 124px) {
+  .price:has(> :nth-child(4)) { --pip: min(24cqh, calc(28.5 * var(--u))); grid-template-columns: repeat(2, auto); }
+  .price:has(> :nth-child(4)) + .ready { flex-direction: row; gap: 2px; }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 700px) and (min-height: 760px) {
+  .table { --kiln: 76px; }
+  .board { display: grid; gap: 3px; }
+  .board > h3 { display: block; min-height: 0; font-size: 13px; }
+  .board > h3 span { display: inline; }
+}
 /* No room for faces: a low phone, or one on its side. */
 @media (max-aspect-ratio: 1/1) and (max-width: 700px) and (max-height: 759px), (max-height: 560px) and (min-aspect-ratio: 1/1) {
   .collector { height: 50px; }

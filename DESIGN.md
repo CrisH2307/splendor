@@ -235,7 +235,8 @@ recipe. Never draw a pot by hand.
   right, in a white corner, the very dab that lies in the jars. It has to be the real dab. A flat sign in the ink of the
   band is white on black and black on white, and people read the wrong glaze. Below the band the pot stands in its land,
   tinted so quietly that it never competes with a number. The price is a column at the bottom left, as large as it can
-  be. It is what *you* pay, after your discounts, and a tick says that you hold enough of that glaze. An orange edge and
+  be. On a small card four prices stand two and two, so that no number is smaller than the others.
+  It is what *you* pay, after your discounts, and a tick says that you hold enough of that glaze. An orange edge and
   the word "Make" mean that you can make it now. A gold dab at the word means that it takes gold. The name of the
   pot stands only in the opened sketch, because no move depends on it.
 - **Pile.** The back of a sketch: its land in full colour, one to three dots for the row, and how many are left. A sketch
