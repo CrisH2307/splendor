@@ -596,52 +596,60 @@ input[type='range'] { width: 100%; }
 
 /* Phones, either way up. */
 @media (max-width: 700px), (max-height: 560px) {
-  .potter { padding: 4px 11px 12px; gap: 7px; min-height: 0; }
-  .start .wordmark svg, .start h1 svg { width: min(780px, 88vw, 120vh); }
-  .potter::before { inset: 3px; }
-  .potter-text span { display: none; }
-  .potter-text b { font-size: 15px; }
-  .potter-renown { font-size: 24px; }
-  .tools { padding: 0 4px; }
-  .tools button { width: 40px; min-height: 40px; }
-  .jar { gap: 5px; border-radius: 8px; }
-  .glaze-jar { height: 38px; }
-  .jar-text .lettering { font-size: 24px; }
-  .collector { flex: 1 0 auto; width: max-content; max-width: 190px; height: auto; container-type: normal; }
-  .collector:has(.is-choice) { order: -1; }
-  .collector:is(:first-child, :last-child) { margin: 0; }
-  .arch { height: auto; grid-template: auto auto / auto 1fr; align-items: center; gap: 1px 5px; padding: 4px 8px 5px; border-radius: 8px; }
-  .arch .window { display: none; }
-  .arch .caption { grid-area: 1 / 1 / 2 / -1; font-size: 12px; }
-  .arch .shield { grid-area: 2 / 1; position: static; translate: none; width: 17px; padding-bottom: 3px; font-size: 12px; }
-  .arch .wishes { grid-area: 2 / 2; --mark: 14px; justify-content: flex-start; flex-wrap: nowrap; }
-  .arch .threats { top: 5px; right: 5px; display: flex; }
-  .arch .threats .pennant { width: 7px; height: 10px; }
-  .workshop { gap: 8px; padding: 9px 10px; }
-  .jar.is-gold { padding: 4px 7px; gap: 4px; }
-  .jar.is-gold > svg { width: 22px; height: 22px; }
-  /* Ten in a row. What is over the limit starts a second one. */
-  .tray { padding: 5px 6px; justify-content: flex-start; flex-wrap: wrap; }
-  .hole { flex: 0 0 calc((100% - 27px) / 10); }
-  .hole.is-spent { translate: 0 -4px; }
-  .learned { display: grid; align-content: center; gap: 3px; }
-  .workshop .learned > h3 { display: block; min-height: 0; font-size: 12px; }
-  .learned.is-advised { outline-offset: 3px; }
-  .lessons { gap: 4px 3px; }
-  .lesson { gap: 1px; font-size: 13px; }
-  .lesson svg { width: 17px; height: 17px; }
-  .board { --card-w: 50px; --card-h: 62px; }
-  .pins { gap: 5px; }
-  .pins .price { display: none; }
-  .workshop .shelf { display: none; }
-  .deal, .pins .deal, .terrace:last-child .deal { position: fixed; z-index: 20; inset: auto 8px 8px; width: auto; }
-  .replay { padding: 12px 14px; }
+  .replay { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; }
+  .replay-buttons { flex-wrap: wrap; }
   .replay-buttons .muted { display: none; }
   .replay-buttons button { flex: 1 0 auto; padding: 0 12px; }
+  .start .wordmark svg, .start h1 svg { width: min(780px, 88vw, 120vh); }
+  .potter { grid-template: 'name renown' auto / minmax(0, 1fr) auto; padding: 3px 9px 7px; gap: 5px; min-height: 0; }
+  .potter::before { inset: 3px; }
+  .potter::after { inset: auto 7px 5px; height: 3px; }
+  .potter-now, .potter-tags { display: none; }
+  .potter-name { font-size: 14px; gap: 5px; }
+  .potter .potter-renown { font-size: 22px; }
+  .potter .potter-renown small { display: none; }
+  .tools { padding: 0 4px; }
+  .tools button { width: 40px; min-height: 40px; }
+  .jars { grid-auto-rows: 46px; }
+  .jar { padding: 0 3px; gap: 5px; border-radius: 8px; }
+  .jar-text > :last-child { display: none; }
+  .jar-text .lettering { font-size: 24px; }
+  .pile { height: calc(100% - 4px); margin-top: 0; }
+  .traces { top: -4px; }
+  .traces .pennant { width: 9px; height: 14px; }
+  .people { gap: 5px; }
+  .collector { flex: 1 1 0; max-width: 118px; height: 72px; }
+  .collector .arch { --arch: 9px; padding: 3px; gap: 2px; }
+  .collector .caption { display: none; }
+  .collector .shield { top: -2px; left: 3px; translate: none; width: 18px; padding-bottom: 4px; font-size: 12px; }
+  .wishes { gap: 2px; }
+  .wishes .tag { --tag: clamp(12px, 17cqi, 16px); flex: 1 1 0; gap: 1px; padding: 2px 0; }
+  .workshop { grid-template: 'name take' auto 'tray tray' auto 'line board' auto / minmax(0, 1fr) auto; gap: 4px 12px; padding: 7px 10px 9px; }
+  .workshop h2 { font-size: 14px; }
+  .workshop .shelf, .board > h3 { display: none; }
+  .take { min-height: 36px; min-width: 96px; font-size: 16px; }
+  .line { font-size: 13px; line-height: 1.25; }
+  .tray { --piece: 30px; }
+  .tray { gap: 0; }
+  .well { row-gap: 2px; }
+  .pieces { margin-right: 3px; }
+  .well .tag { --tag: 11.5px; padding: 0.15em 0.4em; }
+  .held { font-size: 18px; }
+  .board { --card-w: 60px; --card-h: 78px; }
+  .pins { gap: 6px; }
+  .pins .sketch { border-radius: 7px; }
+  /* The edge says it here, the word would hide the sketch. */
+  .pins .ready { display: none; }
+  .deal, .pins .deal, .terrace:last-child .deal { position: fixed; z-index: 20; inset: auto 8px 8px; width: auto; }
   .dialog-body { padding: 20px 20px 22px; }
+  .held em { top: -8px; right: -2px; padding: 0 4px; border-radius: 99px; background: var(--brick); color: #fff; }
+  .help .dialog-body { display: flex; flex-direction: column; }
+  .help .dialog-body > button { position: sticky; z-index: 1; bottom: 12px; min-height: 46px; box-shadow: 0 0 0 6px var(--snow); }
   .help dl { grid-template-columns: minmax(0, 1fr); gap: 3px; }
   .help dd { margin-bottom: 8px; }
-  .marks { grid-template-columns: minmax(0, 1fr); }
+  .signs { --card-w: 108px; --card-h: 154px; gap: 12px; }
+  .signs li { grid-template-columns: 62px minmax(0, 1fr); gap: 8px; font-size: 14px; }
+  .glazes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .end .buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .end .buttons button { padding: 0 8px; }
   .standings > li { grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; }
@@ -649,6 +657,18 @@ input[type='range'] { width: 100%; }
   .signpost .sign { height: 48px; font-size: 22px; }
   .signpost .sign.is-main { height: 62px; font-size: 30px; }
 }
+/* A narrow one gives up the pennant for the name, and its frame takes the colour of the seat. */
+@container (max-width: 128px) {
+  .potter .pennant { display: none; }
+  .potter:not(.is-active)::before { border-color: var(--seat); opacity: 1; }
+  .potter .potter-name { font-size: 13px; line-height: 1.05; }
+}
+@container (max-width: 88px) {
+  /* A line for every word, or a potter's number runs into the renown. */
+  .potter .potter-name { font-size: clamp(11px, 3.3vw, 13px); word-spacing: 88px; }
+  .potter .potter-renown { font-size: 20px; }
+}
+@container (max-width: 78px) { .potter .potter-renown { margin-left: -3px; font-size: 16px; } }
 /* Upright phones: the cards take what the browser bars leave, then the kiln. What still does not fit is a short scroll away. */
 @media (max-aspect-ratio: 1/1) and (max-width: 700px) {
   .cabinet ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
