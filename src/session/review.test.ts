@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Thinker } from '../ai/client.ts';
 import { rank } from '../ai/policy.ts';
-import { simpleMove } from '../ai/simple.ts';
 import { loadWeights } from '../ai/weights.ts';
+import { SKETCHES } from '../engine/content.ts';
 import { legalMoves, type Game } from '../engine/game.ts';
+import { MAKE, MAKE_RESERVED, PAIR, RESERVE } from '../engine/moves.ts';
 import { Rng } from '../engine/rng.ts';
 import { habitOf, review } from './review.ts';
 import { PERSON, newSession, positions, present, withMove, type Session } from './session.ts';
@@ -43,14 +44,20 @@ test('stays silent about small differences', async () => {
   assert.deepEqual(await review(session, positions(session), [], coach(0.01), new AbortController().signal), []);
 });
 
-test('names the habit of somebody who loads whatever they can, and none of somebody who waits', () => {
+test('names the habit of somebody who takes pairs or skips the small pots, and none of a good player', () => {
   const [w, rng] = [loadWeights(), new Rng(3)];
-  const whole = (seed: number, pick: (game: Game) => number) => {
-    let session = newSession([PERSON, PERSON], seed);
+  const habit = (pick: (game: Game) => number) => {
+    let session = newSession([PERSON, PERSON], 1);
     while (present(session).phase !== 'over') session = withMove(session, pick(present(session)));
-    return session;
+    return habitOf(session, positions(session), 0);
   };
-  const [eager, patient] = [whole(1, (game) => simpleMove(game, rng)), whole(1, (game) => rank(game, w, rng)[0]!.move)];
-  assert.match(habitOf(eager, positions(eager), 0)!, /^You loaded a pot nearly every time you could\. While/);
-  assert.equal(habitOf(patient, positions(patient), 0), null);
+  const good = (game: Game) => rank(game, w, rng)[0]!.move;
+  /** Plays well, but the first potter makes one kind of move whenever it is there, or never. */
+  const but = (is: (move: number, game: Game) => boolean, always: boolean) => (game: Game) => {
+    const best = rank(game, w, rng).map(({ move }) => move);
+    return (game.seat === 0 && best.find((move) => is(move, game) === always)) || best[0]!;
+  };
+  assert.equal(habit(good), null);
+  assert.match(habit(but((move) => move >= PAIR && move < RESERVE, true))!, /^You took two dabs of one glaze \d+ times\. /);
+  assert.match(habit(but((move, game) => move >= MAKE && move < MAKE_RESERVED && SKETCHES[game.table[move - MAKE]!]!.tier === 0, false))!, /^You made hardly any earthenware\. /);
 });

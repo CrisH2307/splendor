@@ -1,7 +1,7 @@
 import type { Thinker } from '../ai/client.ts';
 import { SKETCHES } from '../engine/content.ts';
-import { legalMoves, type Game } from '../engine/game.ts';
-import { LOAD, RINSE } from '../engine/moves.ts';
+import type { Game } from '../engine/game.ts';
+import { PAIR, RESERVE } from '../engine/moves.ts';
 import type { Session } from './session.ts';
 
 /** A turn on which somebody had a clearly better move. */
@@ -56,10 +56,9 @@ export async function review({ seats, moves }: Session, frames: readonly Game[],
  * seen in a single game. docs/PLAY.md tells what they cost, and how seldom a master's game shows them.
  */
 export function habitOf({ moves }: Session, frames: readonly Game[], seat: number): string | null {
-  const isLoad = (move: number) => move >= LOAD && move < RINSE;
-  const chances = moves.filter((_, at) => frames[at]!.seat === seat && legalMoves(frames[at]!).some(isLoad));
-  const habit = chances.filter(isLoad).length > 0.8 * chances.length ? 'You loaded a pot nearly every time you could.'
-    : frames.at(-1)!.players[seat]!.pots.every((id) => SKETCHES[id]!.tier < 2) ? 'You made no porcelain.'
+  const pairs = moves.filter((move, at) => frames[at]!.seat === seat && move >= PAIR && move < RESERVE).length;
+  const small = frames.at(-1)!.players[seat]!.pots.filter((id) => SKETCHES[id]!.tier === 0).length;
+  return pairs > 2 ? `You took two dabs of one glaze ${pairs} times. Three different ones are one dab more.`
+    : small < 4 ? 'You made hardly any earthenware. Small pots bring little renown, but they make the big ones cheaper.'
     : null;
-  return habit && `${habit} While your bench has room, save for a bigger pot.`;
 }
