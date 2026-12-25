@@ -1,36 +1,18 @@
 import type { Collector } from './content.ts';
 
-const wants = (
-  name: string,
-  renown: number,
-  want: { glazes?: number[]; forms?: number[]; mended?: number },
-): Omit<Collector, 'id'> => ({
-  name,
-  renown,
-  glazes: want.glazes ?? [0, 0, 0, 0, 0],
-  forms: want.forms ?? [0, 0, 0, 0, 0],
-  mended: want.mended ?? 0,
-});
-
 /**
- * Glaze order: celadon, cobalt, oxblood, tenmoku, shino. Form order: bowl, vase, jar, teapot, plate.
- * Every glaze and every form is wanted by the same number of collectors. A wish for glazes asks for
- * fewer pots than a wish for forms, because only whole pots count for it.
+ * Celadon, cobalt, oxblood, tenmoku, shino. Five collectors want four pots in each of two glazes, and five want
+ * three in each of three, always neighbours in the circle shino, cobalt, celadon, oxblood, tenmoku.
  */
 export const COLLECTORS: readonly Collector[] = [
-  wants('The Ferry Keeper', 3, { glazes: [2, 1, 0, 0, 0] }),
-  wants('The Night Baker', 3, { glazes: [0, 0, 2, 0, 1] }),
-  wants('The Bell Tuner', 3, { glazes: [0, 2, 0, 1, 0] }),
-  wants('The Orchard Widow', 3, { glazes: [1, 0, 0, 0, 2] }),
-  wants('The Salt Doctor', 3, { glazes: [0, 0, 1, 2, 0] }),
-  wants('The Soup Vendor', 3, { forms: [2, 0, 0, 0, 2] }),
-  wants('The Florist', 3, { forms: [0, 2, 2, 0, 0] }),
-  wants('The Pickle Merchant', 3, { forms: [0, 0, 2, 0, 2] }),
-  wants('The Tea Teacher', 3, { forms: [2, 0, 0, 2, 0] }),
-  wants('The Innkeeper', 3, { forms: [0, 2, 0, 2, 0] }),
-  wants('The Wedding Host', 2, { forms: [1, 1, 1, 1, 1] }),
-  wants('The Clock Mender', 2, { mended: 4 }),
-  wants('The Beachcomber', 4, { mended: 5 }),
-  wants('The Archivist', 4, { glazes: [1, 1, 1, 1, 1] }),
-  wants('The Toy Maker', 3, { forms: [1, 1, 1, 1, 1], mended: 3 }),
-].map((collector, id) => ({ id, ...collector }));
+  { name: 'The Ferry Keeper', wants: [4, 4, 0, 0, 0] },
+  { name: 'The Night Baker', wants: [0, 0, 4, 4, 0] },
+  { name: 'The Bell Tuner', wants: [0, 4, 0, 0, 4] },
+  { name: 'The Orchard Widow', wants: [4, 0, 4, 0, 0] },
+  { name: 'The Salt Doctor', wants: [0, 0, 0, 4, 4] },
+  { name: 'The Soup Vendor', wants: [3, 0, 3, 3, 0] },
+  { name: 'The Florist', wants: [3, 3, 3, 0, 0] },
+  { name: 'The Pickle Merchant', wants: [3, 3, 0, 0, 3] },
+  { name: 'The Tea Teacher', wants: [0, 3, 0, 3, 3] },
+  { name: 'The Innkeeper', wants: [0, 0, 3, 3, 3] },
+].map((collector, id) => ({ id, renown: 3, ...collector }));
