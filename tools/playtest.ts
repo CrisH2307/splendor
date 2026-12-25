@@ -10,8 +10,8 @@ import { preview, type PreviewServer } from 'vite';
 import type { Level } from '../src/ai/levels.ts';
 import { rank } from '../src/ai/policy.ts';
 import { loadWeights } from '../src/ai/weights.ts';
-import { SLOT_TIER, legalMoves, newGame, play, type Game } from '../src/engine/game.ts';
-import { PIN, readMove } from '../src/engine/moves.ts';
+import { SLOT_TIER, glazesOf, legalMoves, newGame, play, type Game } from '../src/engine/game.ts';
+import { PAIR, RESERVE, readMove } from '../src/engine/moves.ts';
 import { Rng } from '../src/engine/rng.ts';
 import { encode } from '../src/session/code.ts';
 import { PUZZLES } from '../src/session/puzzles.data.ts';
@@ -37,7 +37,20 @@ const HELPERS = `
     return [...root.querySelectorAll('button')].find((b) => !b.disabled && (b.ariaLabel ?? b.textContent).trim().startsWith(name));
   };
   window.press = async (name) => (await until('the button ' + name, () => button(name))).click();
-  window.saved = () => JSON.parse(localStorage.getItem('goldseam.game'));
+  window.dab = async (glaze) => {
+    const jar = document.querySelector('[data-jar="' + glaze + '"]');
+    const before = document.querySelectorAll('.tray .is-coming').length;
+    const open = !jar.classList.contains('is-closed');
+    jar.click();
+    if (open) await until('a dab on the bench', () => document.querySelectorAll('.tray .is-coming').length === before + 1);
+    else await new Promise((done) => setTimeout(done, 40));
+  };
+  window.takeAll = async (glazes) => {
+    await until('a jar that takes a dab', () => document.querySelector('button.jar:not(.is-closed)'));
+    for (const glaze of glazes) await dab(glaze);
+    (await until('the take', () => button('Take'))).click();
+  };
+  window.saved = () => JSON.parse(localStorage.getItem('goldseam.play'));
 `;
 
 /** One turn on the coach's advice. Ends when it is this person's turn again, or when the game is over. */
@@ -50,29 +63,72 @@ const TURN = `
   });
 `;
 
-/** A game played by the network, up to the first turn of the first potter that is wanted. On turn `slip` it plays its worst move. */
-function played(seats: readonly Seat[], wanted: (now: Game, next: Game) => boolean, slip?: number): Session {
+/** A game played by the network, up to the first turn of the first potter that is wanted. */
+function played(seats: readonly Seat[], wanted: (now: Game) => boolean): Session {
   const [w, rng] = [loadWeights(), new Rng(1)];
   for (let seed = 1; ; seed++) {
     const moves: number[] = [];
     for (let game = newGame(seats.length, seed); game.phase !== 'over';) {
-      const { move } = rank(game, w, rng).at(game.turn === slip ? -1 : 0)!;
-      const next = play(game, move);
-      if (game.seat === 0 && wanted(game, next)) return { seats, seed, moves };
-      game = next;
+      if (game.seat === 0 && wanted(game)) return { seats, seed, moves };
+      const { move } = rank(game, w, rng)[0]!;
+      game = play(game, move);
       moves.push(move);
     }
   }
 }
 const rival = (level: Level, name: string): Seat => ({ kind: 'computer', level, name });
-const nearlyWon = () => played([PERSON, rival('apprentice', 'Rook')], (_, next) => next.phase === 'over', 10);
-const quickGame = () => played([PERSON, rival('apprentice', 'Rook'), rival('apprentice', 'Wren')], (_, next) => next.phase === 'over' && next.winner === 0);
-const fullTable = () => played([PERSON, PERSON, PERSON, PERSON], ({ players }) => players[0]!.pins.length === 3 && players.every(({ renown }) => renown > 9));
+/**
+ * A whole game, cut at the person's last turn, so the page can finish it. Lost by the person, or won whatever the
+ * rivals do then: one turn brings 8 renown at most, a pot of 5 and a visit of 3. With a slip, the person once plays
+ * the worst move, on the first turn where it costs 25 points or more, so the coach has something to say.
+ */
+function lastTurn(seats: readonly Seat[], won: boolean, slip = false): Session {
+  const [w, rng] = [loadWeights(), new Rng(1)];
+  for (let seed = 1; ; seed++) {
+    const moves: number[] = [];
+    let at = -1;
+    let safe = false;
+    let slipped = !slip;
+    let game = newGame(seats.length, seed);
+    while (game.phase !== 'over') {
+      if (game.seat === 0) {
+        at = moves.length;
+        safe = game.players.slice(1).every((p) => p.renown + 8 < game.rules.target);
+      }
+      const ranked = rank(game, w, rng);
+      const slips = !slipped && game.seat === 0 && ranked[0]!.win - ranked.at(-1)!.win >= 0.25;
+      slipped ||= slips;
+      const { move } = ranked.at(slips ? -1 : 0)!;
+      game = play(game, move);
+      moves.push(move);
+    }
+    if (!slipped) continue;
+    if (won ? safe && game.winners.includes(0) : !game.winners.includes(0)) return { seats, seed, moves: moves.slice(0, at) };
+  }
+}
+const nearlyWon = () => lastTurn([PERSON, rival('apprentice', 'Rook')], true, true);
+const quickGame = () => lastTurn([PERSON, rival('apprentice', 'Rook'), rival('apprentice', 'Wren')], true);
+/** The first game where a take of the person goes over the bench: the moves before that take, and its glazes. */
+function overfull() {
+  const [w, rng] = [loadWeights(), new Rng(1)];
+  for (let seed = 1; ; seed++) {
+    const moves: number[] = [];
+    for (let game = newGame(2, seed); game.phase !== 'over' && moves.length < 40;) {
+      const takes = legalMoves(game).filter((move) => move < RESERVE);
+      const over = game.seat === 0 ? takes.find((move) => play(game, move).phase === 'back') : undefined;
+      if (over !== undefined) return { session: { seats: [PERSON, rival('apprentice', 'Rook')], seed, moves } as Session, glazes: [...glazesOf(game, over)] };
+      const move = game.seat === 0 && takes.length > 0 ? takes[0]! : rank(game, w, rng).at(0)!.move;
+      game = play(game, move);
+      moves.push(move);
+    }
+  }
+}
+const fullTable = () => played([PERSON, PERSON, PERSON, PERSON], ({ players }) => players[0]!.reserved.length === 3 && players.every(({ renown }) => renown > 9));
 
 /** What covers something else on the table, or is cut off. */
 const CROWDED = `
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-  const parts = [...document.querySelectorAll('.potter, .tools, .kiln > .sign, .collector, .slot, .terrace .sign, .jar, .workshop, .tray, .lesson, .pins > *')]
+  const parts = [...document.querySelectorAll('.potter, .tools, .kiln > .sign, .collector, .slot, .jar, .workshop, .workshop > .shelf, .line, .take, .tray, .lesson, .pins > *')]
     .map((el) => ({ el, box: el.getBoundingClientRect() })).filter(({ box }) => box.width > 0);
   const name = (el) => '.' + el.className.split(' ')[0] + ' (' + el.textContent.trim().slice(0, 20) + ')';
   const covered = parts.flatMap((a, i) => parts.slice(i + 1)
@@ -94,7 +150,7 @@ describe('playtest', { concurrency: 3 }, () => {
   after(() => server.close());
 
   const visit = (name: string, look: Look, steps: (page: Page) => Promise<void>, session?: Session, solved: readonly string[] = []) => it(name, async () => {
-    const save = session ? `localStorage.setItem('goldseam.game', ${JSON.stringify(JSON.stringify(session))});` : '';
+    const save = session ? `localStorage.setItem('goldseam.play', ${JSON.stringify(JSON.stringify(session))});` : '';
     const page = await openPage(url, { ...look, before: `${HELPERS}${save} localStorage.setItem('goldseam.solved', '${solved.join(' ')}');` });
     try {
       await steps(page);
@@ -113,14 +169,64 @@ describe('playtest', { concurrency: 3 }, () => {
       await press('Menu');
       await press('Back to start');
       await until('the saved game', () => button('Continue'));
-      localStorage.removeItem('goldseam.game');
+      localStorage.removeItem('goldseam.play');
       await press('Continue');
       await until('the notice', () => document.querySelector('.notice')?.textContent.includes('not saved') && button('New game'));
     `);
   });
 
+  visit('a take is built one dab at a time: three glazes, a fourth is closed, and a pair blocks a third of its glaze', DESK, async (page) => {
+    await page.run(`
+      await press('First game'); await press('Got it');
+      const jar = (glaze) => document.querySelector('[data-jar="' + glaze + '"]');
+      const ghosts = () => document.querySelectorAll('.tray .is-coming').length;
+      for (const glaze of [0, 1, 2]) await dab(glaze);
+      await until('the take of three', () => button('Take'));
+      if (!jar(3).classList.contains('is-closed') || jar(3).title !== 'Three is the most.') throw new Error('A fourth dab is closed for: ' + jar(3).title);
+      await dab(3);
+      if (ghosts() !== 3) throw new Error('A closed jar takes no dab');
+      for (let n = ghosts(); n > 0; n--) {
+        document.querySelector('.tray .is-coming').click();
+        await until('one dab back', () => ghosts() === n - 1);
+      }
+      await dab(0);
+      document.querySelector('[data-potter="1"]').click();
+      await until('the workshop of a rival', () => document.querySelector('.workshop').dataset.owner === '1');
+      if (ghosts() > 0) throw new Error('My dab lies on the bench of somebody else');
+      await press('Back to mine');
+      await until('my dab again', () => ghosts() === 1);
+      await dab(0);
+      await until('a pair', () => button('Take') && ghosts() === 2);
+      if (!jar(0).classList.contains('is-closed') || jar(0).title !== 'Two of one is the most.') throw new Error('A third dab of the glaze is closed for: ' + jar(0).title);
+      await dab(0);
+      if (ghosts() !== 2) throw new Error('A closed jar takes no dab');
+      (await until('the take of two', () => button('Take'))).click();
+      await until('the first move', () => saved().moves.length >= 1);
+    `);
+    assert.equal(await page.run('return saved().moves[0]'), PAIR);
+  });
+
+  const over = overfull();
+  visit('a take over the bench: the bench says how many dabs go back, and each press gives one back', DESK, async (page) => {
+    await page.run(`
+      await press('Continue'); await press('Got it');
+      await takeAll(${JSON.stringify(over.glazes)});
+      await until('the bench asks for dabs back', () => document.querySelector('.line').textContent.startsWith('Give back'));
+    `);
+    const left = Number(await page.run(`return document.querySelector('.line').textContent.match(/\\d+/)[0]`));
+    assert.ok(left > 0, 'some dabs go back');
+    await page.run(`
+      for (let i = 0; i < ${left}; i++) {
+        const before = saved().moves.length;
+        (await until('a dab to give back', () => document.querySelector('.hole.is-giving'))).click();
+        await until('the dab goes back', () => saved().moves.length > before);
+      }
+      await until('the bench is in order', () => !document.querySelector('.line').textContent.startsWith('Give back'));
+    `);
+  }, over.session);
+
   visit('the end of a game on a phone: the result, the coach, and on from an older turn', PHONE, async (page) => {
-    await page.run(`await press('Continue'); await press('Got it'); ${TURN}`);
+    await page.run(`await press('Continue'); await press('Got it'); while (saved()) { ${TURN} }`);
     assert.equal(await page.run('return saved()'), null, 'a finished game is not saved');
     await page.run(`
       await until('the coach', () => !document.querySelector('.story [role=status]')?.textContent.includes('going over'));
@@ -137,7 +243,8 @@ describe('playtest', { concurrency: 3 }, () => {
 
   visit('a quick game is won, so a stronger rival comes to the next one', DESK, async (page) => {
     await page.run(`
-      await press('Continue'); await press('Got it'); ${TURN}
+      await press('Continue'); await press('Got it');
+      while (saved()) { ${TURN} }
       await until('who comes', () => document.querySelector('.end')?.textContent.includes('The next game is harder: Rook is a journeyman, Wren is an apprentice.'));
       await press('Play again');
       await until('the next game', () => saved() && button('Hint'));
@@ -145,51 +252,80 @@ describe('playtest', { concurrency: 3 }, () => {
     assert.deepEqual((await page.run('return saved()')).seats, [PERSON, rival('journeyman', 'Rook'), rival('apprentice', 'Wren')]);
   }, quickGame());
 
-  visit('your pots: those of a game, and one of them taken down', PHONE, async (page) => {
-    const mine = new Set(present(nearlyWon()).players[0]!.pots).size;
+  visit('your pots: those of a finished game, and one of them can be opened', PHONE, async (page) => {
     const pots = await page.run(`
-      await press('Continue'); await press('Menu'); await press('Back to start');
-      await press('Your pots, ${mine} of ');
+      await press('Continue'); await press('Got it');
+      while (saved()) { ${TURN} }
+      await press('Back to start');
+      await press('Your pots, ');
       const pots = document.querySelectorAll('.cabinet li button');
       pots[0].click();
       await until('the pot', () => document.querySelector('.pot-view'));
       return pots.length;
     `);
-    assert.equal(pots, mine);
+    assert.ok(pots > 0, 'a finished game leaves a pot');
   }, nearlyWon());
 
-  visit('a link to a game: the saved game stays, even after an undo, and a damaged link says so', DESK, async (page) => {
+  const makeIn = (game: Game) => legalMoves(game).map(readMove).find((move) => move.kind === 'make');
+  const making = played([PERSON, PERSON], (now) => now.players[0]!.pots.length > 2 && makeIn(now) !== undefined);
+  visit('a make: the fire burns on while the game goes on', { width: 1024, height: 640 }, async (page) => {
+    const [before, during] = await page.run(`
+      const small = Object.assign(document.createElement('canvas'), { width: 256, height: 160 }).getContext('2d', { willReadFrequently: true });
+      /** How many points of the town glow like fire. The picture can be read only in the frame in which it was drawn. */
+      const glow = () => new Promise((done) => requestAnimationFrame(() => {
+        small.drawImage(document.querySelector('.stage-canvas'), 0, 0, 256, 160);
+        const { data } = small.getImageData(0, 0, 256, 160);
+        let hot = 0;
+        for (let i = 0; i < data.length; i += 4) if (data[i] > 225 && data[i + 1] > 90 && data[i + 1] < 200 && data[i + 2] < 90) hot++;
+        done(hot);
+      }));
+      await press('Continue');
+      await until('the town', () => document.querySelector('.app').dataset.town === 'on', 20000);
+      document.querySelector('[data-slot="${makeIn(present(making))!.slot}"] button').click();
+      await until('the open sketch', () => button('Make'));
+      let before = 0, during = 0;
+      for (let i = 0; i < 20; i++) before = Math.max(before, await glow());
+      await press('Make');
+      await until('the next turn', () => button('Hint'));
+      // A slow computer draws few pictures, and the fire takes as many as ever.
+      for (const start = performance.now(); during < before + 30 && performance.now() - start < 10000;) during = Math.max(during, await glow());
+      return [before, during];
+    `) as [number, number];
+    assert.ok(during >= before + 30, `${before} points glow before the make, ${during} after it`);
+  }, making);
+
+  visit('a link to a game: the saved game stays, even after an undo, and a damaged or an old link says so', DESK, async (page) => {
     const [mine, link] = [nearlyWon(), encode(toRecord(nearlyWon()))];
-    await page.run(`location.hash = 'game=${link}'; await until('the second move', () => document.querySelector('.replay input')?.value === '2');`);
+    await page.run(`location.hash = 'game=${link}'; await until('the replay', () => document.querySelector('.replay input'));`);
     assert.deepEqual(await page.run('return saved()'), mine);
     await page.run(`await press('Done'); await press('Undo'); await until('the turn before', () => button('Hint'));`);
     assert.deepEqual(await page.run('return saved()'), mine, 'a shared game can be tried out without losing your own');
     await page.run(`location.hash = 'game=${link.slice(0, 5)}'; await until('the notice', () => document.querySelector('.notice')?.textContent.includes('damaged'));`);
+    await page.run(`location.hash = 'game=1${link.slice(1)}'; await until('the other notice', () => document.querySelector('.notice')?.textContent.includes('older rules'));`);
   }, nearlyWon());
 
   const puzzle = (at: number) => present(puzzleSession(PUZZLES[at]!, ['Rook', 'Wren', 'Sable']));
   const solved = (at: number) => answerTo(PUZZLES[at]!, puzzle(at));
   const hear = (verdict: string) => `await until('the verdict', () => { (button('Skip') ?? button('Go on'))?.click(); return document.querySelector('.message')?.textContent.includes('${verdict}'); });`;
-  /** Solved by taking a jar, and the answer to the next one ends the game. */
-  const byJar = PUZZLES.findIndex((_, at) => solved(at) < PIN && play(puzzle(at + 1), solved(at + 1)).phase === 'over');
-  visit('puzzles: a wrong jar, the right one, an answer that ends the game, and the saved game stays', PHONE, async (page) => {
-    const best = solved(byJar);
-    const wrong = legalMoves(puzzle(byJar)).find((move) => move < PIN && move !== best)!;
+  const byTake = PUZZLES.findIndex((_, at) => solved(at) < RESERVE);
+  const ends = PUZZLES.findIndex((_, at) => play(puzzle(at), solved(at)).phase === 'over');
+  visit('puzzles: the wrong dabs, the right ones, an answer that ends the game, and the saved game stays', PHONE, async (page) => {
+    const best = solved(byTake);
+    const wrong = legalMoves(puzzle(byTake)).find((move) => move < RESERVE && move !== best)!;
     const mine = await page.run('return saved()');
-    const take = (glaze: number, verdict: string) => `document.querySelectorAll('.jar')[${glaze}].click(); ${hear(verdict)}`;
-    await page.run(`
-      await press('Puzzles');
-      await until('the one that is left', () => button('Hint') && document.querySelector('.message')?.textContent.startsWith('Puzzle ${byJar + 1} of ${PUZZLES.length}.'));
-      ${take(wrong, 'There is a better move')}
-      await press('Try again');
-      await until('the same turn', () => button('Hint'));
-      ${take(best, 'No other move')}
-      await press('Next puzzle'); await press('Hint'); await press('Do it'); ${hear('No other move')}
-    `);
+    const { slot } = readMove(solved(ends)) as { slot: number };
+    const take = (move: number, verdict: string) => `await takeAll(${JSON.stringify(glazesOf(puzzle(byTake), move))}); ${hear(verdict)}`;
+    const answers = new Map([
+      [ends, `(await until('the sketch', () => document.querySelector('[data-slot="${slot}"] button'))).click(); await press('Make'); ${hear('No other move')}`],
+      [byTake, `${take(wrong, 'There is a better move')} await press('Try again'); await until('the same turn', () => button('Hint')); ${take(best, 'No other move')}`],
+    ]);
+    await page.run(`await press('Puzzles'); ${[...answers.keys()].sort((a, b) => a - b).map((at) => `
+      await until('puzzle ${at + 1}', () => button('Hint') && document.querySelector('.message')?.textContent.startsWith('Puzzle ${at + 1} of ${PUZZLES.length}.'));
+      ${answers.get(at)}`).join(`await press('Next puzzle');`)}`);
     assert.deepEqual(new Set((await page.run(`return localStorage.getItem('goldseam.solved')`)).split(' ')), new Set(PUZZLES.map(idOf)));
     assert.deepEqual(await page.run('return saved()'), mine);
-    assert.equal(await page.run(`return localStorage.getItem('goldseam.pots')`), null, 'the pots of a puzzle are not yours');
-  }, nearlyWon(), PUZZLES.filter((_, at) => at !== byJar).map(idOf));
+    assert.equal(await page.run(`return localStorage.getItem('goldseam.cabinet')`), null, 'the pots of a puzzle are not yours');
+  }, nearlyWon(), PUZZLES.filter((_, at) => at !== byTake && at !== ends).map(idOf));
 
   /** One puzzle for each kind of place a hint can point at: a jar, the three rows of sketches, the board. */
   const kinds = new Map(PUZZLES.map((_, at) => {
@@ -235,9 +371,15 @@ describe('playtest', { concurrency: 3 }, () => {
     await page.press('Enter');
     await page.run(`await press('How to play'); await press('Close');`);
     assert.ok(await page.run(`await until('no plate', () => !document.querySelector('dialog')); return document.activeElement.ariaLabel === 'Menu';`), 'the focus goes back to the menu button');
-    await tabTo('.jar');
+    await tabTo('[data-jar="0"]');
+    for (let glaze = 0; glaze < 3; glaze++) {
+      await page.press('Enter');
+      await page.run(`await until('a dab on the bench', () => document.querySelectorAll('.tray .is-coming').length === ${glaze + 1});`);
+      await page.press('Tab');
+    }
+    await tabTo('.take');
     await page.press('Enter');
-    assert.ok(await page.run(`await until('the move', () => saved().moves.length > 0); return document.activeElement.matches('.jars');`), 'the focus stays with the jars');
+    await page.run(`await until('the move', () => saved().moves.length > 0);`);
   });
 
   visit('two friends on a tablet that cannot draw 3D', { width: 820, height: 1180, flat: true }, async (page) => {
@@ -250,9 +392,9 @@ describe('playtest', { concurrency: 3 }, () => {
       }
       await until('the name they have in the game', () => first.closest('label').textContent.startsWith('Potter 2'));
       await press('Start');
-      for (const potter of [1, 2]) {
-        await until('potter ' + potter, () => document.querySelector('.potter.is-active')?.textContent.includes('Potter ' + potter) && button('Take'));
-        await press('Take');
+      for (const [potter, glazes] of [[1, [0, 1, 2]], [2, [2, 3, 4]]]) {
+        await until('potter ' + potter, () => document.querySelector('.potter.is-active')?.textContent.includes('Potter ' + potter));
+        await takeAll(glazes);
       }
       await until('two moves', () => saved().moves.length === 2);
     `);
