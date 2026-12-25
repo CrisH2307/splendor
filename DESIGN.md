@@ -138,8 +138,8 @@ shared by the drawings, the 3D pots and the page. Import them, do not copy them.
 
 - **Snow and ink.** Plates are snow white, text and lines are a deep blue green ink. Softer ink is for things that
   only help. Ink on snow has a contrast of 13 to 1, soft ink 6.4 to 1.
-- **Fire** is a bright orange, and it says only one thing: this can be made now. It is the edge of the sketch and the word
-  "Make" on it. Nothing else on the page has this colour.
+- **Fire** is a bright orange, and it says only one thing: you can have this now. It is the edge of a sketch that can be
+  made, with the word "Make" on it, and of a collector who can be chosen. Nothing else on the page has this colour.
 - **Brick** is the colour of the kiln and the roofs. On the page it is a little darker, so white text on it is easy to
   read. There it belongs to the one main action, and to the dabs that are about to move.
 - **Board** is the dark slate under the sketches and the jars. White cards and the orange edge stand out from it.

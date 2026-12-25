@@ -131,7 +131,7 @@ export function CollectorCard({ id, player, pointed, choose }: { id: number; pla
   const Box = choose ? 'button' : 'div';
   return (
     <li class="collector" data-collector={id} title={`${c.name} wants ${wants}`}>
-      <Box type={choose ? 'button' : undefined} class={`arch${pleased ? ' is-pleased' : ''}${pointed ? ' is-advised' : ''}${choose ? ' is-choice' : ''}`}
+      <Box type={choose ? 'button' : undefined} class={`arch${pointed ? ' is-advised' : ''}${choose ? ' is-choice' : ''}`}
         onClick={choose} aria-label={choose ? `Let ${c.name} visit. ${c.renown} renown.` : undefined}>
         <span class="sr-only">{`${c.name} brings ${c.renown} renown for ${wants}.${pleased ? ' Will visit.' : ''}`}</span>
         <span class="window" aria-hidden="true"><Square /><CollectorPortrait id={id} size={96} /></span>
