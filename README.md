@@ -1,6 +1,6 @@
 # Goldseam
 
-<img src="docs/pictures/firing.webp" width="709" alt="A bowl flies into the kiln. The door shuts on the fire and glows, and the bowl comes out with gold in its cracks. The next potter's pot follows at once.">
+<img src="docs/pictures/firing.webp" width="696" alt="A plate flies into the kiln. The door shuts on the fire and glows, and the plate comes out with gold in its cracks. The next potter's pot follows at once.">
 
 Goldseam is a strategy game for two to four potters. It runs in the browser, on a computer or a phone, and it
 plays by the rules of the board game Splendor.
@@ -40,7 +40,7 @@ Then open the address it prints.
 
 <img src="docs/pictures/seasons.webp" alt="One hill in four seasons, from left to right: orchards in blossom, green summer, rust red woods, and snow.">
 
-<img src="docs/pictures/table.webp" alt="The table in the middle of a game: twelve sketches, five glaze jars, four collectors, a bench with eight dabs, and the kiln on its hill.">
+<img src="docs/pictures/table.webp" alt="The table in the middle of a game: twelve sketches, five jars of glaze and one of gold, five collectors, the kiln on its hill, and a workshop with five dabs.">
 
 ## The rules in one minute
 
