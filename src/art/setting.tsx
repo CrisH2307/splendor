@@ -1,9 +1,17 @@
 import { useId } from 'preact/compat';
-import { GLAZE_TONES, MARKS, SEAT_COLORS } from './palette.ts';
+import { GLAZE_TONES, SEAT_COLORS } from './palette.ts';
 import { PotDrawing } from './pot.tsx';
 
 const INK = '#14323b';
-const PINE = '#3e7b47';
+/** The colours of a landscape, from the back to the front. */
+interface Land {
+  readonly sky: string;
+  readonly far: string;
+  readonly shade: string;
+  readonly trees: string;
+  readonly near: string;
+  readonly light: string;
+}
 
 /** A row of little pines standing on a line. */
 const pines = (places: readonly (readonly [x: number, y: number, h: number])[]) =>
@@ -11,35 +19,55 @@ const pines = (places: readonly (readonly [x: number, y: number, h: number])[]) 
 
 const LANDSCAPES = [
   // Meadow
-  <>
-    <rect width="120" height="96" fill="#d3e9f5" />
-    <path d="M0 50C22 38 40 43 60 49C84 56 100 42 120 45V96H0z" fill="#a5c99b" />
-    <path d={pines([[8, 56, 17], [18, 58, 13], [27, 57, 9], [94, 56, 10], [104, 57, 15], [114, 55, 19]])} fill={PINE} />
-    <path d="M0 64C30 55 74 58 120 66V96H0z" fill="#7daa4b" />
-    <path d="M0 76C36 65 88 70 120 79V86C88 76 40 72 0 84z" fill="#96bf60" />
+  (c: Land) => <>
+    <path d="M0 50C22 38 40 43 60 49C84 56 100 42 120 45V96H0z" fill={c.far} />
+    <path d={pines([[8, 56, 17], [18, 58, 13], [27, 57, 9], [94, 56, 10], [104, 57, 15], [114, 55, 19]])} fill={c.trees} />
+    <path d="M0 64C30 55 74 58 120 66V96H0z" fill={c.near} />
+    <path d="M0 76C36 65 88 70 120 79V86C88 76 40 72 0 84z" fill={c.light} />
   </>,
   // Bare rock above the trees
-  <>
-    <rect width="120" height="96" fill="#b9daf0" />
-    <path d="M0 58L15 33L27 46L41 27L58 50L76 32L92 49L107 26L120 43V96H0z" fill="#aeb0cd" />
-    <path d="M15 33L27 46L22 62L12 60zM41 27L58 50L50 62L38 46zM76 32L92 49L84 62L73 48zM107 26L120 43V60L104 48z" fill="#8486af" />
-    <path d={pines([[6, 72, 11], [14, 73, 8], [108, 73, 9], [115, 72, 12]])} fill={PINE} />
-    <path d="M0 68C32 60 84 62 120 69V96H0z" fill="#93ab86" />
-    <path d="M10 82l9-4 7 5-5 4zM96 85l8-4 9 4-4 4z" fill="#aeb0cd" />
+  (c: Land) => <>
+    <path d="M0 58L15 33L27 46L41 27L58 50L76 32L92 49L107 26L120 43V96H0z" fill={c.far} />
+    <path d="M15 33L27 46L22 62L12 60zM41 27L58 50L50 62L38 46zM76 32L92 49L84 62L73 48zM107 26L120 43V60L104 48z" fill={c.shade} />
+    <path d={pines([[6, 72, 11], [14, 73, 8], [108, 73, 9], [115, 72, 12]])} fill={c.trees} />
+    <path d="M0 68C32 60 84 62 120 69V96H0z" fill={c.near} />
+    <path d="M0 80C40 70 92 74 120 82V88C90 80 42 77 0 87z" fill={c.light} />
   </>,
   // Snow line
-  <>
-    <rect width="120" height="96" fill="#7fb8e4" />
-    <path d="M0 56L20 25L36 45L61 11L86 47L101 28L120 50V96H0z" fill="#ffffff" />
-    <path d="M20 25L36 45L29 58L21 45zM61 11L86 47L72 62L60 40zM101 28L120 50V64L103 47z" fill="#b3bfe0" />
-    <path d="M0 67C32 58 86 60 120 68V96H0z" fill="#eef7fb" />
-    <path d="M0 80C40 70 92 74 120 82V88C90 80 42 77 0 87z" fill="#cfe2f0" />
+  (c: Land) => <>
+    <path d="M0 56L20 25L36 45L61 11L86 47L101 28L120 50V96H0z" fill={c.far} />
+    <path d="M20 25L36 45L29 58L21 45zM61 11L86 47L72 62L60 40zM101 28L120 50V64L103 47z" fill={c.shade} />
+    <path d="M0 67C32 58 86 60 120 68V96H0z" fill={c.near} />
+    <path d="M0 80C40 70 92 74 120 82V88C90 80 42 77 0 87z" fill={c.light} />
   </>,
 ];
 
-/** Where the clay was dug, by altitude: earthenware in the meadow, stoneware on the rock, porcelain at the snow line. */
-export function Landscape({ tier }: { tier: number }) {
-  return <svg class="landscape" viewBox="0 0 120 96" preserveAspectRatio="xMidYMax slice" aria-hidden="true">{LANDSCAPES[tier]}</svg>;
+/** On the back of a sketch the land has its own colours. */
+const LAND: readonly Land[] = [
+  { sky: '#8fcbe8', far: '#6aa66a', shade: '#4f8c58', trees: '#1f5a43', near: '#4c8f45', light: '#5fa352' },
+  { sky: '#a9b8e2', far: '#7b7fb4', shade: '#5d6197', trees: '#2f3f63', near: '#565a90', light: '#676ba3' },
+  { sky: '#3f86cf', far: '#e9f4fb', shade: '#a9c3e6', trees: '#2f5f9d', near: '#cfe4f3', light: '#e9f4fb' },
+];
+
+/** A colour that lies `t` of the way from one to the other. */
+const mix = (from: string, to: string, t: number): string =>
+  `#${[1, 3, 5].map((i) => Math.round(parseInt(from.slice(i, i + 2), 16) * (1 - t) + parseInt(to.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')}`;
+
+/** Behind a pot the land is quiet and takes the colour of its glaze. White has none, so its thin edge lends one, a little stronger. */
+const TINTS: readonly Land[] = GLAZE_TONES.map((tones, glaze) => {
+  const tint = (t: number) => (glaze === 4 ? mix('#ffffff', tones.thin, t * 1.4) : mix('#ffffff', tones.body, t));
+  return { sky: tint(0.16), far: tint(0.3), shade: tint(0.4), trees: tint(0.5), near: tint(0.44), light: tint(0.36) };
+});
+
+/**
+ * Where the clay was dug, by altitude: earthenware in the meadow, stoneware on the rock, porcelain at the snow line.
+ * With a glaze it is the quiet background of a pot, without one the back of a sketch.
+ */
+export function Landscape({ tier, glaze }: { tier: number; glaze?: number }) {
+  const land = glaze === undefined ? LAND[tier]! : TINTS[glaze]!;
+  return (
+    <svg class="landscape" viewBox="0 0 120 96" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style={{ background: land.sky }}>{LANDSCAPES[tier]!(land)}</svg>
+  );
 }
 
 /** The town square, behind a collector. */
@@ -51,33 +79,6 @@ export function Square() {
       <path d="M-3 49l14-12 14 12zM71 45l15-12 13 11z" fill="#c8452e" />
       <path d="M22 62V54l9-7 9 7v8z" fill="#e6e4ea" /><path d="M20 55l11-9 11 9z" fill="#a6361f" />
       <path d="M0 62h96v34H0z" fill="#a9b6cf" />
-    </svg>
-  );
-}
-
-/** A glass jar of glaze. `share` is how much is left of what it held at the start. */
-export function GlazeJar({ glaze, share }: { glaze: number; share: number }) {
-  const tone = GLAZE_TONES[glaze]!;
-  const glass = useId();
-  const top = 60 - 42 * share;
-  return (
-    <svg class="glaze-jar" viewBox="0 0 56 64" aria-hidden="true" stroke-linejoin="round">
-      <clipPath id={glass}><path d="M12 14C7 18 5 22 5 29V51C5 58 8 61 15 61H41C48 61 51 58 51 51V29C51 22 49 18 44 14z" /></clipPath>
-      <g clip-path={`url(#${glass})`}>
-        <rect width="56" height="64" fill="#eef6fa" />
-        {share > 0 ? (
-          <g class="glaze-level" style={{ transform: `translateY(${top}px)` }}>
-            <path d="M0 3Q14-2 28 2T56 2V64H0z" fill={tone.body} />
-            <path d="M0 3Q14-2 28 2T56 2V6Q42 8 28 5T0 7z" fill={tone.thin} />
-            <path d="M39 4H56V64H39z" fill={tone.pool} opacity="0.34" />
-          </g>
-        ) : null}
-        <path d="M11 24V48" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" opacity="0.75" />
-      </g>
-      <path d="M12 14C7 18 5 22 5 29V51C5 58 8 61 15 61H41C48 61 51 58 51 51V29C51 22 49 18 44 14z" fill="none" stroke={INK} stroke-width="2" />
-      <rect x="11" y="3" width="34" height="11" rx="3" fill="#8a6a4c" stroke={INK} stroke-width="2" />
-      <rect x="18" y="30" width="20" height="20" rx="4" fill="#f7fbfc" stroke={INK} stroke-width="1.4" />
-      <path d={MARKS[glaze]} transform="translate(20 32)" fill={tone.line} fill-rule="evenodd" />
     </svg>
   );
 }
