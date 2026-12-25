@@ -1,14 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COLLECTORS } from '../engine/collectors.ts';
-import { SKETCHES } from '../engine/content.ts';
-import { kilnSize, legalMoves, newGame, play, type Game, type GameEvent } from '../engine/game.ts';
-import { PIN, gather, load, loadPinned, pin } from '../engine/moves.ts';
+import { GOLD, SKETCHES } from '../engine/content.ts';
+import { EMPTY, canMake, legalMoves, newGame, play, redeal, type Game, type GameEvent } from '../engine/game.ts';
+import { BACK, MAKE, MAKE_RESERVED, PAIR, RESERVE, RESERVE_TOP, REST, WELCOME, taking } from '../engine/moves.ts';
 import { Rng } from '../engine/rng.ts';
-import { PUZZLES } from '../session/puzzles.data.ts';
-import { answerTo, puzzleSession } from '../session/puzzles.ts';
-import { present } from '../session/session.ts';
-import { explain, facts } from './coach.ts';
+import { explain, facts, weigh } from './coach.ts';
 import { rank } from './policy.ts';
 import { loadWeights } from './weights.ts';
 
@@ -31,72 +28,110 @@ function* positions(games: number): Generator<Game> {
   }
 }
 
-/** One spot is left in the kiln, and the first potter can pay the first sketch on the hillside. */
-function ready(): Game {
+/** The first potter can pay for the sketch in this slot. */
+function ready(slot: number): Game {
   const game = newGame(2, 4);
   game.collectors = [];
-  game.players[0]!.dabs = [...SKETCHES[game.table[0]!]!.cost, 0];
-  game.kiln = Array.from({ length: kilnSize(game) - 1 }, () => game.decks[0]!.pop()!);
-  game.kilnSeats = [0, 1];
-  game.kilnSeams = [0, 0];
+  game.players[0]!.dabs = [...SKETCHES[game.table[slot]!]!.cost, 0];
   return game;
 }
 
 test('the coach says what a move does', () => {
   const game = newGame(2, 4);
-  const glaze = game.jars.findIndex((n) => n > 0);
-  assert.match(first(game, gather(glaze)), new RegExp(`^It gives you ${game.jars[glaze]} [a-z]+\\.$`));
-  assert.match(first(game, pin(7)), /^It saves the [a-z]+ [a-z]+ for you and gives you a gold\.$/);
-  game.gold = 0;
-  assert.match(first(game, pin(7)), /^It saves the [a-z]+ [a-z]+ for you\.$/);
+  assert.equal(first(game, taking([0, 1, 4])!), 'It gives you celadon, cobalt and shino.');
+  assert.equal(first(game, PAIR + 1), 'It gives you two cobalt.');
+  assert.match(first(game, RESERVE + 7), /^It reserves the [a-z]+ [a-z]+ for you and gives you a gold\.$/);
+  assert.equal(first(game, RESERVE_TOP + 2), 'It reserves an unseen porcelain sketch for you and gives you a gold.');
+  game.jars[GOLD] = 0;
+  assert.match(first(game, RESERVE + 7), /^It reserves the [a-z]+ [a-z]+ for you\.$/);
+  game.players[0]!.dabs = [2, 2, 2, 2, 1, 0];
+  assert.equal(first(game, taking([0, 1, 4])!), 'It gives you celadon, cobalt and shino, and you give 2 dabs back.');
+  assert.equal(first(play(game, taking([0, 1, 4])!), BACK), 'You hold 12 dabs and can keep 10.');
 
-  const full = ready();
-  assert.equal(first(full, load(0)), 'It opens the kiln, and 2 pots of yours come home.');
-  assert.match(first({ ...full, kiln: [], kilnSeats: [], kilnSeams: [] }, load(0)), /when the kiln opens\.$/);
-  const mender = COLLECTORS.find((c) => c.mended > 0 && c.forms.every((n) => n === 0))!;
-  full.collectors = [mender.id];
-  full.players[0]!.mended = mender.mended;
-  assert.ok(texts(full, load(0)).includes(`${mender.name} comes to you with ${mender.renown} renown.`));
-  full.players[1]!.mended = mender.mended;
-  assert.ok(texts(full, load(0)).includes(`${mender.name} comes to you with ${mender.renown} renown, and not to Rook.`));
-  full.players[0]!.renown = 40;
-  assert.equal(first(full, load(0)), 'It opens the kiln and wins the game.');
+  const slot = game.table.findIndex((id) => SKETCHES[id]!.renown === 2);
+  const rich = ready(slot);
+  assert.match(first(rich, MAKE + slot), /^It is worth 2 renown and makes [a-z]+ one dab cheaper for you\.$/);
+  const { glaze } = SKETCHES[rich.table[slot]!]!;
+  const fan = COLLECTORS.find(({ wants }) => wants[glaze] === 4)!;
+  rich.collectors = [fan.id];
+  rich.players[0]!.mastery = fan.wants.with(glaze, 2);
+  assert.ok(texts(rich, MAKE + slot).includes(`Then you lack only one pot for ${fan.name.replace('The', 'the')}, who brings 3 renown.`));
+  rich.players[0]!.mastery = fan.wants.with(glaze, 3);
+  assert.ok(texts(rich, MAKE + slot).includes(`${fan.name} visits you for it and brings 3 renown.`));
+  rich.players[1]!.mastery = fan.wants.with(glaze, 3);
+  assert.ok(texts(rich, MAKE + slot).includes(`${fan.name} visits you for it and brings 3 renown. Rook lacked only one pot.`));
+  rich.players[0]!.renown = 10;
+  assert.equal(first(rich, MAKE + slot), 'It brings you to 15 renown, and the game ends with this round.');
+  rich.last = true;
+  rich.seat = 1;
+  rich.players.reverse();
+  assert.equal(first(rich, MAKE + slot), 'It wins the game with 15 renown.');
+  rich.players[0]!.renown = 40;
+  assert.equal(first(rich, MAKE + slot), 'It ends the game with 15 renown.');
+});
+
+test('of two collectors who come at once the coach knows which one a rival is close to', () => {
+  const game = newGame(2, 4);
+  const [a, b] = [COLLECTORS[0]!, COLLECTORS[1]!];
+  game.collectors = [a.id, b.id];
+  game.players[0]!.mastery = a.wants.map((n, g) => Math.max(n, b.wants[g]!));
+  game.players[1]!.mastery = b.wants.with(b.wants.indexOf(4), 3);
+  const choosing = play(game, taking([0, 1, 2])!);
+  assert.deepEqual(texts(choosing, WELCOME), []);
+  assert.equal(explain(choosing, WELCOME + 1, NAMES, w), `${b.name} brings you 3 renown now, and the others can still come later. Rook lacks only one pot for ${b.name.replace('The', 'the')}.`);
 });
 
 test('a rival who could win with a sketch is named before anything else', () => {
-  const game = ready();
+  const slot = 5;
+  const game = ready(slot);
   [game.players[0]!.dabs, game.players[1]!.dabs] = [[0, 0, 0, 0, 0, 0], game.players[0]!.dabs];
-  assert.ok(texts(game, pin(0)).includes('Otherwise Rook could load it next turn and open the kiln.'));
-  game.players[1]!.renown = 40;
-  assert.ok(explain(game, pin(0), NAMES, w).endsWith('Otherwise Rook could load it next turn, open the kiln and win.'));
+  assert.ok(texts(game, RESERVE + slot).includes('Otherwise Rook could make it next turn.'));
+  game.players[1]!.renown = 14;
+  assert.ok(explain(game, RESERVE + slot, NAMES, w).endsWith('Otherwise Rook could make it next turn and win.'));
+});
+
+test('a rival who needs the last dabs of a jar is named, unless nobody can know it', () => {
+  const game = newGame(2, 4);
+  const id = game.table[5]!;
+  const { cost } = SKETCHES[id]!;
+  const g = cost.findIndex((n) => n > 0);
+  game.jars = [0, 0, 0, 0, 0, 5].with(g, 1);
+  game.players[1]!.dabs = [...cost.with(g, cost[g]! - 1), 0];
+  assert.ok(texts(game, REST).some((text) => text.startsWith('Rook needs ')));
+  game.table[5] = EMPTY;
+  game.players[1]!.reserved = [id];
+  assert.ok(texts(game, REST).some((text) => text.startsWith('Rook needs ')));
+  game.players[1]!.unseen = [id];
+  assert.ok(!texts(game, REST).some((text) => text.startsWith('Rook needs ')));
 });
 
 test('what the coach promises comes true when the rivals only take glaze', () => {
   let kept = 0;
-  for (const game of positions(12)) {
+  for (const game of positions(9)) {
+    const { seat } = game;
     for (const move of legalMoves(game)) {
       for (const { text, cause } of facts(game, move, namesFor(game)).reasons) {
-        if (!text.startsWith('Then you can load') || cause.sketches?.length !== 1) continue;
+        if (!text.startsWith('Then you can make') || cause.sketches?.length !== 1) continue;
         const id = cause.sketches[0]!;
         let now = play(game, move);
-        while (now.phase !== 'over' && now.seat !== game.seat) {
-          const glaze = legalMoves(now).find((m) => m < PIN);
-          if (glaze === undefined) break;
-          now = play(now, glaze);
+        const { collectors } = now;
+        while (now.phase !== 'over' && (now.seat !== seat || now.phase !== 'act')) {
+          const wanted = legalMoves(now).find((m) => (now.seat !== seat ? now.phase !== 'act' || m < RESERVE : now.phase === 'choose' || canMake(play(now, m).players[seat]!, id)));
+          if (wanted === undefined) break;
+          now = play(now, wanted);
         }
-        if (now.seat !== game.seat) continue;
+        if (now.phase !== 'act' || now.seat !== seat || String(now.collectors) !== String(collectors)) continue;
         const slot = now.table.indexOf(id);
+        const make = slot < 0 ? MAKE_RESERVED + now.players[seat]!.reserved.indexOf(id) : MAKE + slot;
+        assert.ok(legalMoves(now).includes(make), text);
         const log: GameEvent[] = [];
-        const paid = slot < 0 ? loadPinned(now.players[now.seat]!.pins.indexOf(id)) : load(slot);
-        assert.ok(legalMoves(now).includes(paid), text);
-        const then = play(now, paid, log);
-        assert.equal(log.some((e) => e.t === 'open'), text.includes('open the kiln'), text);
-        assert.equal(then.phase === 'over' && then.winner === game.seat, text.endsWith('win.'), text);
-        const visit = log.find((e) => e.t === 'visit' && e.seat === game.seat);
-        const guest = COLLECTORS.findIndex(({ name }) => text.endsWith(` please ${name.replace('The', 'the')}.`));
-        if (guest >= 0 && text.includes('open the kiln')) assert.equal(visit?.t === 'visit' && visit.collector, guest, text);
-        const renown = SKETCHES[id]!.renown + (log.some((e) => e.t === 'load' && e.paid.at(-1)! > 0) ? game.rules.mend : 0);
-        assert.equal(Number(/worth (\d)/.exec(text)?.[1] ?? 0), renown, text);
+        const after = play(now, make, log);
+        assert.equal(after.phase === 'over' && after.winners.includes(seat), text.endsWith('win.'), text);
+        const guest = COLLECTORS.find(({ name }) => text.includes(` please ${name.replace('The', 'the')}`));
+        if (guest) assert.ok(after.phase === 'choose' || log.some((e) => e.t === 'visit' && e.collector === guest.id), text);
+        const reached = /reach (\d+) renown/.exec(text)?.[1];
+        if (reached) assert.equal(after.players[seat]!.renown, Number(reached), text);
+        assert.equal(Number(/worth (\d)/.exec(text)?.[1] ?? 0), SKETCHES[id]!.renown, text);
         kept++;
       }
     }
@@ -105,7 +140,7 @@ test('what the coach promises comes true when the rivals only take glaze', () =>
 });
 
 test('every fact about every legal move of whole games is clean text', () => {
-  for (const game of positions(9)) {
+  for (const game of positions(6)) {
     for (const move of legalMoves(game)) {
       for (const text of [first(game, move), ...texts(game, move)]) {
         assert.match(text, /^[A-Z][A-Za-z0-9 ,.]+[a-z0-9]\.$/);
@@ -115,31 +150,17 @@ test('every fact about every legal move of whole games is clean text', () => {
   }
 });
 
-test('the coach never tells what will be dealt next', () => {
+test('the coach never tells what will be dealt next, or what a rival reserved unseen', () => {
   for (let seed = 0; seed < 30; seed++) {
-    const game = newGame(2 + (seed % 3), seed);
-    game.players[0]!.dabs = [2, 2, 2, 2, 2, 1];
+    let game = newGame(2 + (seed % 3), seed);
+    for (let i = 0; i < game.players.length; i++) game = play(game, RESERVE_TOP + (i % 3));
+    for (const player of game.players) player.dabs = [2, 2, 2, 2, 1, 1];
     const legal = legalMoves(game);
-    for (const move of legal) assert.deepEqual(facts({ ...game, rng: 1 }, move, NAMES), facts({ ...game, rng: 2 }, move, NAMES));
+    const [one, two] = [redeal(game, game.seat, 1), redeal(game, game.seat, 2)];
+    for (const move of legal) assert.deepEqual(facts(one, move, NAMES), facts(two, move, NAMES));
+    if (seed > 3) continue;
     const move = legal[seed % legal.length]!;
-    if (seed < 4) assert.equal(explain({ ...game, rng: 1 }, move, NAMES, w), explain({ ...game, rng: 2 }, move, NAMES, w));
-  }
-});
-
-test('the coach finds the reason that decides a puzzle', () => {
-  const reasons: Record<string, string> = {
-    XDgCUcAR: 'Rook needs it for the shino jar, worth 5.',
-    EEDeeAAB: 'Otherwise Rook could load it next turn, open the kiln and win.',
-    adOAPDWa: 'Then you can load 4 more sketches than now, and any of them wins.',
-    YbDPCLAO: 'It clears 5 places on your bench, and you need the room.',
-    YffRBXUD: 'The Archivist comes to you with 4 renown, and not to Rook.',
-    EDCfdPFA: 'Then you can load the tenmoku jar, worth 6 with its gold, and please the Pickle Merchant.',
-    PCeAOSCC: 'Then you lack only one pot for the Pickle Merchant, who brings 3 renown.',
-  };
-  for (const [end, reason] of Object.entries(reasons)) {
-    const puzzle = PUZZLES.find(({ code }) => code.endsWith(end))!;
-    const game = present(puzzleSession(puzzle, NAMES.slice(1)));
-    const text = explain(game, answerTo(puzzle, game), namesFor(game), w);
-    assert.ok(text.endsWith(` ${reason}`), text);
+    const told = (rng: number) => weigh({ ...game, rng }, move, facts(game, move, NAMES).reasons, w, undefined, { rounds: 40, millis: 1e5 });
+    assert.deepEqual(told(1), told(2));
   }
 });
