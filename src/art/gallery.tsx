@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { SKETCHES } from '../engine/content.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
-import { CollectorPortrait, Dab, FormIcon, Icon, ICONS, Lettering, PotDrawing, Wordmark } from './index.tsx';
+import { CollectorPortrait, Dab, FormIcon, Icon, ICONS, KilnDrawing, Lettering, PotDrawing, Wordmark } from './index.tsx';
 
 const ids = SKETCHES.map((_, i) => i);
 
@@ -61,6 +61,14 @@ function App() {
           {COLLECTORS.map((c) => (
             <span key={c.id} class="person"><CollectorPortrait id={c.id} size={48} /><CollectorPortrait id={c.id} size={128} /><small>{c.name}</small></span>
           ))}
+        </div>
+      </section>
+      <section>
+        <h2>Kiln drawing: two potters, one empty; four potters</h2>
+        <div class="row">
+          <KilnDrawing pots={[{ sketch: 0, seams: 0 }, null]} />
+          <KilnDrawing pots={[{ sketch: 5, seams: 2 }, { sketch: 12, seams: 0 }]} />
+          <KilnDrawing pots={[{ sketch: 3, seams: 1 }, { sketch: 8, seams: 0 }, { sketch: 20, seams: 3 }, { sketch: 31, seams: 0 }]} />
         </div>
       </section>
       <section class="sky">

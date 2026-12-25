@@ -55,17 +55,17 @@ export function Square() {
   );
 }
 
-/** A glass jar of glaze, filled to how much is in it. */
-export function GlazeJar({ glaze, count }: { glaze: number; count: number }) {
+/** A glass jar of glaze. `share` is how much is left of what it held at the start. */
+export function GlazeJar({ glaze, share }: { glaze: number; share: number }) {
   const tone = GLAZE_TONES[glaze]!;
   const glass = useId();
-  const top = 60 - 42 * Math.min(1, count / 9);
+  const top = 60 - 42 * share;
   return (
     <svg class="glaze-jar" viewBox="0 0 56 64" aria-hidden="true" stroke-linejoin="round">
       <clipPath id={glass}><path d="M12 14C7 18 5 22 5 29V51C5 58 8 61 15 61H41C48 61 51 58 51 51V29C51 22 49 18 44 14z" /></clipPath>
       <g clip-path={`url(#${glass})`}>
         <rect width="56" height="64" fill="#eef6fa" />
-        {count > 0 ? (
+        {share > 0 ? (
           <g class="glaze-level" style={{ transform: `translateY(${top}px)` }}>
             <path d="M0 3Q14-2 28 2T56 2V64H0z" fill={tone.body} />
             <path d="M0 3Q14-2 28 2T56 2V6Q42 8 28 5T0 7z" fill={tone.thin} />
@@ -82,12 +82,12 @@ export function GlazeJar({ glaze, count }: { glaze: number; count: number }) {
   );
 }
 
-export interface KilnPot { readonly sketch: number; readonly seams: number; readonly seat: number }
+export interface KilnPot { readonly sketch: number; readonly seams: number }
 
-/** The climbing kiln drawn flat, for browsers that cannot draw the 3D town. */
-export function KilnDrawing({ spots, pots }: { spots: number; pots: readonly KilnPot[] }) {
+/** The climbing kiln drawn flat, for browsers that cannot draw the 3D town. Every potter has a chamber, and their newest pot stands in it. */
+export function KilnDrawing({ pots }: { pots: readonly (KilnPot | null)[] }) {
   const bricks = useId();
-  const step = 18;
+  const [spots, step] = [pots.length, 18];
   const height = 172 + spots * step;
   return (
     <svg class="kiln-drawing" viewBox={`0 0 ${spots * 116 + 44} ${height}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
@@ -96,20 +96,15 @@ export function KilnDrawing({ spots, pots }: { spots: number; pots: readonly Kil
         <path d="M1 1h12v8H1zM15 1h12v8H15zM-6 11H6v8H-6zM8 11h12v8H8zM22 11h12v8H22z" fill="#c8452e" />
       </pattern>
       <rect x={spots * 116 - 4} y="8" width="30" height={height - 40 - spots * step} rx="3" fill={`url(#${bricks})`} stroke={INK} stroke-width="2" />
-      {Array.from({ length: spots }, (_, i) => {
-        const pot = pots[i];
+      {pots.map((pot, i) => {
         const y = (spots - 1 - i) * step + 34;
         return (
           <g key={i} transform={`translate(${10 + i * 116} ${y})`}>
             <path d={`M0 0H116V${height - y - 14}H0z`} fill={`url(#${bricks})`} stroke={INK} stroke-width="2" />
             <path d="M14 126V66C14 38 32 22 58 22S102 38 102 66V126z" fill="#1d2f38" stroke={INK} stroke-width="2" />
             <path d="M6 126H110V138H6z" fill="#a9b0b4" stroke={INK} stroke-width="2" />
-            {pot ? (
-              <>
-                <svg x="14" y="34" width="88" height="92" class="raw-pot"><PotDrawing id={pot.sketch} seams={pot.seams} size={88} /></svg>
-                <path d="M58-22V6" stroke={INK} stroke-width="3" /><path d="M59-22H86L78-13L86-4H59z" fill={SEAT_COLORS[pot.seat]} stroke={INK} stroke-width="2" />
-              </>
-            ) : null}
+            {pot ? <svg x="14" y="34" width="88" height="92"><PotDrawing id={pot.sketch} seams={pot.seams} size={88} /></svg> : null}
+            <path d="M58-22V6" stroke={INK} stroke-width="3" /><path d="M59-22H86L78-13L86-4H59z" fill={SEAT_COLORS[i]} stroke={INK} stroke-width="2" />
           </g>
         );
       })}
