@@ -236,7 +236,7 @@ recipe. Never draw a pot by hand.
   band is white on black and black on white, and people read the wrong glaze. Below the band the pot stands in its land,
   tinted so quietly that it never competes with a number. The price is a column at the bottom left, as large as it can
   be. It is what *you* pay, after your discounts, and a tick says that you hold enough of that glaze. An orange edge and
-  the word "Make" mean that you can make it now. A gold dab beside the word means that it takes gold. The name of the
+  the word "Make" mean that you can make it now. A gold dab at the word means that it takes gold. The name of the
   pot stands only in the opened sketch, because no move depends on it.
 - **Pile.** The back of a sketch: its land in full colour, one to three dots for the row, and how many are left. A sketch
   that somebody reserved unseen looks the same.
@@ -255,15 +255,16 @@ recipe. Never draw a pot by hand.
   They are 42 high or more, and the tools on a phone 40. Only a few small ones are lower, down to 30.
 - **Tips and hints.** One short plate, and a dashed ink outline round the thing it talks about and round the plate itself. A sign turns to ink instead.
   On a phone the plate stands in the town, and moves away when it would hide that thing.
-  A puzzle asks its question and gives its answer on the same plate.
+  A puzzle asks its question and gives its answer on the same plate, and the line in the workshop keeps the question.
 - **Cabinet.** Five shelves, one for each glaze. A pot you made has its colours, one still to be made is raw clay.
 - **Chart of chances.** Bands in the seat colours that always add up to the whole height, with two pixels of snow between
   them. The numbers stand below in ink, next to the name.
 
 ### Motion
 
-- A thing that changes place flies from where it was to where it goes: dabs to the workshop, a sketch to the reserve, a pot
-  to the kiln. Small changes take 140 to 500 milliseconds and ease out.
+- A thing that changes place flies from where it was to where it goes: dabs between the jars and a workshop, a sketch and
+  the gold that comes with it to the reserve, a pot to the kiln. What a pot costs flies back to the jars, so everybody sees
+  the price being paid. Small changes take 140 to 500 milliseconds and ease out.
 - **A pot in the fire** takes 2.2 seconds. The raw pot comes down into the chamber of its potter, and the iron door shuts
   and glows. Then it opens from the bottom up. The pot stands there white hot and cools to its glaze, and gold runs into
   the cracks. The next potter goes on after 0.7 seconds, so several chambers can burn at the same time.
