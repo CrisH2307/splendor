@@ -82,12 +82,12 @@ export interface Kiln {
   setFlame(spot: number, level: number): void;
   /** `open` is 0 for a shut door and 1 for one gone down into the floor. `hot` is how red its iron is. */
   setDoor(spot: number, open: number, hot: number): void;
-  /** Moves smoke, sparks and fire on. Puffs have no size of their own in the world, so they are told how near the view is. */
-  update(seconds: number, nearer: number): void;
+  /** Moves smoke, sparks and fire on. */
+  update(seconds: number): void;
   dispose(): void;
 }
 
-/** A pennant on a short pole, in the potter's seat colour. Its foot is the top of the pot. */
+/** A pennant on a short pole, in the potter's seat colour. Its foot is at its origin. */
 export function pennant(seat: number, top: number): THREE.Mesh {
   const ink = new THREE.Color(SCENE.ink);
   const flag = new THREE.Color(SEAT_COLORS[seat]!);
@@ -302,6 +302,8 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
     const iron = new THREE.MeshLambertMaterial({ map: doorMap, alphaTest: 0.5, emissive: '#ffffff', emissiveMap: hotMap, emissiveIntensity: 0 });
     const door = new THREE.Mesh(doorGeometry, iron);
     door.position.set(x, y + SILL, KILN.z + 0.52);
+    // A chamber rests with its door up, so the pot in it can be seen.
+    door.visible = false;
     live.add(door);
     doors.push(door);
 
@@ -311,6 +313,13 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
     live.add(light);
     leaks.push(seam);
     disposables.push(doorGeometry, iron, seam);
+
+    // The pennant of the potter stands on the roof of the chamber, whether or not a pot is in it.
+    const flag = pennant(spot, 0);
+    flag.position.set(x, y + KILN.mouth + 0.6, KILN.z - 0.15);
+    flag.scale.setScalar(1.4);
+    live.add(flag);
+    disposables.push(flag.geometry, flag.material as THREE.MeshBasicMaterial);
   }
 
   const chimneyX = chamberX(spots - 1) + KILN.gap * 0.95;
@@ -362,13 +371,13 @@ export function buildKiln(spots: number, bricks: THREE.Texture): Kiln {
       Object.assign(levels[spot]!, { open, hot });
       burn(spot);
     },
-    update(seconds, nearer) {
+    update(seconds) {
       time += seconds;
       for (let spot = 0; spot < spots; spot++) if (levels[spot]!.flame > 0) burn(spot);
-      // The more chambers burn, the more comes out at the top.
-      const blast = levels.reduce((sum, { flame }) => sum + flame, 0) / spots;
-      puffs.step(seconds, blast, nearer);
-      flying.step(seconds, blast, nearer);
+      // One chamber burns at a time, and half a kiln of sparks is plenty for one pot.
+      const blast = 0.5 * Math.max(...levels.map(({ flame }) => flame));
+      puffs.step(seconds, blast);
+      flying.step(seconds, blast);
       blaze.opacity = blast * (0.8 + 0.2 * Math.sin(time * 23));
     },
     dispose() {
@@ -403,7 +412,7 @@ interface Cloud {
   readonly points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   readonly map: THREE.Texture;
   /** `blast` is how strong the fire is, from 0 to 1. */
-  step(seconds: number, blast: number, nearer: number): void;
+  step(seconds: number, blast: number): void;
 }
 
 /** Soft puffs that rise and drift, one draw call. */
@@ -429,9 +438,8 @@ function smoke(x: number, y: number, z: number): Cloud {
   return {
     points: new THREE.Points(geometry, material),
     map,
-    step(seconds, blast, nearer) {
+    step(seconds, blast) {
       time += seconds;
-      material.size = 4.2 * nearer;
       material.color.lerpColors(cold, lit, 0.6 * blast);
       for (let i = 0; i < count; i++) place(i);
       geometry.attributes.position!.needsUpdate = true;
@@ -462,11 +470,10 @@ function sparks(x: number, y: number, z: number): Cloud {
   return {
     points,
     map,
-    step(seconds, blast, nearer) {
+    step(seconds, blast) {
       points.visible = blast > 0;
       if (!points.visible) return;
       time += seconds;
-      material.size = 0.2 * nearer;
       for (let i = 0; i < count; i++) {
         const life = (hash(i, 32) + time * (0.5 + 0.5 * hash(i, 31))) % 1;
         const turn = life * 6 + hash(i, 33) * 6.28;
