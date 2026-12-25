@@ -18,8 +18,9 @@ export const winLines = (frames: readonly Game[]): (readonly number[])[] => fram
 
 /** The moves that changed the winner's chances most, at most `count` of them, in the order they were played. */
 export function swings(frames: readonly Game[], lines: readonly (readonly number[])[], count = 3): Swing[] {
-  const { winner } = frames.at(-1)!;
-  if (winner < 0) return [];
+  const winners = frames.at(-1)!.winners;
+  if (winners.length !== 1) return [];
+  const winner = winners[0]!;
   const all = frames.slice(1).map((_, at) => ({ at, seat: frames[at]!.seat, before: lines[at]![winner]!, after: lines[at + 1]![winner]! }));
   const chosen: Swing[] = [];
   for (const swing of all.sort((a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before))) {

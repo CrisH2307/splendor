@@ -17,12 +17,13 @@ test('the chances of all potters add up to one and end with the winner', () => {
   const lines = winLines(frames);
   assert.equal(lines.length, frames.length);
   for (const line of lines) assert.ok(Math.abs(line.reduce((a, b) => a + b) - 1) < 1e-6);
-  assert.equal(lines.at(-1)![frames.at(-1)!.winner], 1);
+  const { winners } = frames.at(-1)!;
+  assert.equal(lines.at(-1)![winners[0]!], 1 / winners.length);
 });
 
 test('the turning points are the biggest changes, in order and apart from each other', () => {
   const frames = wholeGame(2, 11);
-  const { winner } = frames.at(-1)!;
+  const [winner] = frames.at(-1)!.winners;
   const lines = frames.map((_, i) => [0.5, 0.5].map((_, seat) => (i < 10 ? 0.5 : (seat === winner) === i >= 20 ? 0.9 : 0.1)));
   const found = swings(frames, lines);
   assert.deepEqual(found.map(({ at }) => at), [9, 19], 'quiet moves are not turning points');
