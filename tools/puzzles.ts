@@ -1,7 +1,7 @@
 /**
  * Finds puzzles, and proves the ones in the game: positions in which one move is clearly the best.
  *
- *   node tools/puzzles.ts find [--games 450] [--threads 5] > candidates.jsonl
+ *   node tools/puzzles.ts find [--games 450] [--from 0] [--threads 5] > candidates.jsonl
  *   node tools/puzzles.ts check [--threads 5]
  *
  * `find` lets the network play against itself and looks for turns on which a short search disagrees with
@@ -36,13 +36,16 @@ interface Weighed {
   readonly sure: number;
 }
 
+/** What the end of this game is worth to a seat. A shared win is worth its share. */
+const prize = ({ winners }: Game, seat: number): number => (winners.includes(seat) ? 1 / winners.length : 0);
+
 /** The chance to win after each move. The hidden draws are the same for all of them, so luck cancels out. */
 function weigh(game: Game, moves: readonly number[], deals: number, value: (after: Game, rng: Rng) => number): Weighed[] {
   const all = moves.map((move) => {
     const wins = Array.from({ length: deals }, (_, deal) => {
       const rng = new Rng(deal + 1);
       const after = imagine(game, move, rng);
-      return after.phase === 'over' ? Number(after.winner === game.seat) : value(after, rng);
+      return after.phase === 'over' ? prize(after, game.seat) : value(after, rng);
     });
     return { move, wins, win: wins.reduce((a, b) => a + b) / deals };
   }).sort((a, b) => b.win - a.win);
@@ -59,7 +62,7 @@ const bySearch = (seat: number, n: number) => (after: Game, rng: Rng): number =>
 /** Masters play the game to its end. */
 const byPlaying = (seat: number) => (after: Game, rng: Rng): number => {
   while (after.phase !== 'over' && after.turn < 500) step(after, search(after, w, rng, rounds(24)).move);
-  return Number(after.winner === seat);
+  return prize(after, seat);
 };
 
 const clear = ([best, next]: readonly Weighed[]): boolean => best!.win - next!.win >= GAP && next!.sure >= SURE;
@@ -110,7 +113,7 @@ function sharpest(seed: number): string | null {
   let code: string | null = null;
   while (game.phase !== 'over') {
     const ranked = rank(game, w, rng, 2);
-    if (game.turn >= 3 * seats && ranked.length >= 5) {
+    if (game.phase === 'act' && game.turn >= 3 * seats && ranked.length >= 5) {
       const quick = search(game, w, rng, rounds(200)).ranked;
       const best = quick[0]!.move;
       if (quick[0]!.win - quick[1]!.win >= 0.15 && quick[0]!.win >= 0.35 && (ranked[0]!.move !== best || simpleMove(game, rng) !== best)) {
@@ -137,12 +140,12 @@ if (!isMainThread) {
 } else {
   const { values, positionals: [what] } = parseArgs({
     allowPositionals: true,
-    options: { games: { type: 'string', default: '450' }, threads: { type: 'string', default: '5' } },
+    options: { games: { type: 'string', default: '450' }, from: { type: 'string', default: '0' }, threads: { type: 'string', default: '5' } },
   });
   const [games, threads] = [Number(values.games), Number(values.threads)];
   if (what !== 'find' && what !== 'check') throw new Error('Say what to do: node tools/puzzles.ts find, or node tools/puzzles.ts check');
   const jobs = Array.from({ length: threads }, (_, t): Job => (what === 'find'
-    ? { find: 3000000 + t * 100000, games: Math.ceil(games / threads) }
+    ? { find: 3000000 + t * 100000 + Math.ceil(Number(values.from) / threads), games: Math.ceil(games / threads) }
     : { check: PUZZLES.filter((_, i) => i % threads === t).map((p) => p.code) }));
   const proofs = (await share<Job, Proof[]>(import.meta.url, jobs)).flat();
   if (what === 'find') {
