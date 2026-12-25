@@ -80,8 +80,6 @@ button.quiet { border-color: transparent; background: transparent; }
   inset: 4px; background: currentColor; opacity: 0.55;
   clip-path: polygon(evenodd, 0 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 0 100%, 0 0, 1px 1px, 1px calc(100% - 1px), calc(100% - 15.5px) calc(100% - 1px), calc(100% - 1.4px) 50%, calc(100% - 15.5px) 1px, 1px 1px);
 }
-.sign.is-left { padding: 0 14px 0 28px; }
-.sign.is-left::before, .sign.is-left::after { scale: -1 1; }
 
 /* The table. Three rows of sketches always fit the window, and every other size follows them. */
 .table {
@@ -109,7 +107,7 @@ button.quiet { border-color: transparent; background: transparent; }
   text-align: left; font-weight: 400;
 }
 .potter::before { content: ''; position: absolute; inset: 4px; border: 1px solid currentColor; opacity: 0.5; border-radius: 6px; pointer-events: none; }
-/* The race to eighteen, as a line that fills. */
+/* The race to fifteen, as a line that fills. */
 .potter::after {
   content: ''; position: absolute; inset: auto 9px 8px; height: 4px; border-radius: 2px;
   background: linear-gradient(var(--track, var(--seat)) 0 0) left / calc(var(--share) * 100%) 100% no-repeat rgb(20 50 59 / 0.14);
@@ -158,9 +156,12 @@ button.quiet { border-color: transparent; background: transparent; }
 }
 .sketch:hover { translate: 0 -3px; background: var(--snow); }
 .sketch.is-selected { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* The top of a pile: more cards are seen under it, and nobody sees what they are. */
+.sketch.pile { box-shadow: 4px 4px 0 -1px var(--snow), 4px 4px 0 0 var(--line), 8px 8px 0 -1px var(--snow), 8px 8px 0 0 var(--line), var(--lift); }
+.sketch.is-hidden .scene { filter: saturate(0.25); }
 .scene, .window { position: relative; display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; }
 .landscape { position: absolute; inset: 0; width: 100%; height: 100%; }
-.scene > :last-child { position: absolute; inset: auto 0 1% 50%; width: auto; height: 90%; translate: -50% 0; }
+.scene > :last-child:not(.landscape) { position: absolute; inset: auto 0 1% 50%; width: auto; height: 90%; translate: -50% 0; }
 .caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(12px, 9.7cqi, 15px); line-height: 1.3; }
 .price {
   --cup: clamp(13px, 14cqi, 21px);
@@ -197,8 +198,6 @@ button.quiet { border-color: transparent; background: transparent; }
   .threats { top: 27px; right: 6px; gap: 2px; }
 }
 .gap { width: var(--card-w); height: var(--card-h); border: 2px dashed rgb(255 255 255 / 0.6); border-radius: 10px; }
-.deck { font-size: 14px; font-weight: 700; color: var(--ink-soft); }
-.terrace .sign { font-size: 15px; height: 32px; }
 .is-marked::after, .slot.is-advised::after, .jar.is-advised::after { content: ''; position: absolute; inset: -5px; border: 3px solid var(--seat); border-radius: 14px; pointer-events: none; }
 .slot.is-advised::after, .jar.is-advised::after { border: 3px solid var(--snow); box-shadow: 0 0 0 2px var(--snow); outline: 3px dashed var(--ink); outline-offset: -3px; }
 :is(.arch, .bench, .learned, .potter).is-advised { outline: 3px dashed var(--ink); outline-offset: 3px; }
@@ -207,17 +206,23 @@ button.quiet { border-color: transparent; background: transparent; }
 .sign.is-advised { --sign: var(--ink); color: var(--snow); }
 .is-advised { scroll-margin: 14px; }
 
-.deal { position: absolute; z-index: 6; top: 0; left: calc(100% + 13px); width: 268px; padding: 15px 17px 14px; display: grid; gap: 7px; cursor: default; }
-.deal h3 { font-size: 21px; line-height: 1.1; }
+.deal { position: absolute; z-index: 6; top: 0; left: calc(100% + 13px); width: 292px; padding: 15px 17px 14px; display: grid; gap: 7px; cursor: default; }
+.terrace:last-child .deal { top: auto; bottom: 0; }
+.deal h3 { padding-right: 34px; font-size: 21px; line-height: 1.1; }
 .deal .muted { font-size: 14px; }
 .deal svg { display: inline-block; vertical-align: -3px; }
 .deal-buttons { display: flex; gap: 8px; margin-top: 3px; }
-.deal-buttons .quiet { margin-left: auto; width: 42px; padding: 0; }
+.deal-buttons:empty { display: none; }
+.deal-close { position: absolute; top: 8px; right: 8px; width: 42px; padding: 0; }
 
 /* Collectors look out of arched windows, so nobody takes them for a sketch. */
 .people { grid-area: people; justify-self: end; display: flex; gap: 9px; align-items: start; }
 .collector { width: calc(var(--card-w) * 0.87); height: calc(var(--card-h) * 0.97); container-type: inline-size; }
+button.arch { width: 100%; min-height: 0; padding: 5px; border: 0; font-weight: inherit; }
+button.arch.is-choice { cursor: pointer; outline: 3px dashed var(--ink); outline-offset: 3px; }
+button.arch.is-choice:hover { translate: 0 -3px; background: #fff; }
 .arch {
+  align-items: stretch; justify-content: stretch;
   --arch: 50% 50% 8px 8px / 30% 30% 6px 6px;
   position: relative; height: 100%; padding: 5px;
   display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); gap: 3px;
@@ -227,11 +232,11 @@ button.quiet { border-color: transparent; background: transparent; }
 .arch .window > :last-child { position: absolute; inset: auto 0 -1px 50%; width: auto; height: 88%; translate: -50% 0; }
 .arch .caption { font-size: clamp(11.5px, 10.6cqi, 15px); font-weight: 650; }
 .arch .shield { left: 50%; translate: -50% 0; }
-.wishes { --mark: clamp(13px, 14.4cqi, 21px); display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 2px; min-height: 18px; font-size: clamp(11px, 10.6cqi, 14px); font-weight: 700; }
-.wishes svg { width: var(--mark); height: var(--mark); }
-.wishes:has(:nth-child(6)) { --mark: 12cqi; }
-.wishes > span:not(.is-done) { opacity: 0.55; }
-.is-pleased .wishes { background: var(--ink); color: #fff; border-radius: 4px; }
+.wishes { --mark: clamp(12px, 12cqi, 21px); display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 2px 7px; min-height: 18px; font-size: clamp(11px, 10.6cqi, 14px); font-weight: 700; }
+.wish { display: flex; gap: 2px; }
+.wish svg { width: var(--mark); height: var(--mark); }
+.wish svg:has(circle[fill='none']) { opacity: 0.55; }
+.is-pleased .wishes { padding: 0 6px; background: var(--ink); color: #fff; border-radius: 4px; }
 
 .kiln { grid-area: kiln; position: relative; min-height: 0; pointer-events: none; container-type: inline-size; }
 .kiln > * { pointer-events: auto; }
@@ -239,26 +244,29 @@ button.quiet { border-color: transparent; background: transparent; }
 .kiln-view { position: absolute; inset: 54px 0 56px; }
 .kiln-drawing { position: absolute; inset: 56px 0 24px; width: 100%; height: calc(100% - 80px); }
 .start-view .kiln-drawing { inset: 0; height: 100%; }
-.raw-pot { opacity: 0.85; }
-.skip { position: absolute; top: 8px; right: 0; box-shadow: var(--lift); }
 .message { position: absolute; right: 0; top: 8px; max-width: min(100%, 312px); padding: 14px 18px; display: grid; gap: 10px; font-size: 16px; animation: arrive 320ms var(--ease); }
 .message-buttons { display: flex; gap: 8px; }
 .message:not(:has(button)) { pointer-events: none; }
 @container (max-width: 505px) { .message { top: 56px; } }
 
-.jars { grid-area: jars; display: grid; grid-template-columns: repeat(5, var(--card-w)); gap: var(--gap); }
+/* Five jars and the gold, together as wide as the five cards above them. */
+.jars { grid-area: jars; display: flex; gap: var(--gap); min-width: 0; }
 .jar {
-  position: relative; min-height: 0; padding: 7px 4px; gap: 6px; justify-content: center; container-type: inline-size;
+  position: relative; flex: 1 1 0; min-width: 0; min-height: 0; padding: 7px 4px; gap: 5px; justify-content: center; container-type: inline-size;
   border: 0; border-radius: 10px; background: var(--snow); box-shadow: var(--lift);
 }
-.jar:hover:not(:disabled) { translate: 0 -3px; background: #fff; }
-.jar:disabled { background: var(--snow); color: var(--ink-soft); }
-.jar:disabled .glaze-jar { opacity: 0.72; }
-.glaze-jar { flex: none; height: clamp(40px, calc(var(--card-w) * 0.43), 62px); width: auto; }
+button.jar:hover:not(.is-closed) { translate: 0 -3px; background: #fff; }
+.jar.is-chosen { box-shadow: 0 0 0 2px var(--ink), var(--lift); }
+/* A jar that gives nothing now is grey. The line over the bench says why. */
+.jar.is-closed:not(.is-chosen) { background: #e4edf0; color: var(--ink-soft); }
+.jar.is-closed:not(.is-chosen) .glaze-jar { opacity: 0.5; filter: grayscale(0.8); }
+/* Gold comes with a reserved sketch, so there is nothing to press. */
+.jar.is-gold { flex: none; display: flex; align-items: center; padding: 7px 9px; container-type: normal; }
+.glaze-jar { flex: none; height: clamp(40px, calc(var(--card-w) * 0.4), 62px); width: auto; }
 .glaze-level { transition: transform 420ms var(--ease); }
-.jar-text { display: grid; justify-items: start; line-height: 1.1; font-size: clamp(11.5px, calc(var(--card-w) * 0.103), 13px); }
+.jar-text { display: grid; justify-items: start; line-height: 1.1; font-size: clamp(11.5px, calc(var(--card-w) * 0.09), 13px); }
 .jar-text .lettering { font-size: 29px; line-height: 1; }
-@container (max-width: 98px) { .jar-text > :last-child { display: none; } }
+@container (max-width: 105px) { .jar-text > :last-child { display: none; } }
 @container (max-width: 50px) { .jar .glaze-jar { height: 30px; } }
 
 /* My workshop. Finished pots stand on the edge of the bench, in front of the town. */
@@ -269,17 +277,23 @@ button.quiet { border-color: transparent; background: transparent; }
 .workshop h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 750; }
 :is(.bench, .learned, .board) > h3 { display: flex; align-items: center; gap: 7px; min-height: 22px; font-size: 14px; font-weight: 750; white-space: nowrap; }
 :is(.bench, .learned, .board) > h3 span { font-weight: 500; color: var(--ink-soft); }
-:is(.bench, .learned, .board) > h3 em { font-style: normal; margin-left: 8px; }
-:is(.bench, .learned, .board) > h3 button { min-height: 30px; }
 .own { grid-area: own; min-width: 128px; }
 .own-renown { display: flex; align-items: baseline; gap: 7px; font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
 .own-renown .lettering { font-size: 52px; line-height: 1.15; color: var(--ink); }
 .back { min-height: 32px; padding: 0 12px; font-size: 14px; }
-.bench { grid-area: bench; display: grid; gap: 11px; justify-items: start; }
-.tray { --hole: clamp(24px, calc((100vw - 830px) / 12), 40px); display: flex; gap: 6px; padding: 8px 10px; border-radius: 28px; background: #d3e0e5; box-shadow: inset 0 2px 3px rgb(20 50 59 / 0.28), 0 1px 0 #fff; }
+/* What to do now stands beside the name of the bench, and the button beside the dabs that it takes. */
+.bench { grid-area: bench; display: grid; grid-template: 'name line line' auto 'tray tray take' auto / auto minmax(0, 1fr) auto; gap: 11px 12px; align-items: center; }
+.bench > h3 { grid-area: name; }
+.line { grid-area: line; width: 0; min-width: 100%; font-size: 14px; line-height: 1.3; color: var(--ink-soft); }
+.take { grid-area: take; min-width: 92px; }
+.tray { grid-area: tray; --hole: clamp(24px, calc((100vw - 980px) / 10), 40px); display: flex; gap: 6px; padding: 8px 10px; border-radius: 28px; background: #d3e0e5; box-shadow: inset 0 2px 3px rgb(20 50 59 / 0.28), 0 1px 0 #fff; }
 .hole { width: var(--hole); height: var(--hole); border-radius: 50%; background: rgb(20 50 59 / 0.12); transition: translate 200ms var(--ease), opacity 200ms; }
 .hole svg { width: 100%; height: 100%; }
 .hole.is-coming { opacity: 0.55; outline: 2px dashed var(--ink); outline-offset: -1px; }
+/* A hole that is a button: a ghost to put back, or a dab that can be given back. */
+button.hole { min-height: 0; padding: 0; border: 0; }
+button.hole:hover:not(:disabled) { background: rgb(20 50 59 / 0.2); }
+button.hole.is-giving { background: #fff; outline: 2px solid var(--brick); outline-offset: 1px; }
 .hole.is-spent { translate: 0 -7px; }
 .hole.is-fresh svg { animation: land 200ms 330ms var(--ease) backwards; }
 .learned { grid-area: learned; display: grid; gap: 11px; justify-items: start; }
@@ -319,7 +333,7 @@ dialog.plate::before { display: none; }
 .cabinet { width: min(1240px, calc(100vw - 32px)); }
 .cabinet h3 { display: flex; align-items: center; gap: 7px; font-weight: 750; }
 .cabinet h3 em { font-style: normal; font-weight: 400; color: var(--ink-soft); }
-.cabinet ul { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); row-gap: 12px; }
+.cabinet ul { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); row-gap: 12px; }
 /* The pots stand on one board from end to end. */
 .cabinet li { border-bottom: 6px solid #a98662; box-shadow: 0 1px 0 #7d5f43; }
 .cabinet li > * { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: none; }
@@ -373,8 +387,6 @@ select:hover { border-color: var(--ink); }
 .chart > svg .cross { stroke: var(--ink); stroke-width: 2; }
 .chart input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
 .chart:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
-.chart-opening { position: absolute; top: calc(100% + 3px); translate: -50% 0; color: var(--ink-soft); }
-.chart-opening svg { width: 16px; height: 16px; }
 .readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 14px; color: var(--ink-soft); }
 .readout span { display: inline-flex; align-items: baseline; gap: 6px; }
 .readout .pennant { align-self: center; }
@@ -384,23 +396,6 @@ select:hover { border-color: var(--ink); }
 .moments button { width: 100%; min-height: 38px; padding: 6px 12px; justify-content: flex-start; border-color: transparent; background: transparent; font-weight: 500; text-align: left; }
 .moments svg { flex: none; width: 18px; height: 18px; }
 
-/* Fresh pots, laid out where the sketches were, so the town stays in view. */
-.table:has(~ .opening) .sketches { visibility: hidden; }
-.opening { position: fixed; z-index: 8; left: 16px; top: 84px; max-width: min(860px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); padding: 24px 28px 26px; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
-.opening-news { flex: 0 1 auto; min-height: 0; align-self: stretch; overflow: auto; display: grid; gap: 18px; }
-.opening h2 { font-size: 34px; line-height: 1.05; }
-.opening-pots { display: flex; flex-wrap: wrap; gap: 12px 22px; }
-.opening-pots li { display: grid; align-content: start; justify-items: center; gap: 2px; min-width: 122px; animation: arrive 460ms var(--ease) backwards; animation-delay: calc(var(--i) * 90ms); }
-.opening-pots b, .opening-visits b { display: inline-flex; align-items: center; gap: 7px; font-weight: 750; }
-.gain { font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
-.gain .lettering { font-size: 26px; line-height: 1.2; color: var(--ink); }
-.lore { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; }
-.opening-visits { display: grid; gap: 10px; }
-.opening-visits li { display: flex; align-items: center; gap: 14px; animation: arrive 460ms var(--ease) backwards; animation-delay: calc(var(--i) * 90ms); }
-.opening-visits .window { flex: none; width: 64px; height: 70px; border-radius: 50% 50% 8px 8px / 30% 30% 6px 6px; }
-.opening-visits .window > :last-child { position: absolute; inset: auto 0 -1px; width: 100%; height: auto; }
-.opening-visits .gain { margin-left: 8px; }
-.opening .primary { flex: none; min-width: 160px; }
 /* Things on their way from one place to another. */
 .flight { position: fixed; z-index: 30; pointer-events: none; filter: drop-shadow(0 6px 5px rgb(20 50 59 / 0.35)); }
 .flight > svg { width: 100%; height: auto; }
@@ -456,8 +451,8 @@ input[type='range'] { width: 100%; }
 }
 @media (max-width: 1100px) {
   .start-corner { flex-direction: column-reverse; align-items: end; }
-  .cabinet ul { grid-template-columns: repeat(10, minmax(0, 1fr)); }
-  .topbar .wordmark, .terrace .sign { display: none; }
+  .cabinet ul { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .topbar .wordmark { display: none; }
 }
 
 /* Taller than wide: the hillside scrolls between the potters and the workshop, and the kiln stays behind it. */
@@ -469,25 +464,27 @@ input[type='range'] { width: 100%; }
     gap: 8px; padding: 8px 10px 10px;
     grid-template: 'top' auto 'hill' minmax(0, 1fr) 'jars' auto 'work' auto / minmax(0, 1fr);
   }
-  .hillside { grid-area: hill; display: block; overflow: hidden auto; margin: 0 -10px; padding: 0 10px; scrollbar-width: none; }
-  .kiln { position: sticky; top: 0; height: clamp(160px, 25dvh, 380px); }
+  .hillside { grid-area: hill; display: flex; flex-direction: column; overflow: hidden auto; margin: 0 -10px; padding: 0 10px; scrollbar-width: none; }
+  /* The kiln takes what the cards leave. */
+  .kiln { position: sticky; top: 0; flex: 1 0 160px; }
   .field { position: relative; z-index: 1; display: grid; gap: 10px; }
   .people { grid-area: auto; justify-self: stretch; overflow: auto hidden; margin: 0 -10px; padding: 3px 10px 8px; scrollbar-width: none; }
   .collector { flex: none; width: max(84px, calc(var(--card-w) * 0.87)); height: max(100px, calc(var(--card-h) * 0.9)); }
   .collector:first-child { margin-left: auto; }
   .collector:last-child { margin-right: auto; }
-  .sketches { grid-area: auto; justify-items: center; padding-bottom: 4px; }
+  .sketches { grid-area: auto; justify-items: center; padding-bottom: 9px; }
   .topbar { display: grid; }
   .potter { min-height: 58px; max-width: none; padding-bottom: 8px; }
   .tools { position: absolute; z-index: 2; right: 10px; top: 74px; }
   .kiln > .sign { height: 34px; font-size: 16px; }
-  .skip { top: 58px; }
+  .bench { grid-template: 'name take' auto 'line take' auto 'tray tray' auto / minmax(0, 1fr) auto; gap: 5px 10px; }
+  .tray { gap: 4px; flex-wrap: wrap; }
+  .hole { flex: 0 0 calc((100% - 36px) / 10); height: auto; aspect-ratio: 1; }
   /* The jars stand where the shelf would be, so the pots move into the workshop. */
   .workshop { grid-template: 'own bench board' auto 'own learned board' auto 'shelf shelf board' auto / auto minmax(0, 1fr) auto; }
   .workshop .shelf { grid-area: shelf; position: static; --pot: 54px; max-width: none; }
   .workshop .shelf:empty { display: none; }
   .message { top: 58px; left: 0; max-width: none; }
-  .opening { inset: 8px 8px auto; max-height: calc(100dvh - 16px); max-width: none; }
   .hill {
     background:
       radial-gradient(150% 40% at 20% 112%, var(--light) 0 60%, transparent 60.4%),
@@ -510,9 +507,9 @@ input[type='range'] { width: 100%; }
     --card-h: clamp(102px, calc((76dvh - 400px) / 3.9), 200px);
     --card-w: min(calc((100vw - 62px) / 5), calc(var(--card-h) * 1.15));
   }
-  .kiln { height: clamp(180px, calc(100dvh - 818px), 24dvh); }
+  /* There is no town beside the last cards here, so they open to the other side. */
+  .terrace > :nth-child(n + 4) .deal { left: auto; right: calc(100% + 13px); }
   .kiln-view { inset: 44px 0 6px; }
-  .jars { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .collector { width: max(106px, calc(var(--card-h) * 0.66)); height: max(112px, calc(var(--card-h) * 0.9)); }
   .board { --card-w: 72px; --card-h: 88px; }
   .learned { gap: 10px; }
@@ -520,7 +517,7 @@ input[type='range'] { width: 100%; }
 }
 /* On the smaller ones the pot matters more than its name. */
 @media (max-aspect-ratio: 1/1) and (min-width: 701px) and (max-height: 1279px) {
-  .sketches .caption { display: none; }
+  .sketches .caption, .learned > h3 { display: none; }
 }
 
 /* Low windows and phones: a small workshop, with your own name and renown only in the row of potters. */
@@ -530,8 +527,8 @@ input[type='range'] { width: 100%; }
   .own { display: none; }
   .is-visit .own { display: flex; align-items: center; gap: 14px; }
   .own-renown .lettering { font-size: 26px; }
-  .bench { gap: 5px; justify-items: stretch; }
-  :is(.bench, .learned, .board) > h3:not(:has(em, button)) { display: none; }
+  .bench { grid-template: 'line take' auto 'tray tray' auto / minmax(0, 1fr) auto; gap: 5px 10px; }
+  :is(.bench, .learned, .board) > h3 { display: none; }
   .tray { --hole: auto; justify-content: space-between; gap: 3px; padding: 5px 8px; }
   .hole { flex: 0 1 34px; aspect-ratio: 1; height: auto; }
   .learned { display: flex; align-items: center; gap: 14px; }
@@ -558,20 +555,22 @@ input[type='range'] { width: 100%; }
       'jars work' 58px / auto minmax(0, 1fr);
   }
   .sketches { align-content: end; }
-  .terrace .sign { margin-right: -240px; }
-  .terrace:last-child .deal { top: auto; bottom: 0; }
+  .kiln-view { inset: 14px 0 52px; }
   /* The upper rows are short, so the collectors may reach over the free places beside them. */
   .collector { width: min(104px, calc((100vw - 40px - 3 * var(--card-w) - 8 * var(--gap)) / 6)); height: 118px; }
   .workshop { gap: 8px 20px; padding: 11px 14px; }
   .board { --card-w: 68px; --card-h: 84px; }
+  .lessons { gap: 4px 8px; }
+  .lesson { gap: 3px; font-size: 15px; }
+  .lesson svg { width: 19px; height: 19px; }
 }
 @media (min-height: 561px) and (max-height: 859px) and (min-width: 1241px) {
   .workshop { grid-template: 'bench board' auto 'learned board' auto / minmax(0, 1fr) auto; }
   .workshop.is-visit { grid-template: 'own own' auto 'bench board' auto 'learned board' auto / minmax(0, 1fr) auto; }
-  :is(.bench, .learned, .board) > h3:not(:has(em, button)) { display: flex; }
+  :is(.bench, .learned, .board) > h3 { display: flex; }
+  .bench { grid-template: 'name line take' auto 'tray tray tray' auto / auto minmax(0, 1fr) auto; }
   .tray { max-width: 480px; }
 }
-@media (max-height: 719px), (max-height: 859px) and (max-width: 1240px) { .terrace .sign { display: none; } }
 @media (max-height: 719px) and (min-aspect-ratio: 1/1) {
   .signpost { gap: 8px; }
   .signpost .sign { height: 42px; font-size: 20px; }
@@ -580,9 +579,6 @@ input[type='range'] { width: 100%; }
 
 /* Phones, either way up. */
 @media (max-width: 700px), (max-height: 560px) {
-  .is-close :is(.field, .jars, .workshop) { visibility: hidden; }
-  .is-close .kiln { position: fixed; inset: 50px 10px 10px; height: auto; }
-  .is-close .kiln-view { inset: 50px 0 20px; }
   .potter { padding: 4px 11px 12px; gap: 7px; min-height: 0; }
   .start .wordmark svg, .start h1 svg { width: min(780px, 88vw, 120vh); }
   .potter::before { inset: 3px; }
@@ -594,7 +590,8 @@ input[type='range'] { width: 100%; }
   .jar { gap: 5px; border-radius: 8px; }
   .glaze-jar { height: 38px; }
   .jar-text .lettering { font-size: 24px; }
-  .collector { flex: 1 0 auto; width: max-content; max-width: 170px; height: auto; container-type: normal; }
+  .collector { flex: 1 0 auto; width: max-content; max-width: 190px; height: auto; container-type: normal; }
+  .collector:has(.is-choice) { order: -1; }
   .collector:is(:first-child, :last-child) { margin: 0; }
   .arch { height: auto; grid-template: auto auto / auto 1fr; align-items: center; gap: 1px 5px; padding: 4px 8px 5px; border-radius: 8px; }
   .arch .window { display: none; }
@@ -604,10 +601,11 @@ input[type='range'] { width: 100%; }
   .arch .threats { top: 5px; right: 5px; display: flex; }
   .arch .threats .pennant { width: 7px; height: 10px; }
   .workshop { gap: 8px; padding: 9px 10px; }
-  .bench h3 { white-space: normal; }
-  .bench h3 span { display: none; }
-  .bench h3 em { margin: 0; }
-  .tray { padding: 5px 6px; }
+  .jar.is-gold { padding: 4px 7px; gap: 4px; }
+  .jar.is-gold > svg { width: 22px; height: 22px; }
+  /* Ten in a row. What is over the limit starts a second one. */
+  .tray { padding: 5px 6px; justify-content: flex-start; flex-wrap: wrap; }
+  .hole { flex: 0 0 calc((100% - 27px) / 10); }
   .hole.is-spent { translate: 0 -4px; }
   .learned { display: grid; align-content: center; gap: 3px; }
   .workshop .learned > h3 { display: block; min-height: 0; font-size: 12px; }
@@ -619,7 +617,7 @@ input[type='range'] { width: 100%; }
   .pins { gap: 5px; }
   .pins .price { display: none; }
   .workshop .shelf { display: none; }
-  .deal, .pins .deal { position: fixed; z-index: 20; inset: auto 8px 8px; width: auto; }
+  .deal, .pins .deal, .terrace:last-child .deal { position: fixed; z-index: 20; inset: auto 8px 8px; width: auto; }
   .replay { padding: 12px 14px; }
   .replay-buttons .muted { display: none; }
   .replay-buttons button { flex: 1 0 auto; padding: 0 12px; }
@@ -631,29 +629,18 @@ input[type='range'] { width: 100%; }
   .end .buttons button { padding: 0 8px; }
   .standings > li { grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; }
   .standing-renown { grid-row: span 3; font-size: 38px; }
-  .opening { padding: 18px 18px 20px; gap: 12px; }
-  .opening h2 { font-size: min(34px, 9vw); }
-  .opening-pots li { min-width: 98px; }
-  .opening-pots li > svg { width: 92px; height: 92px; }
   .signpost .sign { height: 48px; font-size: 22px; }
   .signpost .sign.is-main { height: 62px; font-size: 30px; }
 }
 /* Upright phones: the cards take what the browser bars leave, then the kiln. What still does not fit is a short scroll away. */
 @media (max-aspect-ratio: 1/1) and (max-width: 700px) {
   .cabinet ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .table { --card-h: clamp(86px, calc((100dvh - 402px) / 3), max(102px, calc(var(--card-w) * 1.3))); gap: 7px; padding: 7px 10px 8px; }
-  .kiln { height: clamp(100px, calc(100dvh - 304px - 3 * var(--card-h)), 25dvh); }
+  .table { --card-h: clamp(86px, calc((100dvh - 455px) / 3), max(102px, calc(var(--card-w) * 1.3))); gap: 7px; padding: 7px 10px 8px; }
+  .kiln { flex-basis: 100px; }
   .kiln-view { inset: 30px 0 4px; }
   .kiln > .sign { top: 2px; }
   .kiln-drawing { inset: 46px 0 0; height: calc(100% - 46px); }
   .tools { top: 52px; }
-  .opening-pots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
-  .opening-pots li { min-width: 0; font-size: 14px; text-align: center; }
-  .opening-pots li > svg { width: min(100%, 92px); height: auto; }
-  .opening-pots b { gap: 4px; line-height: 1.15; }
-  .opening-pots .pennant { flex: none; }
-  .opening-pots .lore { flex-wrap: wrap; justify-content: center; }
-  .opening-pots .gain { display: grid; justify-items: center; line-height: 1; }
   .field { gap: 6px; }
   .people { padding: 2px 10px 6px; }
   /* Messages stand in the town, where they hide nothing that matters, unless they talk about the kiln. */
@@ -692,24 +679,20 @@ input[type='range'] { width: 100%; }
       'field work' auto / auto minmax(0, 1fr);
   }
   .people { gap: 5px; justify-self: stretch; overflow: auto hidden; margin: 0 -9px 0 0; padding: 0 9px 6px 0; scrollbar-width: none; }
-  .jars { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .kiln > .sign { top: 0; height: 30px; font-size: 14px; }
   .notice { inset: auto 14px 12px auto; translate: none; }
   .kiln-view { inset: 0 0 0 30%; }
-  .skip { top: 0; }
   .message { position: fixed; z-index: 12; inset: 7px 9px auto; max-width: none; min-height: 46px; padding: 5px 7px 5px 15px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; font-size: 15px; line-height: 1.25; }
   .message button { min-height: 36px; padding: 0 12px; }
   .table:not(:has(.replay)):has(:is(.potter, .arch, .terrace:first-child .slot).is-advised) .message { inset: auto 9px 7px; }
   .message:not(:has(button)) { inset: 104px 14px auto auto; min-height: 0; padding: 9px 14px; }
-  .opening { top: 8px; left: 8px; max-height: calc(100dvh - 16px); display: grid; grid-template: auto minmax(0, 1fr) / 1fr auto; }
-  .opening .primary { grid-area: 1 / 2; }
-  .opening-news { grid-area: 2 / 1 / 3 / -1; }
-  .opening-visits { grid-template-columns: repeat(2, auto); }
   .pot .dialog-body { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.4fr); column-gap: 24px; }
   .pot-view { grid-area: 1 / 2 / -1 / 3; height: calc(100dvh - 76px); }
   .end .buttons { grid-template-columns: repeat(4, auto); }
   .kiln-drawing { inset: 0 0 0 30%; width: 70%; height: 100%; }
   .board { --card-w: clamp(40px, 6vw, 50px); }
+  .bench { grid-template: 'line line' auto 'tray take' auto / minmax(0, 1fr) auto; }
+  .take { min-width: 72px; min-height: 36px; padding: 0 10px; }
   .start { padding-top: 12px; }
   /* Two posts side by side, three signs on each. */
   .signpost { width: auto; margin-top: 14px; gap: 7px 14px; grid: repeat(3, auto) / auto-flow 232px; align-items: center; }
