@@ -1,68 +1,51 @@
 import { COLLECTORS } from './collectors.ts';
 import { GOLD, SKETCHES, type Collector } from './content.ts';
-import { LOAD, LOAD_PINNED, PIN, RINSE } from './moves.ts';
+import { BACK, MAKE, MAKE_RESERVED, PAIR, PASS, RESERVE, RESERVE_TOP, REST, TRIPLES, WELCOME } from './moves.ts';
 import { advance, mix, unit } from './rng.ts';
 
 export interface Rules {
-  /** The game ends when the kiln opens and someone has this much renown. */
+  /** Once someone has this much renown, the round is finished and the game ends. */
   readonly target: number;
-  /** Most dabs a potter can hold, gold included. What does not fit stays in the jar. */
+  /** Most dabs a potter can keep at the end of a turn, gold included. */
   readonly bench: number;
-  readonly pins: number;
+  /** Most sketches a potter can have in reserve. */
+  readonly board: number;
   readonly gold: number;
-  /** Extra renown for a pot mended with gold. */
-  readonly mend: number;
-  /**
-   * Dabs of each glaze, by number of seats. Five times this number always covers full
-   * benches plus the jars, so the bag can never run dry.
-   */
+  /** Dabs of each glaze, by number of seats. */
   readonly dabs: readonly number[];
+  /** Two of one glaze can only be taken from a jar that holds this many. */
+  readonly pair: number;
 }
 
-export const RULES: Rules = {
-  target: 18,
-  bench: 12,
-  pins: 3,
-  gold: 6,
-  mend: 1,
-  dabs: [0, 0, 8, 11, 13],
-};
+export const RULES: Rules = { target: 15, bench: 10, board: 3, gold: 5, dabs: [0, 0, 4, 5, 7], pair: 4 };
 
-/** Dabs standing ready in the five jars together. The supplier pours up to this after every turn. */
-export const READY = 15;
-/** The table is a hillside: five earthenware sketches, four stoneware, three porcelain. */
-export const SLOT_TIER = [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2] as const;
+/** The table is a hillside: four earthenware sketches, four stoneware, four porcelain. */
+export const SLOT_TIER = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2] as const;
 export const EMPTY = -1;
 
 export interface Player {
   /** Five glazes, then gold. */
   dabs: number[];
-  /** Whole pots on the shelf, by glaze. Each one lowers later costs in that glaze by one. */
+  /** Pots on the shelf, by glaze. Each one lowers later prices in that glaze by one. */
   mastery: number[];
-  /** Pots on the shelf, by form. */
-  forms: number[];
-  mended: number;
   renown: number;
-  pins: number[];
-  /** Pots on the shelf, and how many gold seams each one has. */
+  reserved: number[];
+  /** Those of the reserved sketches that came unseen from a deck. Only this potter knows them. */
+  unseen: number[];
   pots: number[];
+  /** The gold that was paid for each pot. It shows as seams and has no other meaning. */
   seams: number[];
   visits: number[];
 }
 
-export type Phase = 'act' | 'over';
+/** A turn is one act. After it a potter may have to give dabs back, or to choose between collectors. */
+export type Phase = 'act' | 'back' | 'choose' | 'over';
 
 export interface Game {
   readonly rules: Rules;
   players: Player[];
-  bag: number[];
-  /** Dabs ready to take, one jar per glaze. */
+  /** Dabs ready to take: five glazes, then gold. */
   jars: number[];
-  gold: number;
-  /** Pots waiting in the kiln, in loading order: the sketch, its potter and its gold seams. */
-  kiln: number[];
-  kilnSeats: number[];
-  kilnSeams: number[];
   table: number[];
   /** Sketches still to come, in no order. */
   decks: number[][];
@@ -70,44 +53,35 @@ export interface Game {
   seat: number;
   phase: Phase;
   turn: number;
-  winner: number;
+  /** Somebody has enough renown, so the game ends with this round. */
+  last: boolean;
+  /** Nobody until the game is over. More than one only if they are equal in renown and in pots. */
+  winners: number[];
   /**
-   * Every draw from the bag and the decks comes from this one number. It is the only hidden
-   * thing in the game, so a player that must not cheat only has to replace it.
+   * Every draw from the decks comes from this one number. It is hidden, and so are the sketches others
+   * reserved unseen. A player that must not cheat replaces both with `redeal`.
    */
   rng: number;
 }
 
 export type GameEvent =
-  | { t: 'gather'; seat: number; glaze: number; count: number }
-  /** New dabs in the jars, one glaze number per dab, in the order they were poured. */
-  | { t: 'pour'; dabs: number[] }
-  | { t: 'pin'; seat: number; sketch: number; slot: number; gold: boolean }
+  | { t: 'take'; seat: number; glazes: readonly number[] }
+  | { t: 'back'; seat: number; glaze: number }
+  /** `slot` is null for the top sketch of a deck. */
+  | { t: 'reserve'; seat: number; sketch: number; slot: number | null; gold: boolean }
   | { t: 'deal'; slot: number; sketch: number }
-  | { t: 'load'; seat: number; sketch: number; spot: number; paid: number[] }
-  | { t: 'open'; seat: number; pots: { sketch: number; seat: number; seams: number }[] }
-  /** Dabs that went back to the bag, by glaze. */
-  | { t: 'rinse'; seat: number; dabs: number[] }
+  | { t: 'make'; seat: number; sketch: number; paid: number[] }
+  | { t: 'pass'; seat: number }
   | { t: 'visit'; seat: number; collector: number }
-  | { t: 'over'; winner: number };
+  /** This potter has enough renown, and the others still get their turn. */
+  | { t: 'last'; seat: number }
+  | { t: 'over'; winners: number[] };
 
-const sum = (values: readonly number[]): number => {
+export function held({ dabs }: Player): number {
   let total = 0;
-  for (let i = 0; i < values.length; i++) total += values[i]!;
+  for (let g = 0; g < dabs.length; g++) total += dabs[g]!;
   return total;
-};
-
-export const held = (player: Player): number => sum(player.dabs);
-
-/** How many dabs from this jar fit on this potter's bench. */
-export const fits = (game: Game, seat: number, glaze: number): number =>
-  Math.min(game.jars[glaze]!, game.rules.bench - held(game.players[seat]!));
-
-/**
- * One spot more than there are potters, so the extra spot goes to someone else each time.
- * An even split per potter let one early lead decide the game (see docs/BALANCE.md).
- */
-export const kilnSize = (game: Game): number => game.players.length + 1;
+}
 
 export function newGame(seats: number, seed: number, rules: Rules = RULES): Game {
   if (!Number.isInteger(seats) || seats < 2 || seats > 4) throw new Error('Goldseam seats 2 to 4 potters');
@@ -116,37 +90,27 @@ export function newGame(seats: number, seed: number, rules: Rules = RULES): Game
     players: Array.from({ length: seats }, () => ({
       dabs: [0, 0, 0, 0, 0, 0],
       mastery: [0, 0, 0, 0, 0],
-      forms: [0, 0, 0, 0, 0],
-      mended: 0,
       renown: 0,
-      pins: [],
+      reserved: [],
+      unseen: [],
       pots: [],
       seams: [],
       visits: [],
     })),
-    bag: Array<number>(5).fill(rules.dabs[seats]!),
-    jars: [0, 0, 0, 0, 0],
-    gold: rules.gold,
-    kiln: [],
-    kilnSeats: [],
-    kilnSeams: [],
+    jars: [...Array<number>(5).fill(rules.dabs[seats]!), rules.gold],
     table: SLOT_TIER.map(() => EMPTY),
     decks: [0, 1, 2].map((tier) => SKETCHES.filter((s) => s.tier === tier).map((s) => s.id)),
     collectors: [],
     seat: 0,
     phase: 'act',
     turn: 0,
-    winner: EMPTY,
+    last: false,
+    winners: [],
     rng: mix(seed),
   };
   const waiting = COLLECTORS.map((c) => c.id);
-  for (let i = 0; i < seats + 2; i++) game.collectors.push(draw(game, waiting));
+  for (let i = 0; i <= seats; i++) game.collectors.push(draw(game, waiting));
   for (let slot = 0; slot < SLOT_TIER.length; slot++) deal(game, slot);
-  pour(game);
-  // Going first is worth about one dab per seat (see docs/BALANCE.md).
-  game.players.forEach((player, seat) => {
-    for (let i = 0; i < seat; i++) player.dabs[drawDab(game)]!++;
-  });
   return game;
 }
 
@@ -157,29 +121,39 @@ export function clone(game: Game): Game {
     players: game.players.map((p) => ({
       dabs: p.dabs.slice(),
       mastery: p.mastery.slice(),
-      forms: p.forms.slice(),
-      mended: p.mended,
       renown: p.renown,
-      pins: p.pins.slice(),
+      reserved: p.reserved.slice(),
+      unseen: p.unseen.slice(),
       pots: p.pots.slice(),
       seams: p.seams.slice(),
       visits: p.visits.slice(),
     })),
-    bag: game.bag.slice(),
     jars: game.jars.slice(),
-    gold: game.gold,
-    kiln: game.kiln.slice(),
-    kilnSeats: game.kilnSeats.slice(),
-    kilnSeams: game.kilnSeams.slice(),
     table: game.table.slice(),
     decks: game.decks.map((deck) => deck.slice()),
     collectors: game.collectors.slice(),
     seat: game.seat,
     phase: game.phase,
     turn: game.turn,
-    winner: game.winner,
+    last: game.last,
+    winners: game.winners.slice(),
     rng: game.rng,
   };
+}
+
+/** A copy in which everything this seat cannot know is dealt again, from a new number. */
+export function redeal(game: Game, seat: number, rng: number): Game {
+  const next = clone(game);
+  next.rng = rng;
+  const others = next.players.filter((player, i) => i !== seat && player.unseen.length > 0);
+  const tiers = others.map(({ unseen }) => unseen.map((id) => SKETCHES[id]!.tier));
+  for (const { unseen } of others) for (const id of unseen) next.decks[SKETCHES[id]!.tier]!.push(id);
+  others.forEach((player, i) => {
+    const drawn = tiers[i]!.map((tier) => draw(next, next.decks[tier]!));
+    player.reserved = player.reserved.map((id) => drawn[player.unseen.indexOf(id)] ?? id);
+    player.unseen = drawn;
+  });
+  return next;
 }
 
 /** Gold needed to cover what a potter cannot pay in glaze. */
@@ -193,9 +167,9 @@ export function shortfall(player: Player, sketch: number): number {
   return missing;
 }
 
-export const canLoad = (player: Player, sketch: number): boolean => shortfall(player, sketch) <= player.dabs[GOLD]!;
+export const canMake = (player: Player, sketch: number): boolean => shortfall(player, sketch) <= player.dabs[GOLD]!;
 
-/** What loading would cost right now: glaze first, gold for the rest. */
+/** What a pot would cost right now: glaze first, gold for the rest. */
 export function price(player: Player, sketch: number): number[] {
   const cost = SKETCHES[sketch]!.cost;
   const paid = [0, 0, 0, 0, 0, 0];
@@ -207,64 +181,92 @@ export function price(player: Player, sketch: number): number[] {
   return paid;
 }
 
-export function isPleased(collector: Collector, player: Player): boolean {
-  if (player.mended < collector.mended) return false;
-  for (let i = 0; i < 5; i++) {
-    if (player.mastery[i]! < collector.glazes[i]! || player.forms[i]! < collector.forms[i]!) return false;
-  }
+export function isPleased({ wants }: Collector, { mastery }: Player): boolean {
+  for (let g = 0; g < 5; g++) if (mastery[g]! < wants[g]!) return false;
   return true;
+}
+
+/** The glazes a taking move brings, one entry per dab. */
+export function glazesOf(game: Game, move: number): readonly number[] {
+  if (move < REST) return TRIPLES[move]!;
+  if (move >= PAIR) return [move - PAIR, move - PAIR];
+  return [0, 1, 2, 3, 4].filter((g) => game.jars[g]! > 0);
 }
 
 export function legalMoves(game: Game): number[] {
   const moves: number[] = [];
-  if (game.phase === 'over') return moves;
+  const { phase, jars, table, decks, rules } = game;
   const player = game.players[game.seat]!;
-  for (let g = 0; g < 5; g++) if (fits(game, game.seat, g) > 0) moves.push(g);
-  const canPin = player.pins.length < game.rules.pins;
-  for (let slot = 0; slot < game.table.length; slot++) {
-    const sketch = game.table[slot]!;
-    if (sketch === EMPTY) continue;
-    if (canPin) moves.push(PIN + slot);
-    if (canLoad(player, sketch)) moves.push(LOAD + slot);
+  if (phase === 'over') return moves;
+  if (phase === 'back') {
+    for (let g = 0; g <= GOLD; g++) if (player.dabs[g]! > 0) moves.push(BACK + g);
+    return moves;
   }
-  for (let i = 0; i < player.pins.length; i++) if (canLoad(player, player.pins[i]!)) moves.push(LOAD_PINNED + i);
-  // Full bench, full board and nothing to load: without this a potter could be stuck for good.
-  if (moves.length === 0) moves.push(RINSE);
+  if (phase === 'choose') {
+    for (let i = 0; i < game.collectors.length; i++) if (isPleased(COLLECTORS[game.collectors[i]!]!, player)) moves.push(WELCOME + i);
+    return moves;
+  }
+  let kinds = 0;
+  for (let g = 0; g < 5; g++) if (jars[g]! > 0) kinds++;
+  if (kinds > 2) {
+    for (let i = 0; i < TRIPLES.length; i++) {
+      const [a, b, c] = TRIPLES[i]!;
+      if (jars[a]! > 0 && jars[b]! > 0 && jars[c]! > 0) moves.push(i);
+    }
+  } else if (kinds > 0) moves.push(REST);
+  for (let g = 0; g < 5; g++) if (jars[g]! >= rules.pair) moves.push(PAIR + g);
+  if (player.reserved.length < rules.board) {
+    for (let slot = 0; slot < table.length; slot++) if (table[slot] !== EMPTY) moves.push(RESERVE + slot);
+    for (let tier = 0; tier < decks.length; tier++) if (decks[tier]!.length > 0) moves.push(RESERVE_TOP + tier);
+  }
+  for (let slot = 0; slot < table.length; slot++) if (table[slot] !== EMPTY && canMake(player, table[slot]!)) moves.push(MAKE + slot);
+  for (let i = 0; i < player.reserved.length; i++) if (canMake(player, player.reserved[i]!)) moves.push(MAKE_RESERVED + i);
+  if (moves.length === 0) moves.push(PASS);
   return moves;
 }
 
 /** Plays a legal move in place. The search calls this directly, so it does not check legality. */
 export function step(game: Game, move: number, log?: GameEvent[]): void {
-  const seat = game.seat;
+  const { seat, table, jars } = game;
   const player = game.players[seat]!;
-  if (move < PIN) {
-    const count = fits(game, seat, move);
-    player.dabs[move]! += count;
-    game.jars[move]! -= count;
-    log?.push({ t: 'gather', seat, glaze: move, count });
-  } else if (move < LOAD) {
-    const slot = move - PIN;
-    const sketch = game.table[slot]!;
-    player.pins.push(sketch);
-    const gold = takeGold(game, player);
-    log?.push({ t: 'pin', seat, sketch, slot, gold });
+  if (move < RESERVE) {
+    const glazes = glazesOf(game, move);
+    for (const g of glazes) {
+      jars[g]!--;
+      player.dabs[g]!++;
+    }
+    log?.push({ t: 'take', seat, glazes });
+  } else if (move < RESERVE_TOP) {
+    const slot = move - RESERVE;
+    reserve(game, player, table[slot]!, slot, log);
     deal(game, slot, log);
-  } else if (move < LOAD_PINNED) {
-    const slot = move - LOAD;
-    loadPot(game, player, game.table[slot]!, log);
+  } else if (move < MAKE) {
+    const sketch = draw(game, game.decks[move - RESERVE_TOP]!);
+    player.unseen.push(sketch);
+    reserve(game, player, sketch, null, log);
+  } else if (move < MAKE_RESERVED) {
+    const slot = move - MAKE;
+    make(game, player, table[slot]!, log);
     deal(game, slot, log);
-  } else if (move < RINSE) {
-    const [sketch] = player.pins.splice(move - LOAD_PINNED, 1);
-    loadPot(game, player, sketch!, log);
+  } else if (move < BACK) {
+    const [sketch] = player.reserved.splice(move - MAKE_RESERVED, 1);
+    const at = player.unseen.indexOf(sketch!);
+    if (at >= 0) player.unseen.splice(at, 1);
+    make(game, player, sketch!, log);
+  } else if (move < WELCOME) {
+    const glaze = move - BACK;
+    player.dabs[glaze]!--;
+    jars[glaze]!++;
+    log?.push({ t: 'back', seat, glaze });
+  } else if (move < PASS) {
+    welcome(game, player, game.collectors[move - WELCOME]!, log);
+    return endTurn(game, player, log);
   } else {
-    const dabs = player.dabs.slice(0, GOLD);
-    dabs.forEach((n, g) => {
-      player.dabs[g]! -= n;
-      game.bag[g]! += n;
-    });
-    log?.push({ t: 'rinse', seat, dabs });
+    log?.push({ t: 'pass', seat });
+    if (isStill(game)) return finish(game, log);
   }
-  endTurn(game, log);
+  if (held(player) > game.rules.bench) game.phase = 'back';
+  else receive(game, player, log);
 }
 
 /** Checks a move and plays it on a copy, so the caller can keep the old state. */
@@ -275,14 +277,10 @@ export function play(game: Game, move: number, log?: GameEvent[]): Game {
   return next;
 }
 
-function random(game: Game, n: number): number {
-  game.rng = advance(game.rng);
-  return Math.floor(unit(game.rng) * n);
-}
-
 function draw(game: Game, from: number[]): number {
   if (from.length === 0) return EMPTY;
-  const at = random(game, from.length);
+  game.rng = advance(game.rng);
+  const at = Math.floor(unit(game.rng) * from.length);
   const drawn = from[at]!;
   from[at] = from[from.length - 1]!;
   from.pop();
@@ -292,116 +290,82 @@ function draw(game: Game, from: number[]): number {
 function deal(game: Game, slot: number, log?: GameEvent[]): void {
   const sketch = draw(game, game.decks[SLOT_TIER[slot]!]!);
   game.table[slot] = sketch;
-  log?.push({ t: 'deal', slot, sketch });
+  if (sketch !== EMPTY) log?.push({ t: 'deal', slot, sketch });
 }
 
-function drawDab(game: Game): number {
-  let at = random(game, sum(game.bag));
-  let glaze = 0;
-  while (at >= game.bag[glaze]!) at -= game.bag[glaze++]!;
-  game.bag[glaze]!--;
-  return glaze;
-}
-
-/** Fills the jars from the bag. A jar nobody wants keeps what it has, so it grows more tempting. */
-function pour(game: Game, log?: GameEvent[]): void {
-  const dabs: number[] = [];
-  for (let ready = sum(game.jars); ready < READY; ready++) {
-    const glaze = drawDab(game);
-    game.jars[glaze]!++;
-    dabs.push(glaze);
+function reserve(game: Game, player: Player, sketch: number, slot: number | null, log?: GameEvent[]): void {
+  player.reserved.push(sketch);
+  const gold = game.jars[GOLD]! > 0;
+  if (gold) {
+    game.jars[GOLD]!--;
+    player.dabs[GOLD]!++;
   }
-  if (dabs.length > 0) log?.push({ t: 'pour', dabs });
+  log?.push({ t: 'reserve', seat: game.seat, sketch, slot, gold });
 }
 
-function takeGold(game: Game, player: Player): boolean {
-  if (game.gold === 0 || held(player) >= game.rules.bench) return false;
-  game.gold--;
-  player.dabs[GOLD]!++;
-  return true;
-}
-
-function loadPot(game: Game, player: Player, sketch: number, log?: GameEvent[]): void {
+function make(game: Game, player: Player, sketch: number, log?: GameEvent[]): void {
   const paid = price(player, sketch);
-  for (let g = 0; g < 5; g++) {
+  for (let g = 0; g <= GOLD; g++) {
     player.dabs[g]! -= paid[g]!;
-    game.bag[g]! += paid[g]!;
+    game.jars[g]! += paid[g]!;
   }
-  player.dabs[GOLD]! -= paid[GOLD]!;
-  game.gold += paid[GOLD]!;
-  log?.push({ t: 'load', seat: game.seat, sketch, spot: game.kiln.length, paid });
-  game.kiln.push(sketch);
-  game.kilnSeats.push(game.seat);
-  game.kilnSeams.push(paid[GOLD]!);
+  const { glaze, renown } = SKETCHES[sketch]!;
+  player.pots.push(sketch);
+  player.seams.push(paid[GOLD]!);
+  player.mastery[glaze]!++;
+  player.renown += renown;
+  log?.push({ t: 'make', seat: game.seat, sketch, paid });
 }
 
-function endTurn(game: Game, log?: GameEvent[]): void {
-  pour(game, log);
-  if (game.kiln.length >= kilnSize(game)) openKiln(game, log);
-  if (game.phase === 'over') return;
-  game.seat = (game.seat + 1) % game.players.length;
-  game.turn++;
-}
-
-/** Puts a finished pot on its potter's shelf. */
-export function bringHome(potter: Player, sketch: number, seams: number, rules: Rules): void {
-  const { glaze, form, renown } = SKETCHES[sketch]!;
-  potter.pots.push(sketch);
-  potter.seams.push(seams);
-  potter.forms[form]!++;
-  potter.renown += renown;
-  // Gold hides a glaze the potter did not have, so a mended pot shines but teaches nothing.
-  if (seams > 0) {
-    potter.mended++;
-    potter.renown += rules.mend;
-  } else {
-    potter.mastery[glaze]!++;
-  }
-}
-
-function openKiln(game: Game, log?: GameEvent[]): void {
-  const seats = game.players.length;
-  const pots = game.kiln.map((sketch, i) => ({ sketch, seat: game.kilnSeats[i]!, seams: game.kilnSeams[i]! }));
-  for (const pot of pots) bringHome(game.players[pot.seat]!, pot.sketch, pot.seams, game.rules);
-  game.kiln = [];
-  game.kilnSeats = [];
-  game.kilnSeams = [];
-  log?.push({ t: 'open', seat: game.seat, pots });
-  for (let i = 0; i < seats; i++) greetCollector(game, (game.seat + i) % seats, log);
-  if (game.players.some((p) => p.renown >= game.rules.target)) {
-    game.phase = 'over';
-    game.winner = leader(game);
-    log?.push({ t: 'over', winner: game.winner });
-  }
-}
-
-/** One collector at most, the most generous one this potter can please. */
-/** Who visits this potter: the most generous collector they please, and of two alike the first in the row. */
-export function guestOf(game: Game, player: Player): number | undefined {
-  let best: number | undefined;
+/** The bench is in order. Now a collector may come, one at most in a turn, and the potter chooses if several would. */
+function receive(game: Game, player: Player, log?: GameEvent[]): void {
+  let guest = EMPTY;
   for (const id of game.collectors) {
-    if (isPleased(COLLECTORS[id]!, player) && (best === undefined || COLLECTORS[id]!.renown > COLLECTORS[best]!.renown)) best = id;
+    if (!isPleased(COLLECTORS[id]!, player)) continue;
+    if (guest !== EMPTY) {
+      game.phase = 'choose';
+      return;
+    }
+    guest = id;
   }
-  return best;
+  if (guest !== EMPTY) welcome(game, player, guest, log);
+  endTurn(game, player, log);
 }
 
-function greetCollector(game: Game, seat: number, log?: GameEvent[]): void {
-  const player = game.players[seat]!;
-  const collector = guestOf(game, player);
-  if (collector === undefined) return;
+function welcome(game: Game, player: Player, collector: number, log?: GameEvent[]): void {
   game.collectors.splice(game.collectors.indexOf(collector), 1);
   player.visits.push(collector);
   player.renown += COLLECTORS[collector]!.renown;
-  log?.push({ t: 'visit', seat, collector });
+  log?.push({ t: 'visit', seat: game.seat, collector });
 }
 
-/** Most renown, then fewer pots, then the later seat. */
-export function leader(game: Game): number {
-  let best = 0;
-  for (let i = 1; i < game.players.length; i++) {
-    const a = game.players[i]!;
-    const b = game.players[best]!;
-    if (a.renown > b.renown || (a.renown === b.renown && a.pots.length <= b.pots.length)) best = i;
+function endTurn(game: Game, player: Player, log?: GameEvent[]): void {
+  const { seat, players } = game;
+  // The first potter always sits in seat 0, so a round is complete after the last seat.
+  const complete = seat === players.length - 1;
+  if (!game.last && player.renown >= game.rules.target) {
+    game.last = true;
+    if (!complete) log?.push({ t: 'last', seat });
   }
-  return best;
+  if (game.last && complete) return finish(game, log);
+  game.phase = 'act';
+  game.seat = (seat + 1) % players.length;
+  game.turn++;
+}
+
+/** Nobody can do anything but pass, and nobody waits for a collector. Passing changes nothing, so it would stay like this forever. */
+const isStill = (game: Game): boolean => game.players.every((player, seat) =>
+  legalMoves({ ...game, seat })[0] === PASS && !game.collectors.some((id) => isPleased(COLLECTORS[id]!, player)));
+
+function finish(game: Game, log?: GameEvent[]): void {
+  game.phase = 'over';
+  game.winners = leaders(game);
+  log?.push({ t: 'over', winners: game.winners });
+}
+
+/** Most renown, then fewest pots. Potters who are equal in both share the win. */
+export function leaders({ players }: Game): number[] {
+  const rank = ({ renown, pots }: Player) => 100 * renown - pots.length;
+  const top = Math.max(...players.map(rank));
+  return players.flatMap((player, seat) => (rank(player) === top ? [seat] : []));
 }
