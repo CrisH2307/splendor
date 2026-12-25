@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { COLLECTORS } from '../engine/collectors.ts';
 import { GOLD, SKETCHES } from '../engine/content.ts';
 import { EMPTY, canMake, legalMoves, newGame, play, redeal, type Game, type GameEvent } from '../engine/game.ts';
-import { BACK, MAKE, MAKE_RESERVED, PAIR, RESERVE, RESERVE_TOP, REST, WELCOME, taking } from '../engine/moves.ts';
+import { BACK, MAKE, MAKE_RESERVED, RESERVE, RESERVE_TOP, REST, WELCOME, taking } from '../engine/moves.ts';
 import { Rng } from '../engine/rng.ts';
 import { explain, facts, weigh } from './coach.ts';
 import { rank } from './policy.ts';
@@ -36,16 +36,15 @@ function ready(slot: number): Game {
   return game;
 }
 
-test('the coach says what a move does', () => {
+test('the coach says what the name of a move leaves out', () => {
   const game = newGame(2, 4);
-  assert.equal(first(game, taking([0, 1, 4])!), 'It gives you celadon, cobalt and shino.');
-  assert.equal(first(game, PAIR + 1), 'It gives you two cobalt.');
-  assert.match(first(game, RESERVE + 7), /^It reserves the [a-z]+ [a-z]+ for you and gives you a gold\.$/);
-  assert.equal(first(game, RESERVE_TOP + 2), 'It reserves an unseen porcelain sketch for you and gives you a gold.');
+  assert.equal(first(game, taking([0, 1, 4])!), '');
+  assert.equal(first(game, RESERVE + 7), 'Nobody else can make it then, and you get a gold.');
+  assert.equal(first(game, RESERVE_TOP + 2), 'Only you will see it, and you get a gold.');
   game.jars[GOLD] = 0;
-  assert.match(first(game, RESERVE + 7), /^It reserves the [a-z]+ [a-z]+ for you\.$/);
+  assert.equal(first(game, RESERVE + 7), 'Nobody else can make it then.');
   game.players[0]!.dabs = [2, 2, 2, 2, 1, 0];
-  assert.equal(first(game, taking([0, 1, 4])!), 'It gives you celadon, cobalt and shino, and you give 2 dabs back.');
+  assert.equal(first(game, taking([0, 1, 4])!), 'You have to give 2 dabs back.');
   assert.equal(first(play(game, taking([0, 1, 4])!), BACK), 'You hold 12 dabs and can keep 10.');
 
   const slot = game.table.findIndex((id) => SKETCHES[id]!.renown === 2);
@@ -142,7 +141,7 @@ test('what the coach promises comes true when the rivals only take glaze', () =>
 test('every fact about every legal move of whole games is clean text', () => {
   for (const game of positions(6)) {
     for (const move of legalMoves(game)) {
-      for (const text of [first(game, move), ...texts(game, move)]) {
+      for (const text of [first(game, move) || 'None.', ...texts(game, move)]) {
         assert.match(text, /^[A-Z][A-Za-z0-9 ,.]+[a-z0-9]\.$/);
         assert.doesNotMatch(text, /undefined|NaN| {2}|,,| ,/);
       }

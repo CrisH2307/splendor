@@ -1,5 +1,5 @@
 import { COLLECTORS } from '../engine/collectors.ts';
-import { FORMS, GLAZES, GOLD, SKETCHES, TIERS } from '../engine/content.ts';
+import { FORMS, GLAZES, GOLD, SKETCHES } from '../engine/content.ts';
 import { EMPTY, clone, glazesOf, held, isPleased, legalMoves, play, shortfall, type Game, type Player } from '../engine/game.ts';
 import { MAKE, MAKE_RESERVED, RESERVE, readMove } from '../engine/moves.ts';
 import { Rng } from '../engine/rng.ts';
@@ -90,7 +90,7 @@ function near(game: Game, seat: number): Set<number> {
   return found;
 }
 
-/** What a legal move does, in one plain sentence, and everything true that may be the reason to do it. */
+/** What the name of a legal move does not say yet, in one plain sentence or none, and everything true that may be the reason to do it. */
 export function facts(game: Game, move: number, names: readonly string[]): { first: string; reasons: readonly Reason[] } {
   const seat = game.seat;
   const was = game.players[seat]!;
@@ -173,8 +173,7 @@ export function facts(game: Game, move: number, names: readonly string[]): { fir
       }
     }
     const back = held(is) - bench;
-    const gift = glazes.length > kinds.length ? `two ${GLAZES[kinds[0]!]}` : listed(kinds.map((g) => GLAZES[g]!));
-    return { first: `It gives you ${gift}${back > 0 ? `, and you give ${count(back, 'dab')} back` : ''}.`, reasons };
+    return { first: back > 0 ? `You have to give ${count(back, 'dab')} back.` : '', reasons };
   }
 
   if (sketch !== undefined && info.kind !== 'makeReserved') {
@@ -187,8 +186,7 @@ export function facts(game: Game, move: number, names: readonly string[]): { fir
   if (info.kind === 'reserve' || info.kind === 'reserveTop') {
     const gold = is.dabs[GOLD]! > was.dabs[GOLD]!;
     if (gold) reasons.push({ text: 'The gold matters most, because it can stand in for any glaze.', cause: { gold: true }, vague: true });
-    const what = info.kind === 'reserve' ? `the ${nameOf(sketch!)}` : `an unseen ${TIERS[info.tier]} sketch`;
-    return { first: `It reserves ${what} for you${gold ? ' and gives you a gold' : ''}.`, reasons };
+    return { first: `${info.kind === 'reserve' ? 'Nobody else can make it then' : 'Only you will see it'}${gold ? ', and you get a gold' : ''}.`, reasons };
   }
 
   const cleared = held(was) - held(is);
@@ -272,5 +270,5 @@ export function explain(game: Game, move: number, names: readonly string[], w: F
   const { first, reasons } = facts(game, move, names);
   const [best] = reasons.length > 0 ? weigh(game, move, reasons, w, instead) : [];
   const told = best && (best.urgent || best.weight > LEAST) ? best : reasons.find((reason) => reason.gift);
-  return told ? `${first} ${told.text}` : first;
+  return [first, told?.text].filter(Boolean).join(' ') || 'No single reason stands out.';
 }
