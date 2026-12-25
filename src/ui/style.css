@@ -402,7 +402,7 @@ select:hover { border-color: var(--ink); }
 :is(.end, .cabinet) .dialog-body { display: flex; flex-direction: column; }
 :is(.end, .cabinet) .buttons { position: sticky; z-index: 1; bottom: 0; margin: 0 -14px -14px; padding: 14px; border-top: 1px solid rgb(20 50 59 / 0.18); background: var(--snow); }
 .standings { display: grid; gap: 6px; }
-.standings > li { display: grid; grid-template-columns: 66px 98px 314px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 60px; }
+.standings > li { display: grid; grid-template-columns: 66px 98px 190px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 60px; }
 .standings > li + li { border-top: 1px solid rgb(20 50 59 / 0.18); }
 .standing-renown { font-size: 46px; line-height: 1; text-align: right; }
 .standings b { display: flex; align-items: center; gap: 8px; }
@@ -739,7 +739,7 @@ input[type='range'] { width: 100%; }
   .signpost .sign.is-main { height: 54px; }
 }
 @media (max-height: 560px) and (min-width: 760px) {
-  .standings > li { grid-template-columns: 52px 314px minmax(0, 1fr); }
+  .standings > li { grid-template-columns: 52px 200px minmax(0, 1fr); }
   .standing-renown { grid-row: span 2; }
   .standings .shelf { grid-area: 1 / 3 / span 2; }
 }
