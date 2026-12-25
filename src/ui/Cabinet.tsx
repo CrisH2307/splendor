@@ -23,7 +23,7 @@ export function CabinetPlate({ pots, onPot, onClose }: { pots: ReadonlyMap<numbe
                   <li key={sketch}>
                     {seams === undefined
                       ? <span role="img" aria-label={`${name}, still to be made`} title={name}><PotDrawing id={sketch} /></span>
-                      : <button type="button" aria-label={`${name}${seams > 0 ? ', mended' : ''}`} title={name} onClick={() => onPot({ sketch, seams })}><PotDrawing id={sketch} seams={seams} /></button>}
+                      : <button type="button" aria-label={`${name}${seams > 0 ? ', paid with gold' : ''}`} title={name} onClick={() => onPot({ sketch, seams })}><PotDrawing id={sketch} seams={seams} /></button>}
                   </li>
                 );
               })}
