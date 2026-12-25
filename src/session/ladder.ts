@@ -23,8 +23,8 @@ export const FIRST = 1;
 export const rungOf = (remembered: string | null): number => (/^\d$/.test(remembered ?? '') && LADDER[Number(remembered)] ? Number(remembered) : FIRST);
 
 /** The rung after a game that ended, or null if the rivals were not those of this rung. Such a game does not count. */
-export function climb(rung: number, seats: readonly Seat[], winner: number): number | null {
+export function climb(rung: number, seats: readonly Seat[], winners: readonly number[]): number | null {
   const levels = seats.map((seat) => (seat.kind === 'computer' ? seat.level : 'person'));
   if (String(levels) !== String(['person', ...LADDER[rung]!])) return null;
-  return Math.min(Math.max(rung + (winner === 0 ? 1 : -1), 0), LADDER.length - 1);
+  return Math.min(Math.max(rung + (winners.includes(0) ? 1 : -1), 0), LADDER.length - 1);
 }

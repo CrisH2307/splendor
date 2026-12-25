@@ -8,16 +8,16 @@ const against = (...levels: readonly Level[]): Seat[] => [PERSON, ...levels.map(
 
 test('a win brings the next rivals and a loss the ones before, and the ladder has two ends', () => {
   LADDER.forEach((levels, rung) => {
-    assert.equal(climb(rung, against(...levels), 0), Math.min(rung + 1, LADDER.length - 1));
-    for (const winner of [1, 2]) assert.equal(climb(rung, against(...levels), winner), Math.max(rung - 1, 0));
+    for (const winners of [[0], [0, 1]]) assert.equal(climb(rung, against(...levels), winners), Math.min(rung + 1, LADDER.length - 1));
+    for (const winners of [[1], [1, 2]]) assert.equal(climb(rung, against(...levels), winners), Math.max(rung - 1, 0));
   });
 });
 
 test('games against other rivals do not count', () => {
-  assert.equal(climb(FIRST, against('elder', 'elder'), 0), null);
-  assert.equal(climb(FIRST, against('apprentice'), 0), null);
-  assert.equal(climb(FIRST, [...against('apprentice', 'apprentice'), PERSON], 0), null);
-  assert.equal(climb(FIRST, [PERSON, PERSON, PERSON], 0), null);
+  assert.equal(climb(FIRST, against('elder', 'elder'), [0]), null);
+  assert.equal(climb(FIRST, against('apprentice'), [0]), null);
+  assert.equal(climb(FIRST, [...against('apprentice', 'apprentice'), PERSON], [0]), null);
+  assert.equal(climb(FIRST, [PERSON, PERSON, PERSON], [0]), null);
 });
 
 test('a rung nobody remembers, or that does not exist, is that of the first game', () => {
