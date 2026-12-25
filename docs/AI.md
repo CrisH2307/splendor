@@ -186,19 +186,16 @@ proves every puzzle in the game again.
 
 ## What did not help
 
-- **More of the same training.** Eight minutes more changed nothing: 50.4% ± 2.8 against itself.
-- **Learning from search.** With 150 rounds of search the network beats its bare self in 91 percent of
-  games, so search should be a good teacher, as in expert iteration [7]. After 45 minutes and 43,813 such
-  games the pupil was no better: the old network won 52.4% ± 2.8 against it.
-- **A wider network.** 96 units instead of 40 only drew level, at less than half the speed.
-
-With 41 numbers per seat, this seems to be about as much as a network can see.
+- **More of the same training.** The last 8 minutes changed nothing that can be measured. The network won 51.6% ± 2.2
+  against the one from before with two seats, and 24.5% ± 1.9 with four, where an even share is 25%.
+- **Two more ideas** were tried when the game still had other rules, and not again since. Learning from what the search
+  finds, as in expert iteration [7], gave no stronger network. Neither did 96 units instead of 40.
 
 ## Nobody cheats
 
-Whatever a rival imagines starts with a new random number in place of the hidden one, and it never reads the
-real one. Tests change the hidden number and check that the rivals still make the same move and the coach
-still gives the same reasons.
+Whatever a rival imagines starts with a new random number in place of the hidden one, and with the sketches that
+others reserved unseen shuffled back and dealt again. Tests change what is hidden and check that the rivals still
+make the same move and the coach still gives the same reasons.
 
 ## Papers
 
