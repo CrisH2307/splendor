@@ -86,18 +86,18 @@ with eight rungs, from one apprentice up to two elders. After a win the next one
 before. This is the up and down method, first used to test explosives [11]. One step up and one step down
 settle where both happen equally often [12], so nobody has to be asked how good they are.
 
-To see whether it works, players of known strength climbed the ladder a hundred times, 30 games each. The
-simple player of the last table loads the best pot it can and otherwise gathers for the closest one, as
-somebody might who has just read the rules.
+To see whether it works, players of known strength climbed the ladder fifty times, 30 games each. The simple player
+of the last table makes the best pot it can and otherwise takes dabs for the closest one, as somebody might who has
+just read the rules.
 
 | Player | Wins against two journeymen | Wins on the ladder, after ten games |
 |---|---|---|
-| Journeyman | 33%, an even share | 50.5% ± 2.2 |
-| The simple player | 9.8% ± 1.7 | 46.4% ± 2.2 |
-| Apprentice | 1.9% ± 0.8 | 37.4% ± 2.1 |
+| Journeyman | 33%, an even share | 48.7% ± 3.0 |
+| The simple player | 6.5% ± 2.0 | 43.9% ± 3.0 |
+| Apprentice | 2.2% ± 1.2 | 36.2% ± 2.9 |
 
-The first column is how a quick game used to be. An apprentice stays below one half because nobody weaker
-waits at the bottom.
+The first column is what fixed rivals would give. An apprentice stays below one half because nobody weaker waits at
+the bottom.
 
 ```bash
 node tools/ladder.ts simple journeyman
