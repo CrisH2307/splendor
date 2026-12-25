@@ -20,6 +20,8 @@ export function Dialog({ title, kind, onClose, children }: { title: string; kind
   useLayoutEffect(() => {
     const plate = el.current!;
     plate.showModal();
+    // The focus goes to the first button, and on a small screen that is far down.
+    plate.scrollTop = 0;
     return () => plate.close();
   }, []);
   return (

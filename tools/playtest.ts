@@ -369,7 +369,13 @@ describe('playtest', { concurrency: 3 }, () => {
     assert.ok(await page.run(`await until('the sketch alone', () => !document.querySelector('.deal')); return document.activeElement.matches('.sketch');`), 'the focus goes back to the sketch');
     await tabTo('[aria-label=Menu]');
     await page.press('Enter');
-    await page.run(`await press('How to play'); await press('Close');`);
+    assert.equal(await page.run(`
+      await press('How to play');
+      await until('the rules', () => button('Close'));
+      const { scrollTop } = document.querySelector('dialog[open].help');
+      await press('Close');
+      return scrollTop;
+    `), 0, 'the rules open at their beginning');
     assert.ok(await page.run(`await until('no plate', () => !document.querySelector('dialog')); return document.activeElement.ariaLabel === 'Menu';`), 'the focus goes back to the menu button');
     await tabTo('[data-jar="0"]');
     for (let glaze = 0; glaze < 3; glaze++) {
