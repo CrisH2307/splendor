@@ -15,8 +15,8 @@ const HOW_HARD: Record<Level, string> = { apprentice: 'easy', journeyman: 'mediu
 /** Today's kiln has the same rivals for everybody. */
 const TODAY: readonly Chair[] = ['journeyman', 'journeyman'];
 
-/** Pots for the kiln on the start screen: a vase, a teapot and a plate. */
-const SHOWN = [5, 11, 16].map((sketch, seat) => ({ sketch, seams: seat === 1 ? 2 : 0, seat }));
+/** Pots for the kiln on the start screen. */
+const SHOWN = [{ sketch: 5, seams: 0 }, { sketch: 11, seams: 2 }, { sketch: 16, seams: 0 }, null];
 
 /** The first potter is always the person at this screen. */
 export const seatsFor = (chairs: readonly Chair[]): Seat[] => [
@@ -56,7 +56,7 @@ export function Start({ saved, fresh, rivals, pots, flat, viewRef, soundOn, onSo
   );
   return (
     <main class="start">
-      <div class="start-view" ref={(el) => { viewRef.current = el; }}>{flat ? <KilnDrawing spots={4} pots={SHOWN} /> : null}</div>
+      <div class="start-view" ref={(el) => { viewRef.current = el; }}>{flat ? <KilnDrawing pots={SHOWN} /> : null}</div>
       <header>
         <h1><Wordmark height={132} /></h1>
         <p class="lede"><Lettering text="Two to four potters share one kiln." edge="#16336b" /></p>

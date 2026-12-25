@@ -30,7 +30,7 @@ export function Story({ session, frames, lapses, onWatch }: Played & {
   const turns = useMemo(() => swings(frames, lines), [frames, lines]);
   const [at, setAt] = useState(frames.length - 1);
   const { seats } = session;
-  const { winner } = frames.at(-1)!;
+  const winner = frames.at(-1)!.winners[0]!;
   const chances = (seat: number) => (isYou(seats, seat) ? 'Your chances' : `${seatName(seats, seat)}'s chances`);
 
   const advice = (lapses ?? []).map((lapse) => ({
@@ -82,7 +82,6 @@ function Chances({ session, frames, lines, at, setAt }: Played & {
     const down = lines.map((_, i) => `${i},${edge(i, seat)}`).reverse();
     return `M${up.join('L')}L${down.join('L')}Z`;
   };
-  const openings = frames.flatMap((frame, i) => (i > 0 && frame.kiln.length === 0 && frames[i - 1]!.kiln.length > 0 ? [i] : []));
 
   return (
     <section class="chances" aria-label="Chances to win">
@@ -96,7 +95,6 @@ function Chances({ session, frames, lines, at, setAt }: Played & {
           <path class="half" d={`M0 50H${end}`} />
           <path class="cross" d={`M${at} 0V${HEIGHT}`} />
         </svg>
-        {openings.map((i) => <span key={i} class="chart-opening" style={{ left: `${(100 * i) / end}%` }} title="The kiln opened"><Icon name="kiln" /></span>)}
         <input type="range" min={0} max={end} value={at} aria-label="Moment of the game"
           aria-valuetext={`${title}. ${lines[at]!.map((share, seat) => `${seatName(seats, seat)} ${percent(share)}`).join(', ')}`}
           onInput={(e) => setAt(Number(e.currentTarget.value))} />
