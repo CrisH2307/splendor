@@ -5,8 +5,8 @@ export interface Stage {
   /** Shows this position at once, with no animation. */
   show(game: Game): void;
   /**
-   * Acts out the events of one move and resolves when the picture matches `after`.
-   * A kiln opening is the one long scene, about five seconds. Everything else is under one.
+   * Acts out the events of one move and resolves once the pot is in its chamber, after LOAD_SECONDS.
+   * The fire goes on for a little longer by itself, also while the next moves are played.
    */
   play(events: readonly GameEvent[], after: Game): Promise<void>;
   /** Jumps to the end of whatever is being acted out. */

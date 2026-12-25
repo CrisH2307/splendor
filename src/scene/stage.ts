@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { kilnSize, type Game, type GameEvent } from '../engine/game.ts';
+import { GOLD } from '../engine/content.ts';
+import type { Game, GameEvent } from '../engine/game.ts';
 import type { Stage, StageOptions } from './api.ts';
 import { buildHill, SCENE } from './hill.ts';
-import { brickTexture, buildKiln, glowTexture, pennant, type Kiln } from './kiln.ts';
-import { chamberY, fireBox, KILN, kilnBox } from './layout.ts';
+import { brickTexture, buildKiln, glowTexture, type Kiln } from './kiln.ts';
+import { KILN, kilnBox } from './layout.ts';
 import { buildPot, type Pot } from './pot.ts';
 import { Painter } from './paint.ts';
+import { clamp01 } from './noise.ts';
 import { LAND } from './seasons.ts';
 import { snowfall } from './snow.ts';
-import { closeAt, doorAt, firingOf, flameAt, FLIGHT_SECONDS, flightAt, glintAt, heatAt, ironAt, LOAD_SECONDS, nightAt, openSeconds, outAt, rawAt, seamsAt } from './timeline.ts';
+import { doorAt, DUSK_SECONDS, FIRING_SECONDS, flameAt, FLIGHT_SECONDS, glintAt, heatAt, ironAt, LOAD_SECONDS, rawAt, seamsAt } from './timeline.ts';
 import { CRACK, heightAt } from './world.ts';
 
 const FOV = 32;
@@ -17,12 +19,6 @@ const REPAINT_DELAY = 150;
 /** One 4K screen. The painting takes 40 bytes for each pixel, and a brush needs no finer grid. */
 const MOST_PIXELS = 3840 * 2160;
 const FRAME_GAP = 1000 / 30;
-/** The view never leans in further than this, or the brush strokes would look like tiles. */
-const MOST_NEAR = 1.7;
-/** From the floor of a chamber to the ledge in front of it, where a hot pot cools. */
-const STEP_OUT = new THREE.Vector3(0, -0.12, 0.95);
-/** Which way each potter's pots fly: seat 0 down toward the viewer, the others to the right. */
-const FLIGHT: readonly THREE.Vector3[] = [new THREE.Vector3(0.8, -7, 6), new THREE.Vector3(16, 0.6, 2), new THREE.Vector3(16, 1.6, -1), new THREE.Vector3(16, 2.4, -2)];
 const VIEW = new THREE.Vector3(-0.2, 0.06, 1).normalize();
 
 /** Light for morning and for dusk, mixed by the night value. */
@@ -51,21 +47,12 @@ const DUSK = {
   windows: new THREE.Color('#ffd27a'),
 } as const;
 
+/** The newest pot of a potter, standing in their chamber. */
 interface Slot {
   readonly sketch: number;
-  readonly seat: number;
-  readonly seams: number;
   readonly pot: Pot;
-  readonly pen: THREE.Mesh;
   /** The light of a hot pot in the air around it. */
   readonly halo: THREE.Sprite;
-}
-
-interface Step {
-  readonly duration: number;
-  start(): void;
-  update(t: number): void;
-  finish(): void;
 }
 
 type Area = { x: number; y: number; width: number; height: number };
@@ -126,14 +113,9 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   let kiln: Kiln | null = null;
   let slots: (Slot | null)[] = [];
   let area: Area | null = null;
-  const base = new THREE.Vector3();
-  const target = new THREE.Vector3();
-  /** Where the window lies in the picture the camera could see, and the part of the window that is shown when the view leans in. */
-  let offset = { x: 0, y: 0 };
-  let fire = { x: 0, y: 0, share: 1 };
-  const part = new THREE.Vector3(0, 0, 1);
-  let close = 0;
+  /** How dark the town is now, and how dark it should be: 1 for the last round. */
   let night = 0;
+  let nightGoal = 0;
   let clock = 0;
   let raf = 0;
   let lastDraw = 0;
@@ -142,10 +124,12 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   let stale = true;
   /** While somebody drags the window the picture is left alone, so a drag paints once. */
   let restUntil = 0;
-  let queue: Step[] = [];
-  let current: Step | null = null;
-  let elapsed = 0;
-  let settled: (() => void) | null = null;
+  /** The chambers whose newest pot is still being made, with the seconds since it began. */
+  const burning = new Map<number, number>();
+  /** The play that goes on once its pot is in the chamber. */
+  let waiting: { readonly spot: number; go(): void } | null = null;
+  /** The position that was shown or played to last. */
+  let shown: Game | null = null;
   /** False while the canvas is scrolled or covered off screen, so no frames are drawn for nobody. */
   let onScreen = true;
 
@@ -168,6 +152,11 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     hill.windows.color.copy(c(MORNING.windows, DUSK.windows));
     hill.haze.color.copy(c(MORNING.low, DUSK.low));
   }
+
+  const setNight = (value: number) => {
+    night = value;
+    look(night);
+  };
 
   const setKiln = (count: number) => {
     for (let spot = 0; spot < slots.length; spot++) disposeSlot(spot);
@@ -214,46 +203,18 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     const needX = (half[0]! * focal) / ((a.width / 2) * fill);
     const needY = (visibleY * focal) / ((a.height / 2) * fill);
     const distance = Math.max(needX, needY, 6);
-    base.copy(centre).addScaledVector(VIEW, distance);
-    target.copy(centre);
-    camera.position.copy(base);
-    camera.lookAt(target);
+    camera.position.copy(centre).addScaledVector(VIEW, distance);
+    camera.lookAt(centre);
     camera.updateMatrixWorld();
-    offset = { x: w / 2 - (a.x + a.width / 2), y: h / 2 - (a.y + a.height / 2) };
-    lean(0);
-    const { min, max } = fireBox(Math.max(1, spots));
-    const corners = [min, max].flatMap(([x]) => [min, max].map(([, y]) => onScreenAt(new THREE.Vector3(x, y, min[2]))));
-    const [left, right] = [Math.min(...corners.map((p) => p.x)), Math.max(...corners.map((p) => p.x))];
-    const [top, bottom] = [Math.min(...corners.map((p) => p.y)), Math.max(...corners.map((p) => p.y))];
-    const share = Math.min(1, Math.max(1 / MOST_NEAR, (right - left) / a.width, (bottom - top) / a.height));
-    // The middle of the fire goes to the middle of the open area, as far as the painting reaches.
-    const within = (at: number, whole: number) => Math.min(Math.max(at, 0), whole * (1 - share));
-    fire = {
-      x: within((left + right) / 2 - (a.x + a.width / 2) * share, w),
-      y: within((top + bottom) / 2 - (a.y + a.height / 2) * share, h),
-      share,
-    };
-    lean(close);
+    // The middle of the picture goes to the middle of the open area.
+    camera.setViewOffset(w, h, w / 2 - (a.x + a.width / 2), h / 2 - (a.y + a.height / 2), w, h);
     stale = true;
-  }
-
-  /** Shows the whole view at 0 and the fire as large as it can be at 1, and moves in a straight line between them. */
-  function lean(next: number): void {
-    close = next;
-    const { w, h } = size();
-    const share = fire.share ** close;
-    const way = fire.share < 1 ? (1 - share) / (1 - fire.share) : 0;
-    camera.setViewOffset(w, h, offset.x + fire.x * way, offset.y + fire.y * way, w * share, h * share);
-    part.set((fire.x * way) / w, 1 - share - (fire.y * way) / h, share);
   }
 
   function paintNow(): void {
     stale = false;
     const { x, y } = renderer.getDrawingBufferSize(new THREE.Vector2());
-    const near = close;
-    lean(0);
     painter.paint(world, camera, look, Math.max(1, x), Math.max(1, y));
-    lean(near);
     look(night);
     painted = true;
     draw();
@@ -269,171 +230,92 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
   function releaseSlot(slot: Slot): void {
     live.remove(slot.pot.group);
     slot.pot.dispose();
-    slot.pen.geometry.dispose();
-    (slot.pen.material as THREE.Material).dispose();
     slot.halo.material.dispose();
   }
 
   function disposeSlot(spot: number): void {
     const slot = slots[spot];
     if (!slot) return;
+    quench(spot);
     releaseSlot(slot);
     slots[spot] = null;
   }
 
-  function placeSlot(spot: number, sketch: number, seat: number, seams: number): Slot {
+  /** A finished pot in the chamber of a potter, in its glaze, with its gold seams. */
+  function placeSlot(spot: number, sketch: number, seams: number): Slot {
     const pot = buildPot(sketch, seams);
-    pot.set(1, 0);
-    const pen = pennant(seat, pot.top);
-    pot.group.add(pen);
-    pot.group.position.copy(kiln!.standAt(spot));
-    // A pot stands about 70 percent of the way up its mouth. The pennant stands on the roof, one step tall.
+    pot.set(0, 0);
+    pot.grow(1);
+    // A pot stands about 70 percent of the way up its mouth.
     const scale = Math.min(1, (0.7 * (KILN.mouth - 0.12)) / pot.top);
     pot.group.scale.setScalar(scale);
+    pot.group.position.copy(kiln!.standAt(spot));
     // The body is lifted, not the group, so the flight and the cooling keep their own positions.
     pot.group.updateMatrixWorld(true);
     const low = new THREE.Box3().setFromObject(pot.group.children[0]!).min.y - pot.group.position.y;
     pot.group.children[0]!.position.y -= low / scale;
-    const roof = chamberY(spot) + KILN.mouth + 0.6 - pot.group.position.y;
-    pen.position.set(0, roof / scale, 0);
-    pen.scale.setScalar(1.4 / scale);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: ember, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     halo.position.y = pot.top / 2;
     halo.scale.setScalar(3.4 / scale);
     pot.group.add(halo);
     live.add(pot.group);
-    const slot = { sketch, seat, seams, pot, pen, halo };
+    const slot = { sketch, pot, halo };
     slots[spot] = slot;
     return slot;
   }
 
-  /** Makes the picture match a game position. Only the chambers that changed are rebuilt. */
+  /** Makes the picture match a game position. Only the chambers whose newest pot changed are rebuilt. */
   function reconcile(game: Game): void {
-    const count = kilnSize(game);
-    if (count !== spots || !kiln) setKiln(count);
-    for (let spot = 0; spot < spots; spot++) {
-      const sketch = game.kiln[spot];
-      const slot = slots[spot];
-      if (sketch === undefined) {
+    if (game.players.length !== spots || !kiln) setKiln(game.players.length);
+    game.players.forEach(({ pots, seams }, spot) => {
+      const sketch = pots.at(-1);
+      if (sketch === undefined) disposeSlot(spot);
+      else if (slots[spot]?.sketch !== sketch) {
         disposeSlot(spot);
-      } else if (!slot || slot.sketch !== sketch || slot.seat !== game.kilnSeats[spot] || slot.seams !== game.kilnSeams[spot]) {
-        disposeSlot(spot);
-        placeSlot(spot, sketch, game.kilnSeats[spot]!, game.kilnSeams[spot]!);
+        placeSlot(spot, sketch, seams.at(-1) ?? 0);
       }
-      kiln!.setDoor(spot, 1, 0);
-      kiln!.setFlame(spot, 0);
-    }
+    });
     draw();
   }
 
-  function dropStep(spot: number, sketch: number, seat: number, seams: number): Step {
-    let slot: Slot | null = null;
-    return {
-      duration: LOAD_SECONDS,
-      start() {
-        disposeSlot(spot);
-        slot = placeSlot(spot, sketch, seat, seams);
-      },
-      update(t) {
-        const p = Math.min(1, Math.max(0, t - FLIGHT_SECONDS) / (LOAD_SECONDS - FLIGHT_SECONDS));
-        slot!.pot.group.visible = t >= FLIGHT_SECONDS;
-        slot!.pot.group.position.y = kiln!.standAt(spot).y + 0.35 * (1 - p * p);
-      },
-      finish() {
-        slot!.pot.group.visible = true;
-        slot!.pot.group.position.copy(kiln!.standAt(spot));
-      },
-    };
+  /** The pot in a chamber, so many seconds after its make began: it comes down raw, the door shuts on the fire, and it cools to its glaze. */
+  function burn(spot: number, t: number): void {
+    const { pot, halo } = slots[spot]!;
+    const p = clamp01((t - FLIGHT_SECONDS) / (LOAD_SECONDS - FLIGHT_SECONDS));
+    pot.group.visible = t >= FLIGHT_SECONDS;
+    pot.group.position.y = kiln!.standAt(spot).y + 0.35 * (1 - p * p);
+    const heat = heatAt(t);
+    pot.set(rawAt(t), heat);
+    pot.grow(seamsAt(t));
+    halo.material.opacity = heat;
+    kiln!.setFlame(spot, flameAt(t));
+    kiln!.setDoor(spot, doorAt(t), ironAt(t));
   }
 
-  function openStep(): Step {
-    const starts: THREE.Vector3[] = [];
-    const taken: (Slot | null)[] = [];
-    return {
-      duration: openSeconds(spots),
-      start() {
-        for (let spot = 0; spot < spots; spot++) {
-          taken[spot] = slots[spot] ?? null;
-          starts[spot] = taken[spot]?.pot.group.position.clone() ?? new THREE.Vector3();
-        }
-      },
-      update(t) {
-        night = nightAt(spots, t);
-        look(night);
-        lean(closeAt(spots, t));
-        for (let spot = 0; spot < spots; spot++) {
-          const f = firingOf(spot, spots);
-          kiln!.setFlame(spot, flameAt(f, t));
-          kiln!.setDoor(spot, doorAt(f, t), ironAt(f, t));
-          const slot = taken[spot];
-          if (!slot) continue;
-          const { pot, pen, halo } = slot;
-          const [heat, out, p] = [heatAt(f, t), outAt(f, t), flightAt(f, t)];
-          pot.set(rawAt(f, t), heat);
-          pot.grow(seamsAt(f, t));
-          halo.material.opacity = heat;
-          pot.group.position.copy(starts[spot]!).addScaledVector(STEP_OUT, out).addScaledVector(FLIGHT[slot.seat] ?? FLIGHT[0]!, p);
-          pot.group.visible = p < 1;
-          // The pennant stays on the roof while its pot comes out below.
-          pen.position.z = (-STEP_OUT.z * out) / pot.group.scale.x;
-        }
-      },
-      finish() {
-        night = 0;
-        look(0);
-        lean(0);
-        for (let spot = 0; spot < spots; spot++) {
-          const slot = taken[spot];
-          if (slot) releaseSlot(slot);
-          slots[spot] = null;
-          kiln!.setFlame(spot, 0);
-          kiln!.setDoor(spot, 1, 0);
-        }
-      },
-    };
+  /** Brings the fire in a chamber to its end, at once. */
+  function quench(spot: number): void {
+    if (burning.delete(spot)) burn(spot, FIRING_SECONDS);
   }
 
-  function stepsFor(event: GameEvent): Step[] {
-    if (event.t === 'load') return [dropStep(event.spot, event.sketch, event.seat, event.paid[5] ?? 0)];
-    if (event.t === 'open') return [openStep()];
-    return [];
+  function settle(): void {
+    const done = waiting;
+    waiting = null;
+    done?.go();
   }
 
-  function nextStep(): void {
-    current = queue.shift() ?? null;
-    elapsed = 0;
-    current?.start();
-  }
-
+  /** Ends everything that is being acted out, at once. */
   function drain(): void {
-    while (current || queue.length) {
-      if (!current) nextStep();
-      current!.update(current!.duration);
-      current!.finish();
-      current = null;
-    }
-    if (settled) {
-      const done = settled;
-      settled = null;
-      done();
-    }
+    for (const spot of [...burning.keys()]) quench(spot);
+    settle();
   }
 
-  function tickQueue(dt: number): void {
-    if (!current && queue.length) nextStep();
-    if (!current) {
-      if (settled) {
-        const done = settled;
-        settled = null;
-        done();
-      }
-      return;
-    }
-    elapsed += dt;
-    current.update(Math.min(elapsed, current.duration));
-    if (elapsed >= current.duration) {
-      current.finish();
-      current = null;
+  function tickFires(dt: number): void {
+    for (const [spot, before] of burning) {
+      const t = Math.min(before + dt, FIRING_SECONDS);
+      burning.set(spot, t);
+      burn(spot, t);
+      if (t === FIRING_SECONDS) burning.delete(spot);
+      if (t >= LOAD_SECONDS && waiting?.spot === spot) settle();
     }
   }
 
@@ -450,7 +332,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
 
   function draw(): void {
     if (!painted || !onScreen) return;
-    painter.draw(live, camera, night, part);
+    painter.draw(live, camera, night);
     lastDraw = performance.now();
   }
 
@@ -458,10 +340,14 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - lastFrame) / 1000);
     lastFrame = now;
-    const busy = current !== null || queue.length > 0;
-    tickQueue(dt);
+    const busy = burning.size > 0 || night !== nightGoal;
+    tickFires(dt);
+    if (night !== nightGoal) {
+      const step = dt / DUSK_SECONDS;
+      setNight(nightGoal > night ? Math.min(nightGoal, night + step) : Math.max(nightGoal, night - step));
+    }
     clock += dt;
-    kiln?.update(dt, 1 / part.z);
+    kiln?.update(dt);
     moveGlint(clock);
     // Snow falls with the dusk. On the quiet table nothing moves in front of the town.
     snow?.fall(clock, night);
@@ -508,21 +394,37 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
 
   return {
     show(game) {
+      // The page also shows what it has just played. The fire goes on then.
+      if (game === shown) return;
+      shown = game;
       drain();
+      nightGoal = game.last ? 1 : 0;
+      setNight(nightGoal);
       reconcile(game);
     },
     play(events, after) {
-      drain();
-      queue = options.still || renderer.getContext().isContextLost() ? [] : events.flatMap(stepsFor);
-      if (!queue.length) {
+      settle();
+      shown = after;
+      nightGoal = after.last ? 1 : 0;
+      const make = events.find((e): e is Extract<GameEvent, { t: 'make' }> => e.t === 'make');
+      if (!make || options.still || renderer.getContext().isContextLost()) {
+        if (options.still) setNight(nightGoal);
         reconcile(after);
         return Promise.resolve();
       }
       return new Promise<void>((resolve) => {
-        settled = () => {
-          reconcile(after);
-          resolve();
+        const spot = make.seat;
+        waiting = {
+          spot,
+          go() {
+            reconcile(after);
+            resolve();
+          },
         };
+        disposeSlot(spot);
+        placeSlot(spot, make.sketch, make.paid[GOLD]!);
+        burning.set(spot, 0);
+        burn(spot, 0);
       });
     },
     skip() {
@@ -545,9 +447,7 @@ export function buildStage(canvas: HTMLCanvasElement, options: StageOptions): St
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);
       watch.disconnect();
-      queue = [];
-      current = null;
-      settled = null;
+      waiting = null;
       for (let spot = 0; spot < spots; spot++) disposeSlot(spot);
       kiln?.dispose();
       hill.dispose();
