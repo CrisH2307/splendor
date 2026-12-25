@@ -9,7 +9,8 @@ colors:
   brick: "#bf3f29"
   brick-deep: "#9c3220"
   focus: "#1f5fb4"
-  tray: "#d3e0e5"
+  fire: "#ff8f42"
+  board: "#1d4350"
   name-edge: "#16336b"
   sky-high: "#2e6db4"
   sky: "#8fc3e8"
@@ -17,12 +18,12 @@ colors:
   meadow: "#7daa4b"
   meadow-deep: "#3e7b47"
   pine: "#17463c"
-  gold: "#d99a1c"
-  glaze-celadon: "#8db5a0"
-  glaze-cobalt: "#2f60b4"
-  glaze-oxblood: "#8f1f2b"
-  glaze-tenmoku: "#3b251c"
-  glaze-shino: "#f3ecdf"
+  gold: "#e3a71f"
+  glaze-celadon: "#52ad84"
+  glaze-cobalt: "#2c64ca"
+  glaze-oxblood: "#a51b28"
+  glaze-tenmoku: "#2e2019"
+  glaze-shino: "#f9f4eb"
   seat-1: "#d1497b"
   seat-2: "#008a9b"
   seat-3: "#6e56c4"
@@ -37,8 +38,8 @@ typography:
     fontSize: "18px"
   number:
     fontFamily: "Goldseam sign lettering"
-    fontSize: "52px"
-    lineHeight: 1.15
+    fontSize: "38px"
+    lineHeight: 1
   title:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
     fontSize: "17px"
@@ -56,7 +57,7 @@ rounded:
   picture: "6px"
   control: "8px"
   plate: "10px"
-  tray: "28px"
+  board: "14px"
 spacing:
   gap: "10px"
   plate-x: "20px"
@@ -87,15 +88,20 @@ components:
     padding: "0 30px 0 15px"
     height: "38px"
   sketch:
-    backgroundColor: "{colors.snow}"
+    backgroundColor: "#ffffff"
     textColor: "{colors.ink}"
-    typography: "{typography.caption}"
     rounded: "{rounded.plate}"
-    padding: "5px 5px 6px"
-  tray:
-    backgroundColor: "{colors.tray}"
-    rounded: "{rounded.tray}"
-    padding: "8px 10px"
+    padding: "4px"
+  board:
+    backgroundColor: "{colors.board}"
+    rounded: "{rounded.board}"
+    padding: "11px"
+  can-make:
+    backgroundColor: "{colors.fire}"
+    textColor: "{colors.ink}"
+  tag:
+    rounded: "5px"
+    padding: "0.22em 0.45em"
 ---
 
 # Design
