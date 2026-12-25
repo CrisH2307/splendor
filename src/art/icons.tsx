@@ -1,4 +1,4 @@
-import { GLAZE_TONES, GOLD_TONES, MARKS } from './palette.ts';
+import { GLAZE_TONES, GOLD_TONES, SHAPES } from './palette.ts';
 
 export const ICONS = [
   'gather', 'pin', 'load', 'hint', 'undo', 'redo', 'sound', 'mute', 'music', 'menu', 'close', 'help', 'share', 'copy',
@@ -64,38 +64,53 @@ export function FormIcon({ form, size = 24 }: { form: number; size?: number }) {
   );
 }
 
-/** A round sheet of gold leaf with one fold: a lighter flap and its crease. Same footprint as a glaze dab. */
-const LEAF_SHEET = 'M12 1.5C17.5 1.5 22.5 5 22.5 11C22.5 17.5 17.5 22.5 11.5 22.5C6 22.5 1.5 18 1.5 12.5C1.5 6.5 6 1.5 12 1.5Z';
-const LEAF_FLAP = 'M6.8 15.8C10 12.4 14 10.2 19.6 9.2C19.9 13.2 17.4 18.4 12.2 19.6C9.6 20.1 7.2 18.6 6.8 15.8Z';
-const LEAF_CREASE = 'M6.8 15.8C10 12.4 14 10.2 19.6 9.2';
-const LEAF_SHEEN = 'M5.6 8.6C6.6 6 9 4.6 12 4.6';
+/** Where the light catches the edge of each shape. */
+const SHINES = ['M4.6 10.4A8 8 0 0 1 10.4 4.5', 'M7.4 12.4L11 6.2', 'M5.4 9.6V6.6Q5.4 5.4 6.6 5.4H9.6', 'M5.8 11.4L11.2 6', 'M5 9.6V8.2L9.6 5.4', 'M4.6 10.4A8 8 0 0 1 10.4 4.5'];
+/** How far down the middle of a shape is. Only the triangle sits low. */
+const middleOf = (glaze: number) => (glaze === 1 ? 14.4 : 12);
+const CRACK = 'M8.6 4.4L12.4 8.2L10.6 11.6L15.4 13.8L14.2 19.4M15.4 13.8L19 11.8';
 
-/** One dab of glaze, or of gold when `glaze` is past the five glazes. An empty dab is only an outline. */
-export function Dab({ glaze, size = 24, empty = false }: { glaze: number; size?: number; empty?: boolean }) {
-  const gold = !GLAZE_TONES[glaze];
+/** One dab, of a glaze or of gold: a thick glossy piece in the shape of its colour. */
+function Piece({ glaze }: { glaze: number }) {
   const tones = GLAZE_TONES[glaze] ?? GOLD_TONES;
-  if (gold) {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">
-        {!empty && <path d={LEAF_SHEET} fill={tones.body} />}
-        {!empty && <path d={LEAF_FLAP} fill={tones.light} />}
-        {!empty && <path d={LEAF_SHEEN} stroke={tones.light} stroke-width="1.4" />}
-        <path d={LEAF_SHEET} stroke={tones.pool} stroke-width="1.5" />
-        <path d={LEAF_FLAP} stroke={tones.pool} stroke-width="1.2" />
-        <path d={LEAF_CREASE} stroke={tones.pool} stroke-width="1.2" />
-      </svg>
-    );
-  }
+  const [shape, mid] = [SHAPES[glaze]!, middleOf(glaze)];
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="10.5" fill={empty ? 'none' : tones.body} stroke={tones.line} stroke-width="1.6" />
-      <path d={MARKS[glaze]} transform="translate(4 4)" fill={empty ? tones.line : glaze === 4 ? tones.line : tones.light} fill-rule="evenodd" />
+    <g transform="translate(1.8 0.9) scale(0.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path d={shape} transform="translate(0 2.3)" fill={tones.pool} stroke={tones.line} stroke-width="1.5" />
+      <path d={shape} fill={tones.body} stroke={tones.line} stroke-width="1.5" />
+      <path d={shape} transform={`translate(12 ${mid}) scale(0.62) translate(-12 ${-mid})`} fill={glaze === 4 ? tones.pool : tones.thin} opacity="0.34" />
+      {glaze < GLAZE_TONES.length ? null : (
+        <>
+          <path d={CRACK} stroke={tones.line} stroke-width="3.6" />
+          <path d={CRACK} stroke={tones.light} stroke-width="1.5" />
+        </>
+      )}
+      <path d={SHINES[glaze]} stroke="#ffffff" stroke-width="1.9" opacity="0.8" />
+    </g>
+  );
+}
+
+export function Dab({ glaze, size = 24 }: { glaze: number; size?: number }) {
+  return <svg class="dab" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><Piece glaze={glaze} /></svg>;
+}
+
+/** How much higher each piece of a pile lies. */
+const STEP = 2.6;
+
+/** Dabs on top of each other, so that their colour can always be seen. `most` is the highest the pile ever gets. */
+export function Pile({ glaze, count, most }: { glaze: number; count: number; most: number }) {
+  const top = -STEP * (most - 1);
+  return (
+    <svg class="pile" viewBox={`0 ${top} 24 ${24 - top}`} aria-hidden="true">
+      {count === 0 ? <path d={SHAPES[glaze]} transform="translate(1.8 0.9) scale(0.85)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3.4 2.8" opacity="0.55" /> : null}
+      {Array.from({ length: count }, (_, i) => <g key={i} transform={`translate(0 ${-STEP * i})`}><Piece glaze={glaze} /></g>)}
     </svg>
   );
 }
 
-export function GlazeMark({ glaze, size = 16 }: { glaze: number; size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true"><path d={MARKS[glaze]} fill="currentColor" fill-rule="evenodd" /></svg>;
+/** The shape of a glaze in one flat colour, the one of the text around it. */
+export function Shape({ glaze, size = 24 }: { glaze: number; size?: number }) {
+  return <svg class="shape" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={SHAPES[glaze]} fill="currentColor" /></svg>;
 }
 
 /** A crack that has been mended: how the page says "gold seam" without a word. */

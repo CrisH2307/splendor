@@ -35,12 +35,24 @@ export const CLAY: readonly string[] = ['#c0673f', '#a38b70', '#f4f2ec'];
 /** One colour per seat, all of them far from every glaze and from gold. */
 export const SEAT_COLORS: readonly string[] = ['#d1497b', '#008a9b', '#6e56c4', '#dd6b20'];
 
-/** A mark per glaze, then gold, drawn in a 16 by 16 box, so colour is never the only cue. */
-export const MARKS: readonly string[] = [
-  'M8 3a5 5 0 1 0 0 10a5 5 0 1 0 0-10z',
-  'M8 2.6L13.6 12.6H2.4z',
-  'M3.6 3.6h8.8v8.8H3.6z',
-  'M8 1.8L14.2 8L8 14.2L1.8 8z',
-  'M8 2.6a5.4 5.4 0 1 0 0 10.8a5.4 5.4 0 1 0 0-10.8zM8 5.4a2.6 2.6 0 1 1 0 5.2a2.6 2.6 0 1 1 0-5.2z',
-  'M1.8 10.6L5.2 4.4L8.4 9.4L11 5.2L14.2 11.6L12.6 12.4L10.9 9L8.4 13L5.4 8.2L3.4 11.6z',
+/** A closed outline through these points, with its corners rounded. */
+function rounded(points: readonly (readonly [number, number])[], radius: number): string {
+  return points.map(([x, y], i) => {
+    const [from, to] = [points.at(i - 1)!, points[(i + 1) % points.length]!].map(([px, py]) => {
+      const t = radius / Math.hypot(px - x, py - y);
+      return `${(x + (px - x) * t).toFixed(2)} ${(y + (py - y) * t).toFixed(2)}`;
+    });
+    return `${i === 0 ? 'M' : 'L'}${from}Q${x} ${y} ${to}`;
+  }).join('') + 'z';
+}
+
+/** Every glaze has a shape of its own in a 24 by 24 box, and so has gold, so colour is never the only cue. */
+export const SHAPES: readonly string[] = [
+  'M12 1.2a10.8 10.8 0 1 0 0 21.6a10.8 10.8 0 1 0 0-21.6z',
+  // Its sides bulge, or a number has no room between them.
+  'M13.47 1.26A36.2 36.2 0 0 1 24.33 19.04A2.2 2.2 0 0 1 22.86 21.7A36.2 36.2 0 0 1 1.14 21.7A2.2 2.2 0 0 1 -0.33 19.04A36.2 36.2 0 0 1 10.53 1.26A2.2 2.2 0 0 1 13.47 1.26z',
+  rounded([[2, 2], [22, 2], [22, 22], [2, 22]], 3.6),
+  rounded([[12, -1.4], [25.4, 12], [12, 25.4], [-1.4, 12]], 4),
+  rounded([[12, 0], [22.6, 6], [22.6, 18], [12, 24], [1.4, 18], [1.4, 6]], 2.6),
+  'M12 1.5C17.5 1.5 22.5 5 22.5 11C22.5 17.5 17.5 22.5 11.5 22.5C6 22.5 1.5 18 1.5 12.5C1.5 6.5 6 1.5 12 1.5z',
 ];
