@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { SKETCHES } from '../engine/content.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
-import { CollectorPortrait, Dab, FormIcon, Icon, ICONS, KilnDrawing, Lettering, PotDrawing, Wordmark } from './index.tsx';
+import { CollectorPortrait, Dab, FormIcon, Icon, ICONS, KilnDrawing, Landscape, Lettering, Pile, PotDrawing, Shape, Wordmark } from './index.tsx';
 
 const ids = SKETCHES.map((_, i) => i);
 
@@ -33,16 +33,29 @@ function App() {
           {ids.map((id) => <PotDrawing key={id} id={id} size={72} seams={id % 4 === 0 ? 1 : 0} />)}
         </div>
       </section>
-      <section>
-        <h2>Dabs: 18px, 24px and 96px</h2>
+      <section id="dabs">
+        <h2>Dabs at 18px, 28px and 96px, their flat shapes, and piles</h2>
         <div class="row">
           {[0, 1, 2, 3, 4, 5].map((g) => (
-            <span key={g} class="pair">
-              <Dab glaze={g} size={18} /><Dab glaze={g} size={24} /><Dab glaze={g} size={96} />
-              <Dab glaze={g} size={24} empty />
-            </span>
+            <span key={g} class="pair"><Dab glaze={g} size={18} /><Dab glaze={g} size={28} /><Dab glaze={g} size={96} /><Shape glaze={g} size={18} /></span>
           ))}
         </div>
+        <div class="row">
+          {[0, 1, 2, 3, 4, 5].map((g) => <span key={g} class="pair" style={{ height: '80px' }}>{[0, 1, 4, 7].map((n) => <Pile key={n} glaze={g} count={n} most={7} />)}</span>)}
+        </div>
+      </section>
+      <section id="land">
+        <h2>Landscapes: the backs, and the quiet ones behind pots</h2>
+        {[2, 1, 0].map((tier) => (
+          <div class="row" key={tier}>
+            {[undefined, 0, 1, 2, 3, 4].map((g) => (
+              <span key={g} style={{ position: 'relative', width: '124px', height: '104px', overflow: 'hidden' }}>
+                <Landscape tier={tier} glaze={g} />
+                {g === undefined ? null : <span style={{ position: 'absolute', left: '14px', top: '6px' }}><PotDrawing id={ids.find((id) => SKETCHES[id]!.glaze === g && SKETCHES[id]!.tier === tier)!} size={96} /></span>}
+              </span>
+            ))}
+          </div>
+        ))}
       </section>
       <section class="sky">
         <h2>Forms and icons</h2>
