@@ -57,11 +57,14 @@ export function Shield({ renown }: { renown: number }) {
   return <span class="shield" aria-hidden="true"><Lettering text={`${renown}`} weight={11} /></span>;
 }
 
-/** A sketch as a postcard. A hidden one is known to nobody but its owner, so only its landscape shows. */
+/** The back of a sketch: its land and one dot for every level. */
+const Back = ({ tier }: { tier: number }) => <><Landscape tier={tier} /><span class="level">{range(tier + 1).map((i) => <i key={i} />)}</span></>;
+
+/** The band says what a sketch brings, renown on the left and its glaze on the right. Its price stands beside the pot. A hidden one shows its back to everybody but its owner. */
 export function SketchCard({ sketch, player, rivals = [], selected = false, hidden = false, onPick }: {
   sketch: number; player: Player; rivals?: readonly Rival[]; selected?: boolean; hidden?: boolean; onPick: () => void;
 }) {
-  const { tier, renown } = SKETCHES[sketch]!;
+  const { tier, glaze, renown } = SKETCHES[sketch]!;
   const ready = hidden ? null : readiness(player, sketch);
   const label = hidden ? 'Unseen sketch.' : [
     `${potName(sketch)}, ${TIER_NAME(tier).toLowerCase()}, ${renown} renown.`,
@@ -71,13 +74,15 @@ export function SketchCard({ sketch, player, rivals = [], selected = false, hidd
   ].filter(Boolean).join(' ');
   return (
     <div class="card-box">
-      <button type="button" class={`sketch${selected ? ' is-selected' : ''}${hidden ? ' is-hidden' : ''}`} aria-pressed={selected} aria-label={label} onClick={onPick}>
-        <span class="scene"><Landscape tier={tier} />{hidden ? null : <PotDrawing id={sketch} />}</span>
-        {renown > 0 && !hidden ? <Shield renown={renown} /> : null}
-        {ready ? <Ready how={ready} /> : null}
-        {rivals.length > 0 ? <span class="threats">{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)}</span> : null}
-        <span class="caption">{hidden ? 'Unseen' : potName(sketch)}</span>
-        {hidden ? null : <Price player={player} sketch={sketch} />}
+      <button type="button" class={`sketch${selected ? ' is-selected' : ''}${hidden ? ' is-back' : ''}${ready ? ' is-ready' : ''}`} style={glazeStyle(glaze)} aria-pressed={selected} aria-label={label} onClick={onPick}>
+        {hidden ? <Back tier={tier} /> : (
+          <>
+            <span class="band">{renown > 0 ? <Lettering text={`${renown}`} weight={12} /> : null}<Dab glaze={glaze} /></span>
+            <span class="scene"><Landscape tier={tier} glaze={glaze} /><PotDrawing id={sketch} /></span>
+            <Price player={player} sketch={sketch} />
+            {ready ? <Ready how={ready} /> : null}
+          </>
+        )}
       </button>
     </div>
   );
@@ -87,11 +92,10 @@ export function SketchCard({ sketch, player, rivals = [], selected = false, hidd
 export function DeckCard({ tier, left, selected, onPick }: { tier: number; left: number; selected: boolean; onPick: () => void }) {
   return (
     <div class="card-box deck" data-deck={tier}>
-      <button type="button" class={`sketch pile${selected ? ' is-selected' : ''}`} aria-pressed={selected}
+      <button type="button" class={`sketch is-back pile-card${selected ? ' is-selected' : ''}`} aria-pressed={selected}
         aria-label={`${TIER_NAME(tier)} sketches, ${plural(left, 'left', 'left')}. Reserve the top one unseen.`} onClick={onPick}>
-        <span class="scene"><Landscape tier={tier} /></span>
-        <span class="caption">{TIER_NAME(tier)}</span>
-        <span class="price">{left} left</span>
+        <Back tier={tier} />
+        <span class="left"><b>{left}</b> left</span>
       </button>
     </div>
   );

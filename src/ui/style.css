@@ -166,32 +166,40 @@ button.quiet { border-color: transparent; background: transparent; }
 .terrace { display: flex; align-items: center; gap: var(--gap); }
 .slot { position: relative; width: var(--card-w); height: var(--card-h); }
 .slot:has(.is-selected) { z-index: 6; }
-.card-box { container-type: inline-size; height: 100%; }
+:is(.sketches, .field):has(.deal) { z-index: 3; }
+.card-box { container-type: size; height: 100%; }
 .sketch {
-  position: relative; width: 100%; height: 100%; min-height: 0; padding: 5px 5px 6px;
-  display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); gap: 3px; place-items: stretch;
-  border: 0; border-radius: 10px; background: var(--snow); box-shadow: var(--lift);
-  font-weight: 650; text-align: center;
+  /* Everything on it follows its width, or its height where it is wide. */
+  --u: min(1cqw, 0.77cqh);
+  position: relative; width: 100%; height: 100%; min-height: 0; padding: 4px;
+  display: grid; grid-template: calc(26 * var(--u)) minmax(0, 1fr) / minmax(0, 1fr); gap: 0; place-items: stretch;
+  border: 0; border-radius: 10px; background: #fff; box-shadow: var(--lift); font-weight: 650;
 }
-.sketch:hover { translate: 0 -3px; background: var(--snow); }
-.sketch.is-selected { outline: 3px solid var(--ink); outline-offset: 2px; }
-/* The top of a pile: more cards are seen under it, and nobody sees what they are. */
-.sketch.pile { box-shadow: 4px 4px 0 -1px var(--snow), 4px 4px 0 0 var(--line), 8px 8px 0 -1px var(--snow), 8px 8px 0 0 var(--line), var(--lift); }
-.sketch.is-hidden .scene { filter: saturate(0.25); }
-.scene, .window { position: relative; display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; }
+.sketch:hover { translate: 0 -3px; background: #fff; }
+.sketch.is-ready { outline: 4px solid var(--fire); outline-offset: -1px; }
+.sketch.is-selected { outline: 4px solid var(--snow); outline-offset: 2px; }
+.band { display: flex; align-items: center; padding-left: calc(6 * var(--u)); border-radius: 7px 7px 0 0; background: var(--glaze); box-shadow: inset 0 0 0 1px var(--edge); color: var(--on); font-size: calc(25 * var(--u)); line-height: 1; }
+.band .lettering svg { display: block; margin: 0 0 -0.2em; }
+/* What the pot brings is the same piece as in the jars, on white like there. A sign in the ink of the band would be white on black and black on white. */
+.band .dab { width: calc(29 * var(--u)); height: 100%; margin-left: auto; padding: calc(2 * var(--u)) calc(3 * var(--u)) calc(1.4 * var(--u)); border-radius: 0 6px 0 calc(7 * var(--u)); background: #fff; box-shadow: inset 0 0 0 1px var(--edge); }
+.scene { position: relative; display: block; overflow: hidden; border-radius: 0 0 7px 7px; }
 .landscape { position: absolute; inset: 0; width: 100%; height: 100%; }
-.scene > :last-child:not(.landscape) { position: absolute; inset: auto 0 1% 50%; width: auto; height: 90%; translate: -50% 0; }
+.scene > svg:not(.landscape) { position: absolute; right: calc(-9 * var(--u)); bottom: 1.5cqh; width: calc(88 * var(--u)); height: auto; }
+.price { --pip: min(21cqh, calc(27 * var(--u))); position: absolute; left: calc(3px + 2.4 * var(--u)); bottom: calc(3px + 2.2cqh); display: grid; gap: 1.6cqh; font-size: clamp(12px, calc(14 * var(--u)), 19px); font-weight: 800; line-height: 1; }
+.price:has(> :nth-child(4)) { --pip: 16.6cqh; }
+.price > b { padding: 0.2em 0.45em 0.25em; border-radius: 5px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+.ready { position: absolute; right: 4px; top: calc(4px + 26 * var(--u)); display: flex; align-items: center; gap: 3px; padding: 1px 6px 3px; border-radius: 0 0 0 7px; background: var(--fire); color: var(--ink); font-size: clamp(11.5px, calc(12 * var(--u)), 16px); font-weight: 800; line-height: 1.2; }
+
+/* The back of a sketch. Nobody sees what is on the other side, only its level. */
+.is-back { overflow: hidden; padding: 0; background: none; color: #fff; }
+.is-back:hover { background: none; }
+.is-back::before { content: ''; position: absolute; z-index: 1; inset: 0; border: 4px solid #fff; border-radius: inherit; }
+.level { position: absolute; z-index: 1; left: 50%; top: 15%; translate: -50% 0; display: flex; gap: 6cqw; padding: 5cqw 6cqw; border-radius: 99px; background: var(--ink); }
+.level i { width: 9.5cqw; height: 9.5cqw; border-radius: 50%; background: #fff; }
+.left { position: absolute; z-index: 1; inset: auto 4px 4px; padding: 3px 0 4px; background: #fff; color: var(--ink); font-size: clamp(12px, 11cqw, 16px); line-height: 1.2; }
+.left b { font-weight: 800; }
+.window { position: relative; display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; }
 .caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(12px, 9.7cqi, 15px); line-height: 1.3; }
-.price {
-  --cup: clamp(13px, 14cqi, 21px);
-  display: flex; justify-content: center; align-items: center; gap: 5cqi; min-height: clamp(16px, 16.5cqi, 24px);
-  font-size: clamp(13px, 12cqi, 18px); line-height: 1; font-weight: 750;
-}
-.price:has(:nth-child(4)) { --cup: clamp(12px, 11.4cqi, 18px); gap: 2.6cqi; font-size: clamp(12px, 10.8cqi, 16px); }
-.cost { display: inline-flex; align-items: center; gap: 2cqi; }
-.cup { position: relative; display: block; width: var(--cup); height: var(--cup); }
-.cup svg { width: 100%; height: 100%; }
-.cup > span { position: absolute; inset: 0; transition: clip-path 260ms var(--ease); }
 .shield {
   position: absolute; top: -3px; left: 8%; width: clamp(20px, 21cqi, 34px); aspect-ratio: 29 / 34; padding-bottom: 4cqi;
   display: grid; place-items: center;
