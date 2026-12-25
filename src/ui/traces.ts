@@ -1,5 +1,5 @@
-import type { Game } from '../engine/game.ts';
-import { readMove } from '../engine/moves.ts';
+import { glazesOf, type Game } from '../engine/game.ts';
+import { BACK, PASS, readMove } from '../engine/moves.ts';
 import { deed } from './text.ts';
 
 /** A place on the table that a rival's move changed. */
@@ -9,10 +9,10 @@ export interface Mark {
   readonly index: number;
 }
 
-/** The last thing each potter did before position `at`. */
+/** The last thing each potter did before position `at`. Giving dabs back and a visit only follow from it. */
 export function deedsAt(frames: readonly Game[], moves: readonly number[], at: number): (string | null)[] {
   const said: (string | null)[] = frames[0]!.players.map(() => null);
-  for (let i = at - 1; i >= 0 && said.includes(null); i--) said[frames[i]!.seat] ??= deed(frames[i]!, moves[i]!);
+  for (let i = at - 1; i >= 0 && said.includes(null); i--) if (moves[i]! < BACK || moves[i] === PASS) said[frames[i]!.seat] ??= deed(frames[i]!, moves[i]!);
   return said;
 }
 
@@ -22,19 +22,30 @@ export function marksBetween(frames: readonly Game[], moves: readonly number[], 
   for (let i = from; i < to; i++) {
     const info = readMove(moves[i]!);
     const seat = frames[i]!.seat;
-    if (info.kind === 'gather') marks.push({ seat, kind: 'jar', index: info.glaze });
-    if (info.kind === 'pin' || info.kind === 'load') marks.push({ seat, kind: 'slot', index: info.slot });
+    if (info.kind === 'take') for (const glaze of new Set(glazesOf(frames[i]!, moves[i]!))) marks.push({ seat, kind: 'jar', index: glaze });
+    if (info.kind === 'reserve' || info.kind === 'make') marks.push({ seat, kind: 'slot', index: info.slot });
   }
   return marks;
 }
 
-/** What on the table a move is about, for example 'jar:2' or 'slot:7'. */
+/**
+ * What on the table a move is about, for example 'jar:2', 'jars:0,2,4' or 'slot:7'. A take of
+ * the glazes that are left says 'jars', since the move alone does not name them.
+ */
 export function pointOf(move: number): string {
   const info = readMove(move);
   switch (info.kind) {
-    case 'gather': return `jar:${info.glaze}`;
-    case 'loadPinned': return `pin:${info.index}`;
-    case 'rinse': return 'bench';
-    default: return `slot:${info.slot}`;
+    case 'take': {
+      if (!info.glazes) return 'jars';
+      const glazes = [...new Set(info.glazes)];
+      return glazes.length === 1 ? `jar:${glazes[0]}` : `jars:${glazes.join(',')}`;
+    }
+    case 'reserve':
+    case 'make': return `slot:${info.slot}`;
+    case 'reserveTop': return `deck:${info.tier}`;
+    case 'makeReserved': return `reserved:${info.index}`;
+    case 'back': return 'bench';
+    case 'welcome': return `visitor:${info.index}`;
+    case 'pass': return 'bench';
   }
 }

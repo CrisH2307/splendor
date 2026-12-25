@@ -1,6 +1,6 @@
 import { render, type ComponentChild } from 'preact';
 import { Dab, PotDrawing } from '../art/index.tsx';
-import { fits, type Game } from '../engine/game.ts';
+import { glazesOf, type Game } from '../engine/game.ts';
 import { readMove } from '../engine/moves.ts';
 import type { Stage } from '../scene/api.ts';
 import { FLIGHT_SECONDS } from '../scene/timeline.ts';
@@ -33,8 +33,8 @@ function fly(what: ComponentChild | Element, width: number, from: Place, to: Pla
 }
 
 /**
- * Shows what goes where in a move: dabs to a bench, a sketch to a board, a pot to the kiln. A potter
- * whose workshop is not on show receives things at their name. Call it before the page changes.
+ * Shows what goes where in a move: dabs to a bench, a sketch to a board or a pot to the kiln.
+ * A potter whose workshop is not on show receives things at their name. Call it before the page changes.
  */
 export function sendFlights(before: Game, move: number, stage: Stage | null): void {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -45,24 +45,22 @@ export function sendFlights(before: Game, move: number, stage: Stage | null): vo
   const home = find(`[data-owner="${seat}"]`);
   if (!plate) return;
 
-  if (info.kind === 'gather') {
-    const jar = find(`[data-jar="${info.glaze}"] svg`);
-    const { dabs } = before.players[seat]!;
-    const first = dabs.slice(0, info.glaze + 1).reduce((a, b) => a + b, 0);
-    for (let i = 0; jar && i < fits(before, seat, info.glaze); i++) {
-      const hole = home?.querySelector(`.hole:nth-child(${first + i + 1})`);
-      fly(<Dab glaze={info.glaze} size={34} />, 34, middle(jar), middle(hole ?? plate), hole ? 1 : 0.5, i * STAGGER);
-    }
+  if (info.kind === 'take') {
+    const bench = middle(home?.querySelector('[data-tray]') ?? plate);
+    glazesOf(before, move).forEach((glaze, i) => {
+      const jar = find(`[data-jar="${glaze}"] .glaze-jar`);
+      if (jar) fly(<Dab glaze={glaze} size={34} />, 34, middle(jar), bench, 1, i * STAGGER);
+    });
   }
-  if (info.kind === 'pin') {
-    const card = find(`[data-slot="${info.slot}"] .card-box`);
+  if (info.kind === 'reserve' || info.kind === 'reserveTop') {
+    const card = info.kind === 'reserve' ? find(`[data-slot="${info.slot}"] .card-box`) : find(`[data-deck="${info.tier}"] .card-box`);
     const place = home?.querySelector('[data-board] .gap');
     if (card) fly(card, card.clientWidth, middle(card), middle(place ?? plate), place ? 0.6 : 0.2);
   }
-  if (info.kind === 'load' || info.kind === 'loadPinned') {
-    const sketch = info.kind === 'load' ? before.table[info.slot]! : before.players[seat]!.pins[info.index]!;
-    const card = info.kind === 'load' ? find(`[data-slot="${info.slot}"] .scene`) : home?.querySelector(`[data-pin="${info.index}"] .scene`);
-    const kiln = stage?.chamberAt(before.kiln.length) ?? middle(find('.kiln')!);
+  if (info.kind === 'make' || info.kind === 'makeReserved') {
+    const sketch = info.kind === 'make' ? before.table[info.slot]! : before.players[seat]!.reserved[info.index]!;
+    const card = info.kind === 'make' ? find(`[data-slot="${info.slot}"] .scene`) : home?.querySelector(`[data-reserved="${info.index}"] .scene`);
+    const kiln = stage?.chamberAt(seat) ?? middle(find('.kiln')!);
     fly(<PotDrawing id={sketch} size={96} />, 96, middle(card ?? plate), kiln, 0.35);
   }
 }
