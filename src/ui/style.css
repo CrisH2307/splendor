@@ -299,36 +299,37 @@ button.jar.is-closed:hover { background: #fff; }
 
 /* My workshop. Finished pots stand on the edge of the bench, in front of the town. */
 .workshop {
-  grid-area: work; display: grid; grid-template: 'own bench learned board' / auto auto minmax(0, 1fr) auto; gap: 8px clamp(20px, 2.6vw, 38px);
-  align-items: center; padding: 12px 20px 13px;
+  grid-area: work; display: grid; gap: 5px 26px; align-items: center; padding: 11px 18px 11px var(--pad);
+  grid-template: 'name line take board' auto 'tray line take board' auto / var(--wide) minmax(0, 1fr) auto auto;
 }
-.workshop h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 750; }
-:is(.bench, .learned, .board) > h3 { display: flex; align-items: center; gap: 7px; min-height: 22px; font-size: 14px; font-weight: 750; white-space: nowrap; }
-:is(.bench, .learned, .board) > h3 span { font-weight: 500; color: var(--ink-soft); }
-.own { grid-area: own; min-width: 128px; }
-.own-renown { display: flex; align-items: baseline; gap: 7px; font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
-.own-renown .lettering { font-size: 52px; line-height: 1.15; color: var(--ink); }
-.back { min-height: 32px; padding: 0 12px; font-size: 14px; }
-/* What to do now stands beside the name of the bench, and the button beside the dabs that it takes. */
-.bench { grid-area: bench; display: grid; grid-template: 'name line line' auto 'tray tray take' auto / auto minmax(0, 1fr) auto; gap: 11px 12px; align-items: center; }
-.bench > h3 { grid-area: name; }
-.line { grid-area: line; width: 0; min-width: 100%; font-size: 14px; line-height: 1.3; color: var(--ink-soft); }
-.take { grid-area: take; min-width: 92px; }
-.tray { grid-area: tray; --hole: clamp(24px, calc((100vw - 980px) / 10), 40px); display: flex; gap: 6px; padding: 8px 10px; border-radius: 28px; background: #d3e0e5; box-shadow: inset 0 2px 3px rgb(20 50 59 / 0.28), 0 1px 0 #fff; }
-.hole { width: var(--hole); height: var(--hole); border-radius: 50%; background: rgb(20 50 59 / 0.12); transition: translate 200ms var(--ease), opacity 200ms; }
-.hole svg { width: 100%; height: 100%; }
-.hole.is-coming { opacity: 0.55; outline: 2px dashed var(--ink); outline-offset: -1px; }
-/* A hole that is a button: a ghost to put back, or a dab that can be given back. */
-button.hole { min-height: 0; padding: 0; border: 0; }
-button.hole:hover:not(:disabled) { background: rgb(20 50 59 / 0.2); }
-button.hole.is-giving { background: #fff; outline: 2px solid var(--brick); outline-offset: 1px; }
-.hole.is-spent { translate: 0 -7px; }
-.hole.is-fresh svg { animation: land 200ms 330ms var(--ease) backwards; }
-.learned { grid-area: learned; display: grid; gap: 11px; justify-items: start; }
-.lessons { display: flex; gap: 12px; }
-.lesson { display: grid; justify-items: center; gap: 2px; font-size: 19px; line-height: 1.15; }
-.lesson svg { width: 34px; height: 34px; }
-.lesson.is-none { opacity: 0.55; }
+.workshop h2 { grid-area: name; display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 750; white-space: nowrap; }
+.board > h3 { min-height: 22px; font-size: 15px; font-weight: 750; white-space: nowrap; }
+:is(.workshop h2, .board > h3) span:last-child { font-weight: 500; color: var(--ink-soft); }
+.line { grid-area: line; font-size: 17px; line-height: 1.35; text-wrap: pretty; }
+.take { grid-area: take; min-width: 104px; min-height: 52px; font-size: 18px; }
+.tray { grid-area: tray; }
+.well { position: relative; min-width: 0; container-type: inline-size; display: grid; grid-template: var(--piece, 44px) auto / minmax(0, 1fr) auto auto minmax(0, 1fr); row-gap: 4px; align-items: center; justify-items: center; }
+.well + .well { border-left: 1px solid rgb(20 50 59 / 0.16); }
+.pieces { grid-area: 1 / 2; width: max(calc(var(--piece, 44px) * 0.8), min(calc(var(--piece, 44px) * (0.44 + 0.36 * var(--n))), calc(100cqw - 48px))); min-height: 100%; margin-right: 5px; display: flex; align-items: center; }
+.pieces .pile { width: calc(var(--piece, 44px) * 0.8); height: auto; margin: 0; }
+/* They lie on top of each other, closer when there are many. */
+.piece { flex: 0 1 calc(var(--piece, 44px) * 0.36); min-width: 0; display: flex; justify-content: flex-end; transition: translate 200ms var(--ease); }
+.piece:first-child { flex: none; }
+.piece .dab { flex: none; width: calc(var(--piece, 44px) * 0.8); height: calc(var(--piece, 44px) * 0.8); }
+.held { grid-area: 1 / 3; min-width: 0.62em; font-size: 26px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.held em { font-style: normal; font-size: 0.7em; color: var(--brick); }
+@container (max-width: 84px) { .held em { position: absolute; top: -4px; right: 0; font-size: 13px; } }
+.well:not(:has(.piece)) .held { opacity: 0.4; }
+.well .tag { grid-area: 2 / 1 / auto / -1; --tag: 14px; }
+/* Chosen for this turn, and not taken yet. */
+.piece.is-coming { min-height: 0; padding: 0; border: 0; background: none; translate: 0 -6px; filter: drop-shadow(0 0 0 var(--brick)) drop-shadow(0 4px 2px rgb(20 50 59 / 0.35)); }
+/* While dabs go back, the whole well is a button. */
+button.pieces { padding: 0; border: 0; border-radius: 0; background: none; gap: 0; justify-content: flex-start; }
+button.pieces:hover:not(:disabled) { background: none; }
+button.pieces::before { content: ''; position: absolute; inset: -3px 3px; border: 2.5px solid var(--brick); border-radius: 9px; }
+button.pieces:hover::before { background: rgb(191 63 41 / 0.1); }
+.piece.is-spent { translate: 0 -7px; }
+.piece.is-fresh .dab { animation: land 200ms 330ms var(--ease) backwards; }
 .board { grid-area: board; display: grid; gap: 5px; --card-h: 98px; --card-w: 82px; }
 .pins { display: flex; gap: 8px; }
 .pins .gap { display: grid; place-items: center; border-color: rgb(20 50 59 / 0.3); color: rgb(20 50 59 / 0.35); }
@@ -340,7 +341,7 @@ button.hole.is-giving { background: #fff; outline: 2px solid var(--brick); outli
 .shelf button:hover:not(:disabled) { background: none; translate: 0 -4px; }
 .shelf svg { flex: none; width: calc(100% + 8px); height: auto; }
 /* The jars end five cards from the left, and the shelf never reaches them. */
-.workshop .shelf { position: absolute; right: 26px; bottom: calc(100% - 8px); max-width: calc(100vw - 5 * var(--card-w) - 4 * var(--gap) - 72px); }
+.workshop .shelf { position: absolute; right: 26px; bottom: calc(100% - 8px); max-width: calc(100vw - var(--wide) - 94px); }
 .workshop .shelf svg { filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.5)); }
 
 /* Plates above the table */

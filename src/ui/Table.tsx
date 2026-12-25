@@ -181,8 +181,8 @@ function lineOf({ game, session, legal, deeds }: TableProps, hand: Hand, aim: nu
   const { seat, phase, players } = game;
   const over = held(players[seat]!) + hand.length - RULES.bench;
   const last = phase === 'act' ? (seat + players.length - 1) % players.length : seat;
-  if (legal.size === 0) return deeds[last] ? `${seatName(session.seats, last)} ${deeds[last]}.` : '';
-  if (phase === 'back') return `Give back ${plural(over, 'dab')}. Press ${over === 1 ? 'it' : 'them'} on your bench.`;
+  if (legal.size === 0) return deeds[last] ? `${seatName(session.seats, last)} ${deed(deeds[last].before, deeds[last].move)}.` : '';
+  if (phase === 'back') return `Give back ${plural(over, 'dab')}. Press ${over === 1 ? 'the one' : 'the ones'} you can spare.`;
   if (phase === 'choose') return 'Press the collector who visits you.';
   if (legal.has(PASS)) return 'There is nothing you can do this turn.';
   if (aim !== null && !mayAdd(game, hand, aim)) return whyNot(game, hand, aim);
@@ -191,7 +191,7 @@ function lineOf({ game, session, legal, deeds }: TableProps, hand: Hand, aim: nu
     if (full === 0) return 'The jars are empty. Make a pot or reserve one.';
     return `Take ${full > 2 ? '3 different dabs' : 'a dab from every jar that has one'}, or 2 alike from a jar of ${RULES.pair} or more.`;
   }
-  if (moveOf(game, hand) === undefined) return 'Pick more dabs, or press one on the bench to put it back.';
+  if (moveOf(game, hand) === undefined) return 'Pick more dabs, or press a chosen one to put it back.';
   return `${cap(taken(hand))}.${over > 0 ? ` You give back ${over} after that.` : ''}`;
 }
 
@@ -311,10 +311,10 @@ function Deal({ game, viewSeat, session, legal, card, make, reserve, rivals = []
 function Workshop(p: TableProps & { me: Player; hand: Hand; aim: number | null; setHand: (hand: Hand) => void }) {
   const { game, me, legal, picked, viewSeat, session, hand } = p;
   const pointed = (what: string) => (p.point === what ? ' is-advised' : '');
-  const bench = RULES.bench;
   const visiting = viewSeat !== p.homeSeat;
   const giving = game.phase === 'back' && viewSeat === game.seat;
   const name = seatName(session.seats, viewSeat);
+  const owner = isYou(session.seats, viewSeat) ? 'Your' : `${name}'s`;
   const passing = legal.has(PASS);
   const move = passing ? PASS : moveOf(game, hand);
   // Dabs that the open sketch would cost lift up from the bench.
@@ -325,67 +325,48 @@ function Workshop(p: TableProps & { me: Player; hand: Hand; aim: number | null; 
   if (last.current.dabs !== me.dabs || last.current.seat !== viewSeat) {
     last.current = { seat: viewSeat, dabs: me.dabs, had: last.current.seat === viewSeat ? last.current.dabs : me.dabs };
   }
-  const real = me.dabs.flatMap((n, g) => range(n).map((i) => ({
-    g, key: `${viewSeat}-${g}-${i}`,
-    look: `hole${spend !== null && i >= n - spend[g]! ? ' is-spent' : ''}${i >= last.current.had[g]! ? ' is-fresh' : ''}`,
-  })));
-  const ghosts = hand.map((g, i) => ({ g, key: `c${i}` }));
-  const cells = Math.max(bench, real.length + ghosts.length);
   const unseen = (sketch: number) => me.unseen.includes(sketch) && !isYou(session.seats, viewSeat) && !(session.seats[viewSeat]!.kind === 'person' && p.seen.includes(sketch));
 
   return (
-    <footer class={`workshop plate${visiting ? ' is-visit' : ''}`} style={seatStyle(viewSeat)} data-owner={viewSeat} aria-label={isYou(session.seats, viewSeat) ? 'Your workshop' : `${name}'s workshop`}>
+    <footer class="workshop plate" style={seatStyle(viewSeat)} data-owner={viewSeat} aria-label={`${owner} workshop`}>
       <PotShelf pots={me.pots} seams={me.seams} onPot={p.onPot} />
 
-      <div class="own">
-        <h2><Pennant seat={viewSeat} />{name}</h2>
-        <p class="own-renown"><span class="bump" key={me.renown}><Lettering text={`${me.renown}`} weight={10.5} /></span><span>of {RULES.target} renown</span></p>
-        {visiting ? <button type="button" class="back" onClick={() => p.look(p.homeSeat)}>Back to mine</button> : null}
-      </div>
+      <h2><Pennant seat={viewSeat} />{owner} dabs <span>{held(me)} of {RULES.bench}</span></h2>
+      <ul class={`tray${pointed('bench')}${pointed('learned')}`} data-tray aria-label="Dabs and discounts">
+        {me.dabs.map((n, g) => {
+          const glaze = GLAZE_NAME(g).toLowerCase();
+          const pieces = range(n).map((i) => (
+            <span class={`piece${spend !== null && i >= n - spend[g]! ? ' is-spent' : ''}${i >= last.current.had[g]! ? ' is-fresh' : ''}`} key={i}><Dab glaze={g} /></span>
+          ));
+          const off = me.mastery[g] ?? 0;
+          const coming = hand.filter((h) => h === g).length;
+          return (
+            <li class="well" key={g} data-well={g} style={{ '--n': n + coming }} title={g === GOLD ? 'Gold stands for any glaze.' : `${owner} pots make ${glaze} ${off} cheaper.`}>
+              <span class="sr-only">{`${n} ${glaze}`}</span>
+              {giving && legal.has(BACK + g)
+                ? <button type="button" class="pieces is-giving" title={`Give back ${glaze}`} aria-label={`Give back ${glaze}`} onClick={() => p.act(BACK + g)}>{pieces}</button>
+                : (
+                  <span class="pieces">
+                    {n + coming === 0 ? <Pile glaze={g} count={0} most={1} /> : pieces}
+                    {hand.map((h, i) => (h === g ? (
+                      <button type="button" class="piece is-coming" key={i} title="Put back" aria-label={`Put back ${glaze}`} onClick={() => p.setHand(hand.toSpliced(i, 1))}><Dab glaze={g} /></button>
+                    ) : null))}
+                  </span>
+                )}
+              <b class="held" aria-hidden="true">{n}{coming > 0 ? <em>+{coming}</em> : null}</b>
+              {g === GOLD ? null : <Tag glaze={g} off={off === 0}>{off} off</Tag>}
+            </li>
+          );
+        })}
+      </ul>
 
-      <div class={`bench${pointed('bench')}`}>
-        <h3>Bench <span>{held(me)} of {bench}</span></h3>
-        {visiting ? null : (
-          <>
-            <p class="line" aria-live="polite">{lineOf(p, hand, p.aim)}</p>
-            <button type="button" class="primary take" disabled={move === undefined || !legal.has(move)} onClick={() => p.act(move!)}>{passing ? 'Pass' : 'Take'}</button>
-          </>
-        )}
-        <div class="tray" data-tray>
-          {range(cells).map((i) => {
-            const dab = real[i];
-            const ghost = ghosts[i - real.length];
-            if (dab) {
-              const back = giving && legal.has(BACK + dab.g);
-              return back ? (
-                <button type="button" class="hole is-giving" key={dab.key} title={`Give back ${GLAZE_NAME(dab.g).toLowerCase()}`} aria-label={`Give back ${GLAZE_NAME(dab.g).toLowerCase()}`} onClick={() => p.act(BACK + dab.g)}>
-                  <Dab glaze={dab.g} />
-                </button>
-              ) : <span class={dab.look} key={dab.key} title={GLAZE_NAME(dab.g)}><Dab glaze={dab.g} /></span>;
-            }
-            if (ghost) {
-              return (
-                <button type="button" class="hole is-coming" key={ghost.key} title="Put back" aria-label={`Put back ${GLAZE_NAME(ghost.g).toLowerCase()}`} onClick={() => p.setHand(hand.toSpliced(i - real.length, 1))}>
-                  <Dab glaze={ghost.g} />
-                </button>
-              );
-            }
-            return <span class="hole" key={`e${i}`} />;
-          })}
-        </div>
-      </div>
-
-      <div class={`learned${pointed('learned')}`} title="Every pot on the shelf makes its glaze one dab cheaper.">
-        <h3>Learned</h3>
-        <ul class="lessons">
-          {me.mastery.map((n, g) => (
-            <li class={`lesson${n > 0 ? '' : ' is-none'}`} key={g}><Dab glaze={g} empty={n === 0} /><b>{n > 0 ? `-${n}` : n}</b><span class="sr-only"> {GLAZE_NAME(g)}</span></li>
-          ))}
-        </ul>
-      </div>
+      <p class="line" aria-live="polite">{visiting ? `This is ${name}'s workshop.` : lineOf(p, hand, p.aim)}</p>
+      {visiting
+        ? <button type="button" class="take" onClick={() => p.look(p.homeSeat)}>Back to mine</button>
+        : <button type="button" class="primary take" disabled={move === undefined || !legal.has(move)} onClick={() => p.act(move!)}>{passing ? 'Pass' : 'Take'}</button>}
 
       <div class="board" data-board>
-        <h3>Board <span>{me.reserved.length} of {RULES.board}</span></h3>
+        <h3>Reserved <span>{me.reserved.length} of {RULES.board}</span></h3>
         <div class="pins">
           {me.reserved.map((sketch, i) => {
             const selected = sameAs(picked, { sketch });
