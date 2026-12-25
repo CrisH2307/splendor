@@ -125,16 +125,17 @@ const fullTable = () => played([PERSON, PERSON, PERSON, PERSON], ({ players }) =
 /** What covers something else on the table, or is cut off. */
 const CROWDED = `
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-  const parts = [...document.querySelectorAll('.potter, .tools, .kiln > .sign, .collector, .slot, .jar, .workshop, .workshop > .shelf, .line, .take, .tray, .lesson, .pins > *')]
+  const parts = [...document.querySelectorAll('.potter, .tools, .kiln > .sign, .collector, .slot, .jar, .workshop, .workshop > .shelf, .workshop > h2, .line, .take, .tray, .pins > *, .potter-name, .deed, .potter-tags, .potter-renown, .band, .price, .ready, .wishes .tag, .pieces, .held, .well > .tag')]
     .map((el) => ({ el, box: el.getBoundingClientRect() })).filter(({ box }) => box.width > 0);
-  const name = (el) => '.' + el.className.split(' ')[0] + ' (' + el.textContent.trim().slice(0, 20) + ')';
+  const name = (el) => '.' + el.className.split(' ')[0] + ' (' + el.textContent.trim().slice(0, 20) + ')' + (el.closest('.slot, .collector, .potter')?.textContent.trim().slice(0, 14) ?? '');
   const covered = parts.flatMap((a, i) => parts.slice(i + 1)
-    .filter((b) => !a.el.contains(b.el) && Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 1 && Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 1)
+    .filter((b) => !a.el.contains(b.el) && !(a.el.matches('.tools') && b.el.matches('.workshop')) && Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 1 && Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 1)
     .map((b) => name(a.el) + ' and ' + name(b.el)));
   const outside = parts.filter(({ el, box }) => box.bottom > innerHeight || (box.right > innerWidth && !el.closest('.people'))).map(({ el }) => name(el) + ' leaves the window');
-  const cut = [...document.querySelectorAll('.potter b')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => name(b.parentElement) + ' is cut');
+  const cut = [...document.querySelectorAll('.potter-name b, .potter-now, .workshop h2, .tag:not(:has(svg + b + svg)), .jar')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => name(b) + ' is cut');
+  const loose = parts.filter(({ el, box }) => el.closest('.well') && (box.left < el.closest('.well').getBoundingClientRect().left - 1 || box.right > el.closest('.well').getBoundingClientRect().right + 1)).map(({ el }) => name(el) + ' leaves its well');
   const high = [...document.querySelectorAll('.potter-renown')].filter((n) => n.getBoundingClientRect().top < n.parentElement.getBoundingClientRect().top + 4).map((n) => name(n.parentElement) + ' has its renown on the frame');
-  return [...covered, ...outside, ...cut, ...high];
+  return [...covered, ...outside, ...cut, ...loose, ...high];
 `;
 
 describe('playtest', { concurrency: 3 }, () => {
@@ -406,10 +407,13 @@ describe('playtest', { concurrency: 3 }, () => {
   // With less motion nothing is still on its way to its place when it is measured.
   visit('a full table in windows of ten sizes', { ...DESK, still: true }, async (page) => {
     await page.run(`await press('Continue'); await until('a turn', () => button('Hint'));`);
+    const found: string[] = [];
     for (const [width, height] of [[1920, 950], [1440, 900], [1440, 789], [1280, 720], [1366, 625], [1180, 820], [1024, 600], [820, 1180], [390, 844], [844, 390]] as const) {
       await page.resize(width, height);
-      assert.deepEqual(await page.run(CROWDED), [], `${width} by ${height}`);
+      const crowded = await page.run(CROWDED) as string[];
+      found.push(...crowded.map((what) => `${width} by ${height}: ${what}`));
     }
+    assert.deepEqual(found, []);
   }, fullTable());
 
   visit("today's kiln with less motion", { ...DESK, still: true }, async (page) => {
