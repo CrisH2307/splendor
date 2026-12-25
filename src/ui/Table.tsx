@@ -252,7 +252,7 @@ function Deal({ game, viewSeat, session, legal, card, make, reserve, rivals = []
     if (sketch === null) {
       return (
         <>
-          <h3><Lettering text="The top sketch, unseen" /></h3>
+          <h3><Lettering text="The top sketch" /></h3>
           <p class="muted">{TIER_NAME((card as { tier: number }).tier)}. Only you will see it.</p>
         </>
       );
@@ -266,25 +266,30 @@ function Deal({ game, viewSeat, session, legal, card, make, reserve, rivals = []
       );
     }
     const { glaze, tier, renown } = SKETCHES[sketch]!;
-    const gap = needs(me, sketch).map((need, g) => need - Math.min(need, me.dabs[g]!));
+    const cost = needs(me, sketch);
+    const gap = cost.map((need, g) => need - Math.min(need, me.dabs[g]!));
     const short = shortfall(me, sketch);
     const gold = me.dabs[GOLD]!;
     const [who, whose] = isYou(session.seats, viewSeat) || mine ? ['You', 'Your'] : [name, `${name}'s`];
+    const glazeName = GLAZE_NAME(glaze).toLowerCase();
     return (
       <>
         <h3><Lettering text={potName(sketch)} /></h3>
         <p class="muted">{TIER_NAME(tier)}, {renown === 0 ? 'no renown' : `${renown} renown`}</p>
-        <p>Costs {amounts(needs(me, sketch)) || 'nothing'}. {short === 0 ? `${who} can make it.`
-          : short <= gold ? `${who} can make it with ${short} gold.`
-            : `Still missing ${amounts(gap)}${gold > 0 ? `. ${whose} ${gold} gold covers part of it` : ''}.`}</p>
-        <p>Every {GLAZE_NAME(glaze).toLowerCase()} pot makes {GLAZE_NAME(glaze).toLowerCase()} one dab cheaper.</p>
+        <div class="bill">
+          {cost.flatMap((n, g) => (n > 0 ? [<Pip key={g} glaze={g} n={n} met={gap[g] === 0} />] : []))}
+          <p>{short === 0 ? `${who} can make it${cost.some(Boolean) ? '' : ' for nothing'}.`
+            : short <= gold ? `${who} can make it with ${short} gold.`
+              : `Missing ${amounts(gap)}${gold > 0 ? `. ${whose} ${gold} gold covers part of it` : ''}.`}</p>
+        </div>
+        <p class="gives"><Tag glaze={glaze}>1 off</Tag> Later sketches cost 1 {glazeName} less.</p>
         {rivals.length > 0 ? <p>{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)} {alsoMake(rivals)}</p> : null}
       </>
     );
   })();
   const withGold = game.jars[GOLD]! > 0;
   return (
-    <div class="deal plate" role="group" aria-label={sketch === null ? 'The top sketch, unseen' : hidden ? 'Unseen sketch' : potName(sketch)} ref={el}>
+    <div class="deal plate" role="group" aria-label={sketch === null ? 'The top sketch' : hidden ? 'Unseen sketch' : potName(sketch)} ref={el}>
       {body}
       {hidden ? null : (
         <div class="deal-buttons">
@@ -297,7 +302,7 @@ function Deal({ game, viewSeat, session, legal, card, make, reserve, rivals = []
         </div>
       )}
       {!mine ? <p class="muted">{isYou(session.seats, viewSeat) ? 'You can do this on your turn.' : `${name} can do this on their turn.`}</p>
-        : reserve !== null && me.reserved.length >= RULES.board ? <p class="muted">Your board is full, so you cannot reserve.</p> : null}
+        : reserve !== null && me.reserved.length >= RULES.board ? <p class="muted">You can keep {RULES.board} reserved sketches, so you cannot take another.</p> : null}
       <button type="button" class="quiet deal-close" aria-label="Close" onClick={() => pick(null)}><Icon name="close" /></button>
     </div>
   );

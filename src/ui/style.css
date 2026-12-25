@@ -240,6 +240,9 @@ button.quiet { border-color: transparent; background: transparent; }
 .deal svg { display: inline-block; vertical-align: -3px; }
 .deal-buttons { display: flex; gap: 8px; margin-top: 3px; }
 .deal-buttons:empty { display: none; }
+.bill { --pip: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 9px; }
+.bill p { flex: 1 0 100%; font-weight: 650; }
+.gives { display: flex; align-items: center; gap: 8px; }
 .deal-close { position: absolute; top: 8px; right: 8px; width: 42px; padding: 0; }
 
 /* Collectors look out of arched windows, so nobody takes them for a sketch. */
