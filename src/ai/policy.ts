@@ -1,4 +1,4 @@
-import { clone, legalMoves, step, type Game } from '../engine/game.ts';
+import { legalMoves, redeal, step, type Game } from '../engine/game.ts';
 import type { Rng } from '../engine/rng.ts';
 import { judge } from './net.ts';
 
@@ -10,10 +10,9 @@ export interface Choice {
 
 const chances = new Float64Array(4);
 
-/** Plays a move on a copy whose hidden draws are replaced first, so nobody can peek. */
+/** Plays a move on a copy in which everything hidden from the potter who moves is dealt again, so nobody can peek. */
 export function imagine(game: Game, move: number, rng: Rng): Game {
-  const next = clone(game);
-  next.rng = Math.floor(rng.next() * 4294967296);
+  const next = redeal(game, game.seat, Math.floor(rng.next() * 4294967296));
   step(next, move);
   return next;
 }

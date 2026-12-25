@@ -1,5 +1,5 @@
-import { clone, legalMoves, step, type Game } from '../engine/game.ts';
-import { LOAD, LOAD_PINNED, PIN, RINSE } from '../engine/moves.ts';
+import { legalMoves, redeal, step, type Game } from '../engine/game.ts';
+import { BACK, MAKE, MAKE_RESERVED, PASS, RESERVE, RESERVE_TOP, WELCOME } from '../engine/moves.ts';
 import type { Rng } from '../engine/rng.ts';
 import { judge } from './net.ts';
 import { imagine, type Choice } from './policy.ts';
@@ -8,7 +8,7 @@ import { imagine, type Choice } from './policy.ts';
  * Monte Carlo tree search for a game with open boards and hidden draws.
  *
  * Every round deals the hidden draws again, so the tree learns what is good on average and
- * never what happens to be next in the bag. The network replaces random playouts: a new
+ * never what happens to lie on a deck or face down on a rival's board. The network replaces random playouts: a new
  * position is worth what it is worth after the best reply. With 2 to 4 rivals each seat
  * simply wants its own chance to be high, so whole rows of chances are passed up the tree.
  */
@@ -26,7 +26,7 @@ export interface Budget {
 
 export interface Thought {
   readonly move: number;
-  /** Chance to win for each seat, before the move. */
+  /** Chance to win for each seat, before the move. In a search it is an average, with the moves that were only tried. */
   readonly win: readonly number[];
   /** Every legal move, best first, with the chance to win of the seat that moves. */
   readonly ranked: readonly Choice[];
@@ -46,11 +46,11 @@ type Node = Map<number, Edge>;
 
 /** Names a move by what it takes, not where it lies, so it stays the same after a new deal. */
 function nameOf(game: Game, move: number): number {
-  if (move < PIN) return move;
-  if (move < LOAD) return 1000 + game.table[move - PIN]!;
-  if (move < LOAD_PINNED) return 2000 + game.table[move - LOAD]!;
-  if (move < RINSE) return 2000 + game.players[game.seat]!.pins[move - LOAD_PINNED]!;
-  return 3000 + move;
+  if (move >= RESERVE && move < RESERVE_TOP) return 1000 + game.table[move - RESERVE]!;
+  if (move >= MAKE && move < MAKE_RESERVED) return 2000 + game.table[move - MAKE]!;
+  if (move >= MAKE_RESERVED && move < BACK) return 2000 + game.players[game.seat]!.reserved[move - MAKE_RESERVED]!;
+  if (move >= WELCOME && move < PASS) return 3000 + game.collectors[move - WELCOME]!;
+  return move;
 }
 
 export function search(game: Game, w: Float32Array, rng: Rng, { rounds, millis, curiosity = 1.1, doubt = 0.05, among = legalMoves(game) }: Budget): Thought {
@@ -65,8 +65,7 @@ export function search(game: Game, w: Float32Array, rng: Rng, { rounds, millis, 
   let done = 0;
 
   while (done < rounds && (done % 16 > 0 || done === 0 || performance.now() < ends)) {
-    const now = clone(game);
-    now.rng = Math.floor(rng.next() * 4294967296);
+    const now = redeal(game, game.seat, Math.floor(rng.next() * 4294967296));
     path.length = movers.length = 0;
     let node = root;
     for (;;) {
