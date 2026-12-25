@@ -57,10 +57,7 @@ const HELPERS = `
 const TURN = `
   await press('Hint');
   await press('Do it');
-  await until('the next turn', () => {
-    (button('Skip') ?? button('Go on') ?? button('See the result'))?.click();
-    return button('Hint') || document.querySelector('dialog.end');
-  });
+  await until('the next turn', () => button('Hint') || document.querySelector('dialog.end'));
 `;
 
 /** A game played by the network, up to the first turn of the first potter that is wanted. */
@@ -306,7 +303,7 @@ describe('playtest', { concurrency: 3 }, () => {
 
   const puzzle = (at: number) => present(puzzleSession(PUZZLES[at]!, ['Rook', 'Wren', 'Sable']));
   const solved = (at: number) => answerTo(PUZZLES[at]!, puzzle(at));
-  const hear = (verdict: string) => `await until('the verdict', () => { (button('Skip') ?? button('Go on'))?.click(); return document.querySelector('.message')?.textContent.includes('${verdict}'); });`;
+  const hear = (verdict: string) => `await until('the verdict', () => document.querySelector('.message')?.textContent.includes('${verdict}'));`;
   const byTake = PUZZLES.findIndex((_, at) => solved(at) < RESERVE);
   const ends = PUZZLES.findIndex((_, at) => play(puzzle(at), solved(at)).phase === 'over');
   visit('puzzles: the wrong dabs, the right ones, an answer that ends the game, and the saved game stays', PHONE, async (page) => {
