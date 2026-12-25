@@ -13,7 +13,7 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '24F20LAAGBJdCEIEhigIPXIEGDiUvTJXQXiAkUHFChihggAYBEkjfFIWEiZIigUlHHsAliPtBlJBCJsZmEWiJfFGHvrjgndXgAfBgHmKmKws',
     chances: [40, 46, 43, 49, 49, 25, 24, 100, 48],
-    why: 'It is worth 2, and so is the cobalt teapot on your board. Nobody can take the teapot from you, but Rook could make this vase next turn.',
+    why: 'It is worth 2, and so is the cobalt teapot in your reserve. Nobody can take the teapot from you, but Rook could make this vase next turn.',
   },
   {
     code: '23s10LAAHGFEDHBTCUWciVrImDfJhDDSfrBDXhgBAhhhJAAYhhfBmffBDKmffmlHxYXjhDhhjEAlmfBCftmUWIl',
@@ -23,7 +23,7 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '22oQNMAADFHIgAHRXhFJhdDgXxRriBDbgmJVtGimFHAmkBfgdgiPhFCok',
     chances: [0, 0, 0, 0, 95],
-    why: 'It costs you nothing and saves you the one celadon you lack for the tenmoku teapot, worth 3. The celadon jar is empty, and your board is full.',
+    why: 'It costs you nothing and saves you the one celadon you lack for the tenmoku teapot, worth 3. The celadon jar is empty, and your reserve is full.',
   },
   {
     code: '24210LAABdVIEHGTRVPHiBJCiRhZyGlAZzQCdrAFlDstEUrGIkJRggItCHfXfgZNHBfghJhhhJCEbtgJuLDeshggFuhALViYkjEKxZKrffFeFkfgFvvBBvBhiijDhhDDwwxlhlDwxxjifBvuxml',
@@ -53,22 +53,22 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '24GQNMAAHCSICGHHfFVFESBTRfOijHlNUaQZhhOmFFJJQmfCfFGdJfhffJEfFgJDJhhfjFjECfhfshGhhcDwjefrDrrelaBtCfIvH',
     chances: [29, 46, 51, 30, 51, 89, 56],
-    why: 'It is worth 1, and it saves you the one celadon you lack for the oxblood plate on your board, worth 4. The celadon jar is empty.',
+    why: 'It is worth 1, and it saves you the one celadon you lack for the oxblood plate in your reserve, worth 4. The celadon jar is empty.',
   },
   {
     code: '24JrlMAADHDBHCHFIIWbchEJiCVyRwgVgeDmDfZDFvMiEUFulmkgADBAXHCfrifLsADJyIevhhYnGhDbkDZJfllfMCCJnCiGvBhiojCyCDDpq',
     chances: [18, 63, 34, 61, 69, 100, 25],
-    why: 'With 2 more shino you can make the cobalt jar on your board next turn. It is worth 4 and brings you to 17.',
+    why: 'With 2 more shino you can make the cobalt jar in your reserve next turn. It is worth 4 and brings you to 17.',
   },
   {
     code: '24PQNMAAJAEHVABaUAEfCRhEcevIhtfgFOPdGiggWIJIIYgghggghCHUAfDHBBffffHhhhaxEAgghhfhfjIhgjglffAEAVripHWhlqpHX',
     chances: [49, 56, 56, 59, 48, 51, 100, 45],
-    why: 'With 2 more shino you can make the cobalt teapot on your board next turn. It is worth 2 and brings you to 15.',
+    why: 'With 2 more shino you can make the cobalt teapot in your reserve next turn. It is worth 2 and brings you to 15.',
   },
   {
     code: '226QNMAAHHDBAhZIhhDXfJFaiiiFIigihDIigGgkgAZhboEagkmFAHorEaDxjmkrHaJ',
     chances: [1, 0, 0, 0, 0, 85, 0, 0],
-    why: 'A fourth celadon pot would have brought Rook the Ferry Keeper, and 16 renown. Now you can make the oxblood plate on your board next turn, worth 4.',
+    why: 'A fourth celadon pot would have brought Rook the Ferry Keeper, and 16 renown. Now you can make the oxblood plate in your reserve next turn, worth 4.',
   },
   {
     code: '231QNMAAIRFHABGFXVERYwgAyfBfDrASRfhhgfHWDFwJhlGBSfiBAihggggNhhDDkhfktYEbjjhDIhgohfsDxnXn',
@@ -83,7 +83,7 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '22BrlMAAHJJFABgghHEVgkFBgEmmCIBlVEhCEUhhiiiXffhtUbifjhj',
     chances: [1, 1, 1, 1, 100, 1, 0, 1, 0, 1, 3, 0, 1],
-    why: 'With 2 more cobalt you can make the celadon vase on your board next turn. With the Ferry Keeper that makes 15. Rook can reach 15 as well, but has more pots.',
+    why: 'With 2 more cobalt you can make the celadon vase in your reserve next turn. With the Ferry Keeper that makes 15. Rook can reach 15 as well, but has more pots.',
   },
   {
     code: '22ZQNMAAEEFAfGEfiXIGihSWIfZbHvfifiHiDECvgmJCYhjICijrGGrVkkJGVygsoq',
@@ -93,12 +93,12 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '24ybcLAAAEGEJFJYCfdAVGITiWggGEVShhhFBGJiiieJBkggSYjgjQEiIAhiYqDCrHFCDIfJgBgncgmGJrJsrXDwrWHpWIvuqFAi',
     chances: [87, 55, 47, 56, 56, 50, 35, 35, 33, 34, 30, 28, 25, 23, 43],
-    why: 'These three are just what you lack for the oxblood plate on your board, worth 4. Next turn it brings you to 15.',
+    why: 'These three are just what you lack for the oxblood plate in your reserve, worth 4. Next turn it brings you to 15.',
   },
   {
     code: '245QNMAAHBGEDTFEfTEGDIhgTgXShCEhAHiZIsOXgDaJXjRgGxJgiiiIgmifDIiffkffJHHkhdGhhrafHfmDoFeDDsg',
     chances: [3, 3, 3, 6, 6, 3, 1, 65, 3, 2, 2, 4, 3],
-    why: 'Rook needed it for the Soup Vendor. Now you are one celadon pot away from that visit, and the plate on your board is one.',
+    why: 'Rook needed it for the Soup Vendor. Now you are one celadon pot away from that visit, and the plate in your reserve is one.',
   },
   {
     code: '24z10LAAHHDGCCCBFFeRUURggggIhBBWGWfSIfHghhWCDGKhayltJmCGtTrjlhJFdIhiDDQfrlFRXkmFEDkCrAYmbtMNBqjNiGAiiimfpf',
@@ -138,7 +138,7 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '234QNMAACVAEaBiRDTCgBEfitECUCOhggBDgATiiiICbZggcgitBbgiiiiimoihGkACCoiEFtqIShskjgk',
     chances: [13, 13, 33, 14, 25, 21, 14, 37, 32, 22, 16, 12, 100, 3, 18, 9, 18, 28, 8, 9, 21],
-    why: 'With 2 more shino you can make the cobalt plate on your board next turn. It is worth 5 and brings you to 15.',
+    why: 'With 2 more shino you can make the cobalt plate in your reserve next turn. It is worth 5 and brings you to 15.',
   },
   {
     code: '23CQNMAAEGEAEBIgEQUcfFfhEDURdIglFsEfGEfgYHEgfhhBCKrghgIkmkGgfJIbfflrICRhIsZbWsrFgIxtfmk',
@@ -153,7 +153,7 @@ export const PUZZLES: readonly Puzzle[] = [
   {
     code: '22NQNMAAGDJHfIhhADGgDgfFbWfGIgiEikJIcrsGffAbkVhdFtqdXmAthHpsGaa',
     chances: [1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 100, 1, 1, 1, 1, 0, 0, 0],
-    why: 'Rook could make it next turn and have 16. On your board it is safe, and the gold is the dab you lack: next turn it brings 4 renown and the Ferry Keeper.',
+    why: 'Rook could make it next turn and have 16. In your reserve it is safe, and the gold is the dab you lack: next turn it brings 4 renown and the Ferry Keeper.',
   },
   {
     code: '24C20LAACXFDFFTIfcgdGBESHfJiTGZGrHZWJgggiFFAihfgGUfCWAHhhhiGGgEgmgGwmCJfDffihisNDbihffiGibhrkgfjBjlXmGyEtsnFN',
