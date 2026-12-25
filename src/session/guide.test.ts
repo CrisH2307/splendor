@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { rank } from '../ai/policy.ts';
 import { loadWeights } from '../ai/weights.ts';
-import { SKETCHES } from '../engine/content.ts';
-import { EMPTY, newGame, play, shortfall } from '../engine/game.ts';
+import { EMPTY, canMake, newGame, play, shortfall } from '../engine/game.ts';
+import { taking } from '../engine/moves.ts';
 import { Rng } from '../engine/rng.ts';
 import { LESSON_IDS, tipFor } from './guide.ts';
 
@@ -18,17 +18,16 @@ test('a first game explains everything once, and always points at something that
     while (game.phase !== 'over') {
       const tip = game.seat === 0 ? tipFor(game, 0, names, told) : null;
       if (tip) {
+        const me = game.players[0]!;
         assert.ok(!told.has(tip.id), `${tip.id} was told twice`);
         assert.doesNotMatch(tip.text, /undefined|NaN/);
         const [kind, n] = tip.point.split(':');
         if (kind === 'slot') assert.notEqual(game.table[Number(n)], EMPTY);
-        if (tip.id === 'save') {
-          const me = game.players[0]!;
-          const open = [...game.table, ...me.pins].filter((id) => id !== EMPTY && shortfall(me, id) === 0);
-          assert.ok(open.length > 0 && open.every((id) => SKETCHES[id]!.renown === 0), 'a pot that is paid with glaze and brings no renown');
-        }
         if (kind === 'jar') assert.ok(game.jars[Number(n)]! > 0);
         if (kind === 'collector') assert.ok(game.collectors.includes(Number(n)));
+        if (tip.id === 'take') assert.notEqual(taking(n!.split(',').map(Number)), undefined);
+        if (tip.id === 'make') assert.equal(shortfall(me, game.table[Number(n)]!), 0);
+        if (tip.id === 'gold') assert.ok(canMake(me, game.table[Number(n)]!) && shortfall(me, game.table[Number(n)]!) > 0);
         told.add(tip.id);
         everTold.add(tip.id);
       }
@@ -40,5 +39,5 @@ test('a first game explains everything once, and always points at something that
 });
 
 test('the first thing a new potter hears is where glaze comes from', () => {
-  assert.equal(tipFor(newGame(3, 4), 0, ['You', 'Rook', 'Wren'], new Set())?.id, 'gather');
+  assert.equal(tipFor(newGame(3, 4), 0, ['You', 'Rook', 'Wren'], new Set())?.id, 'take');
 });
