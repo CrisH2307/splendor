@@ -369,17 +369,26 @@ dialog.plate::before { display: none; }
 .cabinet button:hover:not(:disabled) { background: none; translate: 0 -4px; }
 .cabinet li svg { width: 100%; height: auto; }
 .cabinet span[role] svg { filter: grayscale(1) contrast(0.25) brightness(1.35) sepia(0.25); opacity: 0.7; }
-.help { width: min(640px, calc(100vw - 32px)); }
+.help { width: min(1080px, calc(100vw - 32px)); }
+.help .dialog-body { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px 40px; }
+.help :is(h2, button) { grid-column: 1 / -1; }
+.help section { display: grid; gap: 14px; align-content: start; }
 .help p, .help dd { max-width: 62ch; }
 .help dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 9px 18px; }
 .help dt { display: flex; align-items: center; gap: 8px; align-self: start; font-weight: 750; }
 .help h3 { font-weight: 750; }
-.marks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 18px; }
-.marks li { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 10px; }
-.marks li > :first-child { justify-self: center; }
-.marks .shield { position: static; width: 24px; padding-bottom: 5px; font-size: 17px; }
-.marks .ready { position: static; width: 25px; }
-.marks .cup { --cup: 22px; }
+.signs { --card-w: 150px; --card-h: 200px; display: grid; grid-template-columns: var(--card-w) minmax(0, 1fr); align-items: center; gap: 22px; }
+.signs ul { display: grid; gap: 8px; }
+.signs li { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: center; gap: 12px; line-height: 1.25; text-wrap: pretty; }
+.signs li > :first-child { justify-self: center; }
+.signs li > .band { --u: 1px; width: 30px; height: 30px; justify-content: center; padding: 0; border-radius: 5px; font-size: 24px; }
+.signs li > .band .dab { width: 100%; margin: 0; padding: 3px; border-radius: inherit; }
+.signs li > .pip { --pip: 30px; }
+.signs li > .tag { --tag: 14px; }
+.signs li > :is(.ready, .price) { position: static; border-radius: 6px; font-size: 14px; }
+.glazes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 14px; }
+.glazes li { display: flex; align-items: center; gap: 9px; line-height: 1.2; }
+.glazes b { display: block; }
 .advice { display: grid; gap: 6px; padding-left: 20px; list-style: disc; }
 
 .setup form { display: grid; gap: 12px; }

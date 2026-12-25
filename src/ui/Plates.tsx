@@ -1,15 +1,15 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Icon, Lettering, PotDrawing, SeamMark, type IconName } from '../art/index.tsx';
+import { Dab, Icon, Lettering, PotDrawing, SeamMark, type IconName } from '../art/index.tsx';
 import { SEAT_COLORS } from '../art/palette.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
 import { SKETCHES } from '../engine/content.ts';
-import { RULES, type Game } from '../engine/game.ts';
+import { RULES, type Game, type Player } from '../engine/game.ts';
 import type { Turntable } from '../scene/api.ts';
 import { createTurntable } from '../scene/index.ts';
 import type { Lapse } from '../session/review.ts';
 import type { Session } from '../session/session.ts';
-import { Cup, Pennant, PotShelf, Ready, Shield, type Finished } from './parts.tsx';
+import { Pennant, Pip, PotShelf, Ready, SketchCard, Tag, glazeStyle, type Finished } from './parts.tsx';
 import { Story } from './Story.tsx';
 import { GLAZE_NAME, TIER_NAME, potName, seatName, winsText } from './text.ts';
 
@@ -135,41 +135,59 @@ export function MenuPlate(p: {
   );
 }
 
+/** The sketch in the help, an oxblood plate, and somebody who holds all the cobalt for it. */
+const EXAMPLE = 54;
+const LEARNER: Player = { dabs: [0, 4, 0, 0, 0, 0], mastery: [1, 0, 0, 0, 0], renown: 0, reserved: [], unseen: [], pots: [], seams: [], visits: [] };
+const COLOURS = ['green', 'blue', 'red', 'black', 'white', 'for any glaze'];
+
 export function HelpPlate({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="How to play" kind="help" onClose={onClose}>
-      <p>Make pots and earn renown. Once somebody has {RULES.target}, the round is played to its end and the most renown wins. On your turn do one thing:</p>
-      <dl>
-        <dt><Icon name="gather" /> Take</dt>
-        <dd>
-          Three dabs of three different glazes, or two dabs of one glaze if its jar holds {RULES.pair} or more. When fewer than three
-          glazes are left, take one dab of each of them. Press a jar once for each dab, then press Take.
-        </dd>
-        <dt><Icon name="pin" /> Reserve</dt>
-        <dd>Keep a sketch from the table, or the hidden top sketch of a pile. You can keep {RULES.board}. A dab of gold comes with it if there is any.</dd>
-        <dt><Icon name="load" /> Make</dt>
-        <dd>Pay for a sketch, and the pot is yours. Glaze pays first, and gold covers what is missing. A pot makes its glaze one dab cheaper for every later sketch.</dd>
-      </dl>
-      <p>
-        Your bench holds {RULES.bench} dabs. What is over at the end of your turn goes back into the jars. Every collector wants pots of certain
-        glazes. Once you have them all, the collector visits you at the end of your turn and brings 3 renown. One can come in a turn. If several want to, you choose.
-      </p>
-      <p>{TIE} If that is a tie too, they share the win.</p>
-      <h3>Marks on a sketch</h3>
-      <ul class="marks">
-        <li><Shield renown={2} /> Its renown</li>
-        <li><Cup glaze={1} share={0.5} /> How much of its price you hold</li>
-        <li><Ready how="whole" /> You can make it with glaze</li>
-        <li><Ready how="mended" /> You can make it with gold</li>
-        <li><Pennant seat={1} /> This potter can make it too</li>
-      </ul>
-      <h3>Playing well</h3>
-      <ul class="advice">
-        <li>Start with small pots. Each one makes its glaze cheaper for the rest of the game.</li>
-        <li>Take three different dabs rather than two alike.</li>
-        <li>Reserve a sketch when you know what for. It costs a turn.</li>
-        <li>Look at the collectors before you choose a sketch.</li>
-      </ul>
+      <section>
+        <p>Make pots and earn renown. Once somebody has {RULES.target}, the round is played to its end and the most renown wins. On your turn do one thing:</p>
+        <dl>
+          <dt><Icon name="gather" /> Take</dt>
+          <dd>
+            Three dabs of three different glazes, or two dabs of one glaze if its jar holds {RULES.pair} or more. When fewer than three
+            glazes are left, take one dab of each of them. Press a jar once for each dab, then press Take.
+          </dd>
+          <dt><Icon name="pin" /> Reserve</dt>
+          <dd>Keep a sketch from the table, or the hidden top sketch of a pile. You can keep {RULES.board}. A dab of gold comes with it if there is any.</dd>
+          <dt><Icon name="load" /> Make</dt>
+          <dd>Pay for a sketch, and the pot is yours. Glaze pays first, and gold covers what is missing. A pot makes its glaze one dab cheaper for every later sketch.</dd>
+        </dl>
+        <p>
+          You can keep {RULES.bench} dabs. What is over at the end of your turn goes back into the jars. Every collector wants pots of certain
+          glazes. Once you have them all, the collector visits you at the end of your turn and brings 3 renown. One can come in a turn. If several want to, you choose.
+        </p>
+        <p>{TIE} If that is a tie too, they share the win.</p>
+        <h3>Playing well</h3>
+        <ul class="advice">
+          <li>Start with small pots. Each one makes its glaze cheaper for the rest of the game.</li>
+          <li>Take three different dabs rather than two alike.</li>
+          <li>Reserve a sketch when you know what for. It costs a turn.</li>
+          <li>Look at the collectors before you choose a sketch.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>What the signs say</h3>
+        <div class="signs">
+          <div class="slot" inert><SketchCard sketch={EXAMPLE} player={LEARNER} onPick={onClose} /></div>
+          <ul>
+            <li><span class="band" style={glazeStyle(2)}><Lettering text="2" weight={12} /></span> The renown it brings</li>
+            <li><span class="band" style={glazeStyle(2)}><Dab glaze={2} /></span> The glaze of its pot, which gets one dab cheaper for you</li>
+            <li><Pip glaze={1} n={4} met /> Its price for you now, with a tick where you hold enough</li>
+            <li><span class="price"><b>Free</b></span> It costs you nothing now</li>
+            <li><Ready how="whole" /> You can make it now</li>
+            <li><Ready how="mended" /> You can make it now if gold helps out</li>
+            <li><Tag glaze={1}>2</Tag> A potter has made 2 cobalt pots, so cobalt costs them 2 dabs less</li>
+            <li><Tag glaze={3}>1<small>/4</small></Tag> A collector wants 4 tenmoku pots, and you have 1</li>
+            <li><span><Pennant seat={1} /> <Pennant seat={2} /></span> A rival just took something from here</li>
+          </ul>
+        </div>
+        <h3>The glazes</h3>
+        <ul class="glazes">{COLOURS.map((colour, g) => <li key={g}><Dab glaze={g} size={30} /><span><b>{GLAZE_NAME(g)}</b> {colour}</span></li>)}</ul>
+      </section>
       <button type="button" class="primary" onClick={onClose}>Close</button>
     </Dialog>
   );
