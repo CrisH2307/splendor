@@ -40,7 +40,7 @@ export interface Rival {
   readonly name: string;
 }
 
-export const alsoMake = (rivals: readonly Rival[]): string => `${listOf(rivals.map((r) => r.name))} can make it too.`;
+export const rivalsMake = (rivals: readonly Rival[], too: boolean): string => `${listOf(rivals.map((r) => r.name))} can make it${too ? ' too' : ''}.`;
 
 /** What a sketch costs this potter now, with a tick on what they already hold. */
 export function Price({ player, sketch }: { player: Player; sketch: number }) {
@@ -70,7 +70,7 @@ export function SketchCard({ sketch, player, rivals = [], selected = false, hidd
     `${potName(sketch)}, ${TIER_NAME(tier).toLowerCase()}, ${renown} renown.`,
     `Costs ${amounts(needs(player, sketch)) || 'nothing'}.`,
     ready === 'whole' ? 'Can be made now.' : ready === 'mended' ? 'Can be made with gold.' : '',
-    rivals.length > 0 ? alsoMake(rivals) : '',
+    rivals.length > 0 ? rivalsMake(rivals, ready !== null) : '',
   ].filter(Boolean).join(' ');
   return (
     <div class="card-box">

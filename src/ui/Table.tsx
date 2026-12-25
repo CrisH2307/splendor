@@ -6,7 +6,7 @@ import { GOLD, SKETCHES } from '../engine/content.ts';
 import { EMPTY, RULES, SLOT_TIER, canMake, glazesOf, held, price, shortfall, type Game, type Player } from '../engine/game.ts';
 import { BACK, MAKE, MAKE_RESERVED, PASS, RESERVE, RESERVE_TOP, WELCOME, readMove } from '../engine/moves.ts';
 import type { Session } from '../session/session.ts';
-import { CollectorCard, DeckCard, Pennant, Pip, PotShelf, SketchCard, Tag, alsoMake, needs, range, type Finished, type Rival } from './parts.tsx';
+import { CollectorCard, DeckCard, Pennant, Pip, PotShelf, SketchCard, Tag, needs, range, rivalsMake, type Finished, type Rival } from './parts.tsx';
 import { mayAdd, moveOf, whyNot, type Hand } from './hand.ts';
 import { GLAZE_NAME, TIER_NAME, amounts, cap, deed, isYou, plural, potName, seatName, taken } from './text.ts';
 import type { Deed, Mark } from './traces.ts';
@@ -283,7 +283,7 @@ function Deal({ game, viewSeat, session, legal, card, make, reserve, rivals = []
               : `Missing ${amounts(gap)}${gold > 0 ? `. ${whose} ${gold} gold covers part of it` : ''}.`}</p>
         </div>
         <p class="gives"><Tag glaze={glaze}>1 off</Tag> Later sketches cost 1 {glazeName} less.</p>
-        {rivals.length > 0 ? <p>{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)} {alsoMake(rivals)}</p> : null}
+        {rivals.length > 0 ? <p>{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)} {rivalsMake(rivals, short <= gold)}</p> : null}
       </>
     );
   })();
