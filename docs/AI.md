@@ -110,18 +110,19 @@ for two, and as many for four, every chance the network gave was compared with w
 
 | It said, 2 seats | It came true | It said, 4 seats | It came true |
 |---|---|---|---|
-| 3.5% | 3.1% | 3.7% | 2.3% |
-| 15.0% | 14.5% | 15.4% | 13.9% |
-| 25.2% | 24.9% | 24.8% | 25.1% |
-| 35.4% | 35.2% | 34.3% | 35.8% |
-| 45.6% | 45.0% | 44.5% | 46.1% |
-| 54.4% | 55.0% | 54.6% | 56.6% |
-| 64.6% | 64.8% | 64.7% | 67.2% |
-| 74.8% | 75.1% | 74.7% | 77.2% |
-| 85.0% | 85.5% | 84.7% | 87.3% |
-| 96.5% | 96.9% | 95.6% | 96.2% |
+| 3.2% | 3.1% | 4.0% | 2.3% |
+| 15.2% | 15.1% | 15.5% | 13.1% |
+| 25.3% | 24.5% | 24.8% | 24.8% |
+| 35.4% | 34.5% | 34.2% | 36.5% |
+| 46.0% | 45.5% | 44.4% | 47.6% |
+| 54.0% | 54.5% | 54.5% | 58.3% |
+| 64.6% | 65.5% | 64.6% | 68.8% |
+| 74.7% | 75.5% | 74.7% | 79.3% |
+| 84.8% | 84.9% | 84.8% | 89.0% |
+| 96.8% | 96.9% | 96.7% | 98.5% |
 
-For two it is right to within one point. For four it is a little too careful with a clear leader.
+For two it is right to within one point. For four it is too careful with a leader: who is told 75 percent wins 79 games
+out of 100.
 
 ## The coach
 
