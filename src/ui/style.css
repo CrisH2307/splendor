@@ -86,17 +86,22 @@ button.quiet { border-color: transparent; background: transparent; }
 /* The table. Three rows of sketches always fit the window, and every other size follows them. */
 .table {
   --gap: 10px;
-  --card-h: clamp(122px, calc((100dvh - 372px) / 3), 236px);
+  --pad: 11px;
+  --card-h: clamp(122px, calc((100dvh - 374px) / 3), 236px);
   --card-w: max(112px, calc(var(--card-h) * 0.76));
+  --wide: calc(5 * var(--card-w) + 4 * var(--gap));
+  --six: repeat(5, minmax(0, 1fr)) minmax(0, 0.84fr);
   position: fixed; inset: 0;
-  display: grid; gap: 12px 22px; padding: 12px 16px 14px;
+  display: grid; gap: 10px 24px; padding: 10px 16px 12px;
   grid-template:
-    'top top' 58px
+    'top top' 64px
     'field people' var(--card-h)
     'field kiln' minmax(0, 1fr)
     'jars kiln' 82px
-    'work work' auto / auto minmax(0, 1fr);
+    'work work' auto / calc(var(--wide) + 2 * var(--pad)) minmax(0, 1fr);
 }
+/* The board under the sketches and the jars, so that the painting is only seen beside them. */
+.table::before { content: ''; grid-area: 2 / 1 / 5 / 2; border-radius: 14px; background: var(--board); box-shadow: var(--lift), inset 0 0 0 1px rgb(255 255 255 / 0.16); }
 .hillside, .field { display: contents; }
 
 .topbar { grid-area: top; display: flex; align-items: stretch; gap: 16px; min-width: 0; }
