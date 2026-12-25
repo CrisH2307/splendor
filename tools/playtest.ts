@@ -10,8 +10,9 @@ import { preview, type PreviewServer } from 'vite';
 import type { Level } from '../src/ai/levels.ts';
 import { rank } from '../src/ai/policy.ts';
 import { loadWeights } from '../src/ai/weights.ts';
-import { SLOT_TIER, glazesOf, legalMoves, newGame, play, type Game } from '../src/engine/game.ts';
-import { PAIR, RESERVE, readMove } from '../src/engine/moves.ts';
+import { GOLD } from '../src/engine/content.ts';
+import { RULES, SLOT_TIER, glazesOf, legalMoves, newGame, play, type Game } from '../src/engine/game.ts';
+import { MAKE, PAIR, RESERVE, readMove } from '../src/engine/moves.ts';
 import { Rng } from '../src/engine/rng.ts';
 import { encode } from '../src/session/code.ts';
 import { PUZZLES } from '../src/session/puzzles.data.ts';
@@ -267,7 +268,7 @@ describe('playtest', { concurrency: 3 }, () => {
   const makeIn = (game: Game) => legalMoves(game).map(readMove).find((move) => move.kind === 'make');
   const making = played([PERSON, PERSON], (now) => now.players[0]!.pots.length > 2 && makeIn(now) !== undefined);
   visit('a make: the fire burns on while the game goes on', { width: 1024, height: 700 }, async (page) => {
-    const [before, during] = await page.run(`
+    const [before, during, flying] = await page.run(`
       const small = Object.assign(document.createElement('canvas'), { width: 256, height: 160 }).getContext('2d', { willReadFrequently: true });
       /** How many points of the town glow like fire. The picture can be read only in the frame in which it was drawn. */
       const glow = () => new Promise((done) => requestAnimationFrame(() => {
@@ -284,11 +285,14 @@ describe('playtest', { concurrency: 3 }, () => {
       let before = 0, during = 0;
       for (let i = 0; i < 20; i++) before = Math.max(before, await glow());
       await press('Make');
+      const flying = document.querySelectorAll('.flight').length;
       await until('the next turn', () => button('Hint'));
       // A slow computer draws few pictures, and the fire takes as many as ever.
       for (const start = performance.now(); during < before + 30 && performance.now() - start < 10000;) during = Math.max(during, await glow());
-      return [before, during];
-    `) as [number, number];
+      return [before, during, flying];
+    `) as [number, number, number];
+    const [now, sum] = [present(making), (jars: readonly number[]) => jars.reduce((a, b) => a + b)];
+    assert.equal(flying, 1 + sum(play(now, MAKE + makeIn(now)!.slot).jars) - sum(now.jars), 'the pot flies, and so does every dab it costs');
     assert.ok(during >= before + 30, `${before} points glow before the make, ${during} after it`);
   }, making);
 

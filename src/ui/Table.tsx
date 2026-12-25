@@ -173,7 +173,7 @@ export function Table(p: TableProps) {
             </button>
           );
         })}
-        <span class="jar is-gold" title="Gold comes with a reserved sketch." role="img" aria-label={`${game.jars[GOLD]} gold. Gold comes with a reserved sketch.`}>
+        <span class="jar is-gold" data-jar={GOLD} title="Gold comes with a reserved sketch." role="img" aria-label={`${game.jars[GOLD]} gold. Gold comes with a reserved sketch.`}>
           <Pile glaze={GOLD} count={game.jars[GOLD]!} most={RULES.gold} />
           <span class="jar-text"><span class="bump" key={game.jars[GOLD]}><Lettering text={`${game.jars[GOLD]}`} weight={11} /></span><span>Gold</span></span>
         </span>

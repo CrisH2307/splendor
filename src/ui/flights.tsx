@@ -1,6 +1,6 @@
 import { render, type ComponentChild } from 'preact';
 import { Dab, PotDrawing } from '../art/index.tsx';
-import { glazesOf, type Game } from '../engine/game.ts';
+import { play, type Game } from '../engine/game.ts';
 import { readMove } from '../engine/moves.ts';
 import type { Stage } from '../scene/api.ts';
 import { FLIGHT_SECONDS } from '../scene/timeline.ts';
@@ -36,7 +36,7 @@ function fly(what: ComponentChild | Element, width: number, from: Place, to: Pla
 }
 
 /**
- * Shows what goes where in a move: dabs to a bench, a sketch to a board or a pot to the kiln.
+ * Shows what goes where in a move: dabs between the jars and a workshop, a sketch to a reserve or a pot to the kiln.
  * A potter whose workshop is not on show receives things at their name. Call it before the page changes.
  */
 export function sendFlights(before: Game, move: number, stage: Stage | null): void {
@@ -48,12 +48,12 @@ export function sendFlights(before: Game, move: number, stage: Stage | null): vo
   const home = find(`[data-owner="${seat}"]`);
   if (!plate) return;
 
-  if (info.kind === 'take') {
-    glazesOf(before, move).forEach((glaze, i) => {
-      const jar = find(`[data-jar="${glaze}"] .pile`);
-      if (jar) fly(<Dab glaze={glaze} size={34} />, 34, middle(jar), middle(home?.querySelector(`[data-well="${glaze}"]`) ?? plate), 1, i * STAGGER);
+  // The jars know every dab that moves: taken, paid, given back, or the gold that comes with a sketch.
+  play(before, move).jars.flatMap((n, glaze) => Array<{ glaze: number; back: boolean }>(Math.abs(n - before.jars[glaze]!)).fill({ glaze, back: n > before.jars[glaze]! }))
+    .forEach(({ glaze, back }, i) => {
+      const [jar, well] = [middle(find(`[data-jar="${glaze}"] .pile`)!), middle(home?.querySelector(`[data-well="${glaze}"]`) ?? plate)];
+      fly(<Dab glaze={glaze} size={34} />, 34, back ? well : jar, back ? jar : well, 1, i * STAGGER);
     });
-  }
   if (info.kind === 'reserve' || info.kind === 'reserveTop') {
     const card = info.kind === 'reserve' ? find(`[data-slot="${info.slot}"] .card-box`) : find(`[data-deck="${info.tier}"] .card-box`);
     const place = home?.querySelector('[data-board] .gap');
