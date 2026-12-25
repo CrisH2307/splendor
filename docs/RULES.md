@@ -1,57 +1,69 @@
 # Rules of Goldseam
 
-2 to 4 potters, about 20 turns each. Everyone shares one kiln.
+2 to 4 potters. Goldseam plays by the rules of the board game Splendor. Only the things have other names: a gem is a dab of
+glaze, a card is a sketch, a noble is a collector, and prestige is renown.
 
-You want renown. You get it from pots, from gold seams and from collectors. When a kiln opens and someone has 18 renown or
-more, the game ends, and the most renown wins.
+You want renown. You get it from pots and from collectors. Once somebody has 15, the round is played to its end, and the
+most renown wins.
 
 ## Setup
 
-- Twelve sketches lie on the hillside: five earthenware, four stoneware, three porcelain.
-- Five glaze jars stand ready with 15 dabs of glaze between them.
-- Two more collectors than potters are in town.
-- The first potter starts with an empty bench, the second with one dab, the third with two, the fourth with three.
+| | 2 potters | 3 potters | 4 potters |
+|---|---|---|---|
+| Dabs of each of the five glazes | 4 | 5 | 7 |
+| Dabs of gold | 5 | 5 | 5 |
+| Collectors in town | 3 | 4 | 5 |
 
-Nothing on the table is secret, so friends can share one screen.
+- There are three decks of sketches: 40 of earthenware, 30 of stoneware and 20 of porcelain. Four of each lie open on the
+  hillside.
+- Everybody starts with an empty bench. The potter in the first seat begins.
 
 ## Your turn: do one thing
 
-**Gather.** Take one glaze jar and empty it onto your bench. Your bench holds 12 dabs, gold included. What does not fit
-stays in the jar.
+**Take three different glazes.** One dab from each of three jars. If fewer than three jars have glaze left, you take one dab
+from each of those.
 
-**Pin.** Take a sketch from the hillside and pin it to your board, so nobody else can make it. You also get one gold, if
-there is any left and it fits on your bench. Your board holds three sketches.
+**Take two of the same glaze.** You can do this only if the jar holds at least four dabs before you take them.
 
-**Load.** Pay for a sketch, from the hillside or from your board, and put the pot in the kiln. A gold dab stands in for any
-glaze.
+**Reserve a sketch.** Take one from the hillside, or the top one of a deck without showing it. Now nobody else can make it.
+You also get one gold, if there is any left. You can have three sketches in reserve, and the only way to get rid of one is
+to make it.
 
-After your turn, new glaze is poured until 15 dabs stand ready again. A jar nobody wants keeps growing.
+**Make a pot.** Pay for a sketch from the hillside or for one that you reserved. What you pay goes back to the jars.
 
-If your bench is full, your board is full and you can load nothing, you rinse your bench: all its glaze goes back, and you
-keep your gold.
+Gold stands in for any glaze. You cannot take it from the table. It only comes with a reserved sketch.
 
-## The kiln
+When a sketch leaves the hillside, the next one from its deck takes its place. When the deck is empty, the gap stays.
 
-The kiln has one more spot than there are potters: 3, 4 or 5. A pot in the kiln is worth nothing yet.
+## What a pot is good for
 
-The pot that fills the last spot opens the kiln. Every pot goes home to the potter who made it, and now it counts:
+- It brings you the renown on its sketch.
+- **It teaches you its glaze.** From now on every sketch that asks for that glaze costs you one dab less of it. This adds up,
+  until some sketches cost you nothing.
 
-- **A whole pot teaches you its glaze.** From now on every sketch that asks for that glaze costs you one dab less of it. This
-  adds up.
-- **A mended pot shines.** If you paid with any gold, the pot comes out with gold seams and one more renown. But it teaches
-  you nothing.
+## Ten dabs
 
-Loading the last pot helps everyone who has a pot inside. When to do it is half the game.
+At the end of your turn you can keep ten dabs, gold included. If you hold more, you give some back. You choose which, and
+they can be the ones you just took.
 
 ## Collectors
 
-After the pots come home, collectors go visiting, starting with the potter who opened the kiln. Each potter gets one visit at
-most, from the most generous collector they can please. That collector then leaves town.
+Every collector wants to see pots of certain glazes: four in each of two, or three in each of three. If you have them at the
+end of your turn, the collector visits you and brings 3 renown. That costs you nothing, and you cannot send them away.
 
-Collectors who ask for a glaze want whole pots. Collectors who ask for a shape are happy with mended ones too.
+- Only pots count. Dabs and reserved sketches do not.
+- One collector comes in a turn. If more than one would, you choose. The others can still come later.
+- A collector visits one potter, and nobody takes their place.
 
 ## The end
 
-The game ends when a kiln opens and someone has 18 renown or more. Everyone's pots and visits from that opening still count.
+Once somebody has 15 renown at the end of a turn, the round is played to its end, so that everybody has had the same number
+of turns. Then the most renown wins. If it is a tie, the potter with fewer pots wins. If that is a tie too, they share the
+win.
 
-Most renown wins. If it is a tie, the potter with fewer pots wins. If that is a tie too, the later seat wins.
+## Where the rulebook leaves room
+
+- When you make a pot, the game pays with your glaze first, and with gold only for what is missing.
+- You give dabs back before a collector comes.
+- If there is nothing at all you can do, your turn passes. That needs empty jars, nothing that you can reserve
+  and nothing that you can pay for. If this is so for everybody, the game ends at once and the most renown wins.
