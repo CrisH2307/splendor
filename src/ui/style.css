@@ -545,35 +545,39 @@ input[type='range'] { width: 100%; }
   .signpost .sign.is-main { height: 56px; font-size: 29px; }
 }
 
-/* Taller than wide: the hillside scrolls between the potters and the workshop, and the kiln stays behind it. */
+/* Taller than wide: the hillside scrolls between the potters and the jars, and the kiln stays behind it. */
 @media (max-aspect-ratio: 1/1) {
   .table {
-    --gap: 7px;
+    --gap: 7px; --pad: 10px;
     --card-w: calc((100vw - 20px - 4 * var(--gap)) / 5);
-    --card-h: max(102px, calc(var(--card-w) * 1.3));
-    gap: 8px; padding: 8px 10px 10px;
+    --kiln: clamp(84px, 13dvh, 190px);
+    --card-h: clamp(102px, calc((100dvh - 576px - var(--kiln)) / 3), calc(var(--card-w) * 1.32));
+    gap: 0; padding: 8px 10px 0;
     grid-template: 'top' auto 'hill' minmax(0, 1fr) 'jars' auto 'work' auto / minmax(0, 1fr);
   }
-  .hillside { grid-area: hill; display: flex; flex-direction: column; overflow: hidden auto; margin: 0 -10px; padding: 0 10px; scrollbar-width: none; }
+  .table::before { display: none; }
+  .hillside { grid-area: hill; display: flex; flex-direction: column; overflow: hidden auto; margin: 0 -10px; padding-top: 8px; scrollbar-width: none; }
   /* The kiln takes what the cards leave. */
-  .kiln { position: sticky; top: 0; flex: 1 0 160px; }
-  .field { position: relative; z-index: 1; display: grid; gap: 10px; }
-  .people { grid-area: auto; justify-self: stretch; overflow: auto hidden; margin: 0 -10px; padding: 3px 10px 8px; scrollbar-width: none; }
-  .collector { flex: none; width: max(84px, calc(var(--card-w) * 0.87)); height: max(100px, calc(var(--card-h) * 0.9)); }
-  .collector:first-child { margin-left: auto; }
-  .collector:last-child { margin-right: auto; }
-  .sketches { grid-area: auto; justify-items: center; padding-bottom: 9px; }
+  .kiln { position: sticky; top: 0; flex: 1 0 var(--kiln); margin: 0 10px; }
+  .kiln-view { inset: 8px 0 6px; }
+  .kiln-drawing { inset: 10px 0 6px; height: calc(100% - 16px); }
+  .field { position: relative; z-index: 1; display: grid; gap: 8px; }
+  .people { grid-area: auto; justify-content: center; padding: 3px 10px 0; }
+  .collector { height: 138px; }
+  .sketches { grid-area: auto; justify-items: center; margin: 0; padding: 10px 10px 8px; border-radius: 14px 14px 0 0; }
+  .sketches, .jars { background: var(--board); }
+  .jars { margin: 0 -10px; padding: 0 10px 10px; grid-auto-rows: 66px; }
   .topbar { display: grid; }
-  .potter { min-height: 58px; max-width: none; padding-bottom: 8px; }
-  .tools { position: absolute; z-index: 2; right: 10px; top: 74px; }
+  .potter { min-height: 64px; max-width: none; }
+  .tools { position: absolute; z-index: 2; right: 10px; top: 80px; }
   .kiln > .sign { height: 34px; font-size: 16px; }
-  .bench { grid-template: 'name take' auto 'line take' auto 'tray tray' auto / minmax(0, 1fr) auto; gap: 5px 10px; }
-  .tray { gap: 4px; flex-wrap: wrap; }
-  .hole { flex: 0 0 calc((100% - 36px) / 10); height: auto; aspect-ratio: 1; }
+  .workshop { grid-template: 'name line take' auto 'tray tray tray' auto 'shelf shelf board' auto / auto minmax(0, 1fr) auto; gap: 6px 18px; margin: 0 -10px; padding: 10px 10px 12px; border-radius: 0; }
+  .workshop::before { display: none; }
+  .tray { max-width: none; }
   /* The jars stand where the shelf would be, so the pots move into the workshop. */
-  .workshop { grid-template: 'own bench board' auto 'own learned board' auto 'shelf shelf board' auto / auto minmax(0, 1fr) auto; }
   .workshop .shelf { grid-area: shelf; position: static; --pot: 54px; max-width: none; }
-  .workshop .shelf:empty { display: none; }
+  .board { display: flex; align-items: center; gap: 14px; --card-w: 70px; --card-h: 88px; }
+  .board > h3 span { display: block; }
   .message { top: 58px; left: 0; max-width: none; }
   .hill {
     background:
@@ -585,86 +589,9 @@ input[type='range'] { width: 100%; }
   .start-view { left: 24vw; right: 4vw; top: 54vh; bottom: 8vh; }
   .start-corner { inset: auto 12px 12px auto; flex-direction: row; }
 }
-
-/* With four potters the name makes room, so everybody can read what the others just did. */
-@media (max-width: 1379px) {
-  .topbar:has(.potter:nth-child(4)) .wordmark { display: none; }
-}
-
-/* Upright tablets: every sketch stays in sight. The cards share the height that is left, and all of the width. */
+/* There is no town beside the last cards here, so they open to the other side. */
 @media (max-aspect-ratio: 1/1) and (min-width: 701px) {
-  .table {
-    --card-h: clamp(102px, calc((76dvh - 400px) / 3.9), 200px);
-    --card-w: min(calc((100vw - 62px) / 5), calc(var(--card-h) * 1.15));
-  }
-  /* There is no town beside the last cards here, so they open to the other side. */
   .terrace > :nth-child(n + 4) .deal { left: auto; right: calc(100% + 13px); }
-  .kiln-view { inset: 44px 0 6px; }
-  .collector { width: max(106px, calc(var(--card-h) * 0.66)); height: max(112px, calc(var(--card-h) * 0.9)); }
-  .board { --card-w: 72px; --card-h: 88px; }
-  .learned { gap: 10px; }
-  .lessons { gap: 8px; }
-}
-/* On the smaller ones the pot matters more than its name. */
-@media (max-aspect-ratio: 1/1) and (min-width: 701px) and (max-height: 1279px) {
-  .sketches .caption, .learned > h3 { display: none; }
-}
-
-/* Low windows and phones: a small workshop, with your own name and renown only in the row of potters. */
-@media (max-height: 859px) and (min-aspect-ratio: 1/1), (max-width: 700px) {
-  .workshop { grid-template: 'bench bench' auto 'learned board' auto / minmax(0, 1fr) auto; }
-  .workshop.is-visit { grid-template: 'own own' auto 'bench bench' auto 'learned board' auto / minmax(0, 1fr) auto; }
-  .own { display: none; }
-  .is-visit .own { display: flex; align-items: center; gap: 14px; }
-  .own-renown .lettering { font-size: 26px; }
-  .bench { grid-template: 'line take' auto 'tray tray' auto / minmax(0, 1fr) auto; gap: 5px 10px; }
-  :is(.bench, .learned, .board) > h3 { display: none; }
-  .tray { --hole: auto; justify-content: space-between; gap: 3px; padding: 5px 8px; }
-  .hole { flex: 0 1 34px; aspect-ratio: 1; height: auto; }
-  .learned { display: flex; align-items: center; gap: 14px; }
-  .lessons { flex-wrap: wrap; gap: 4px 12px; }
-  .lesson { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; }
-  .lesson svg { width: 22px; height: 22px; }
-  .jar { padding: 4px 2px; }
-  .replay { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .replay-buttons { flex-wrap: wrap; }
-}
-/* In a low window it stands beside the cards, so they keep their size. */
-@media (min-height: 561px) and (max-height: 859px) and (min-aspect-ratio: 1/1) {
-  .table {
-    --gap: 8px;
-    --row: calc((100dvh - 176px) / 3);
-    --card-w: min(calc(var(--row) * 0.72), calc((47vw - 32px) / 5));
-    --card-h: min(var(--row), calc(var(--card-w) * 1.55));
-    gap: 10px 22px; padding: 12px 16px;
-    grid-template:
-      'top top' 58px
-      'field people' auto
-      'field kiln' minmax(0, 1fr)
-      'field work' auto
-      'jars work' 58px / auto minmax(0, 1fr);
-  }
-  .sketches { align-content: end; }
-  .kiln-view { inset: 14px 0 52px; }
-  /* The upper rows are short, so the collectors may reach over the free places beside them. */
-  .collector { width: min(104px, calc((100vw - 40px - 3 * var(--card-w) - 8 * var(--gap)) / 6)); height: 118px; }
-  .workshop { gap: 8px 20px; padding: 11px 14px; }
-  .board { --card-w: 68px; --card-h: 84px; }
-  .lessons { gap: 4px 8px; }
-  .lesson { gap: 3px; font-size: 15px; }
-  .lesson svg { width: 19px; height: 19px; }
-}
-@media (min-height: 561px) and (max-height: 859px) and (min-width: 1241px) {
-  .workshop { grid-template: 'bench board' auto 'learned board' auto / minmax(0, 1fr) auto; }
-  .workshop.is-visit { grid-template: 'own own' auto 'bench board' auto 'learned board' auto / minmax(0, 1fr) auto; }
-  :is(.bench, .learned, .board) > h3 { display: flex; }
-  .bench { grid-template: 'name line take' auto 'tray tray tray' auto / auto minmax(0, 1fr) auto; }
-  .tray { max-width: 480px; }
-}
-@media (max-height: 719px) and (min-aspect-ratio: 1/1) {
-  .signpost { gap: 8px; }
-  .signpost .sign { height: 42px; font-size: 20px; }
-  .signpost .sign.is-main { height: 56px; font-size: 29px; }
 }
 
 /* Phones, either way up. */
