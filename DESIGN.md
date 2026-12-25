@@ -178,20 +178,23 @@ The table fills the window and never scrolls on a desk. The height of a sketch c
 window, so three rows always fit, and every other size follows the card.
 
 - Top: the potters, and the tools at the right.
-- Left: the hillside with porcelain at the top, stoneware in the middle and earthenware at the bottom, just as high as
+- Left: the board. Porcelain is at the top, stoneware in the middle and earthenware at the bottom, just as high as
   the clay was dug. Every row begins with its pile. Below stand the five jars, and the gold at the end.
 - Right: the collectors, and under them the open view of the town with the kiln.
-- Bottom: your own workshop, with renown, bench and the Take button, what you learned, and your board.
+- Bottom: your own workshop. Your dabs lie in the same six columns as the jars above them, each with the discount of
+  your pots below it. Then come the line that says what to do, the Take button, and the sketches you reserved.
 
-When the window gets narrower, the workshop folds first. Then the name and the signs of the rows leave, and the game keeps
-the room. With four potters the name leaves earlier, so that everybody can read what the others just did.
+When the window gets narrower, the workshop folds first. Then the name of the game leaves, and the game keeps the room. With
+four potters it leaves earlier, so that everybody can read what the others just did.
 
 - **Low, like on a small laptop.** Below 860 pixels of height the workshop stands at the right, under the kiln. The cards
   then have the whole height and stay large.
 - **Taller than wide.** The kiln stands above the cards and takes the height they leave. When there is none to spare, the
   cards scroll in front of it.
-- **Upright phone.** A pile and four cards still stand side by side. Names of pots and collectors' portraits leave, prices and marks stay.
-- **Phone on its side.** Cards at the left, everything else at the right, with a small bench.
+- **Upright phone.** A pile and four cards still stand side by side, and everything a turn needs is in one view, also while
+  the bars of the browser are open. The piles are narrow, so the prices can be large. The names of jars and collectors
+  leave, and on a low one the portraits too. The tools lie beside the Take button, near the thumb, where they hide nothing.
+- **Phone on its side.** The board at the left, everything else at the right.
 
 Parts look at their own width where that is enough: a card, a jar, a collector and a potter's plate each drop what they
 have no room for. Everything fits down to a phone 360 wide, upright or on its side.
@@ -200,7 +203,7 @@ have no room for. Everything fits down to a phone 360 wide, upright or on its si
 
 Enamel lies on the picture, so it throws a shadow down and never glows. One shadow does for all plates: a thin dark line
 under the edge and a soft shade below it (`--lift`). A plate has one fine ink line set 4 pixels inside its edge. Pinned
-sketches lie flat on the board, so they have a thin line instead of a shadow.
+sketches lie flat in the workshop, so they have a thin line instead of a shadow.
 
 Things that can be picked up rise by 3 or 4 pixels under the pointer. A plate may open over another one, but none is ever
 part of another. A dialog lies over a plain shade of ink, without blur.
