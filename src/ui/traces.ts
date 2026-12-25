@@ -1,6 +1,5 @@
 import { glazesOf, type Game } from '../engine/game.ts';
 import { BACK, PASS, readMove } from '../engine/moves.ts';
-import { deed } from './text.ts';
 
 /** A place on the table that a rival's move changed. */
 export interface Mark {
@@ -9,11 +8,17 @@ export interface Mark {
   readonly index: number;
 }
 
+/** A move, and the table as it was before. */
+export interface Deed {
+  readonly before: Game;
+  readonly move: number;
+}
+
 /** The last thing each potter did before position `at`. Giving dabs back and a visit only follow from it. */
-export function deedsAt(frames: readonly Game[], moves: readonly number[], at: number): (string | null)[] {
-  const said: (string | null)[] = frames[0]!.players.map(() => null);
-  for (let i = at - 1; i >= 0 && said.includes(null); i--) if (moves[i]! < BACK || moves[i] === PASS) said[frames[i]!.seat] ??= deed(frames[i]!, moves[i]!);
-  return said;
+export function deedsAt(frames: readonly Game[], moves: readonly number[], at: number): (Deed | null)[] {
+  const done: (Deed | null)[] = frames[0]!.players.map(() => null);
+  for (let i = at - 1; i >= 0 && done.includes(null); i--) if (moves[i]! < BACK || moves[i] === PASS) done[frames[i]!.seat] ??= { before: frames[i]!, move: moves[i]! };
+  return done;
 }
 
 /** What changed on the table between two positions, the newest last. */

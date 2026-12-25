@@ -24,7 +24,7 @@ export interface TableProps {
   viewSeat: number;
   homeSeat: number;
   legal: ReadonlySet<number>;
-  deeds: readonly (string | null)[];
+  deeds: readonly (Deed | null)[];
   marks: readonly Mark[];
   /** Nobody is to move, because a puzzle is solved or waits for another try. */
   resting: boolean;
@@ -58,7 +58,11 @@ export function Table(p: TableProps) {
   const jarPointed = (g: number) => (p.point === 'jars' || /^jars?:(.+)/.exec(p.point ?? '')?.[1]!.split(',').includes(`${g}`) ? ' is-advised' : '');
   const others = (test: (player: Player) => boolean) =>
     game.players.flatMap((other, seat) => (seat !== viewSeat && test(other) ? [{ seat, name: seatName(session.seats, seat) }] : []));
-  const markOf = (kind: Mark['kind'], index: number) => p.marks.find((m) => m.kind === kind && m.index === index);
+  /** A small flag of everybody who just took something from here. */
+  const traces = (kind: Mark['kind'], index: number) => {
+    const seats = p.marks.filter((m) => m.kind === kind && m.index === index).map((m) => m.seat);
+    return seats.length > 0 ? <span class="traces">{seats.map((seat) => <Pennant key={seat} seat={seat} />)}</span> : null;
+  };
 
   // The dabs chosen for this turn, and the jar under the pointer. The next turn starts without them.
   const [turn, setTurn] = useState<{ game: Game; hand: Hand; aim: number | null }>({ game, hand: [], aim: null });
@@ -128,12 +132,12 @@ export function Table(p: TableProps) {
                   const sketch = game.table[slot]!;
                   if (sketch === EMPTY) return <span class="gap" key={slot} />;
                   const selected = sameAs(p.picked, { sketch });
-                  const mark = markOf('slot', slot);
                   const rivals = others((other) => canMake(other, sketch));
                   return (
-                    <div class={`slot${mark ? ' is-marked' : ''}${pointed(`slot:${slot}`)}`} key={sketch} data-slot={slot} style={{ '--i': slot, ...(mark && seatStyle(mark.seat)) }}>
+                    <div class={`slot${pointed(`slot:${slot}`)}`} key={sketch} data-slot={slot} style={{ '--i': slot }}>
                       <SketchCard sketch={sketch} player={me} rivals={rivals} selected={selected}
                         onPick={() => p.pick(selected ? null : { sketch })} />
+                      {traces('slot', slot)}
                       {selected ? <Deal {...p} card={{ sketch }} make={MAKE + slot} reserve={RESERVE + slot} rivals={rivals} /> : null}
                     </div>
                   );
@@ -190,6 +194,25 @@ function lineOf({ game, session, legal, deeds }: TableProps, hand: Hand, aim: nu
   }
   if (moveOf(game, hand) === undefined) return 'Pick more dabs, or press one on the bench to put it back.';
   return `${cap(taken(hand))}.${over > 0 ? ` You give back ${over} after that.` : ''}`;
+}
+
+/** The last move of a potter: the dabs they took, or the pot they made or reserved. */
+function DeedSigns({ before, move }: Deed) {
+  const info = readMove(move);
+  const pot = (word: string, sketch: number) => <><i>{word}</i>{word === 'reserved' ? <Icon name="pin" size={15} /> : null}<PotDrawing id={sketch} size={22} /></>;
+  const reserved = before.players[before.seat]!.reserved;
+  return (
+    <>
+      <span class="sr-only">{deed(before, move)}</span>
+      <span class="deed" aria-hidden="true">
+        {info.kind === 'take' ? <><i>took</i> {glazesOf(before, move).map((g, i) => <Dab key={i} glaze={g} size={17} />)}</>
+          : info.kind === 'make' ? pot('made', before.table[info.slot]!)
+            : info.kind === 'makeReserved' ? pot('made', reserved[info.index]!)
+              : info.kind === 'reserve' ? pot('reserved', before.table[info.slot]!)
+                : info.kind === 'reserveTop' ? <><i>reserved unseen</i><Icon name="pin" size={15} /></> : 'passed'}
+      </span>
+    </>
+  );
 }
 
 function PotterPlate({ seat, session, game, deeds, resting, viewSeat, look, point }: TableProps & { seat: number }) {
