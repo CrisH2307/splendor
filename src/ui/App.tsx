@@ -339,8 +339,9 @@ export function App() {
       {buttons ? <div class="message-buttons">{buttons}</div> : null}
     </div>
   );
-  /** In a puzzle a notice stands in the town, where it hides nothing that matters. */
-  const inTown = puzzle && !tried && !hinted ? notice : null;
+  const choosing = game?.phase === 'choose' && myTurn && screen !== 'replay';
+  /** On the table a notice stands in the town, where it hides nothing that matters, unless something else is said there. */
+  const inTown = screen === 'start' || game?.phase === 'over' || shown || tried || hinted || tip || choosing ? null : notice;
 
   return (
     <div class="app" data-town={town}>
@@ -415,7 +416,7 @@ export function App() {
                 <button type="button" onClick={() => remember(tip.id)}>Got it</button>
                 <button type="button" class="quiet" onClick={flipTips}>No more tips</button>
               </>
-            )) : table.phase === 'choose' && myTurn && screen !== 'replay' ? note('More than one collector wants to visit you. Choose one.')
+            )) : choosing ? note('More than one collector wants to visit you. Choose one.')
               : inTown ? note(inTown) : null}
             flat={town === 'off'}
             viewRef={view}
