@@ -1,15 +1,15 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Dab, GlazeJar, Icon, KilnDrawing, Lettering, Wordmark } from '../art/index.tsx';
+import { Dab, Icon, KilnDrawing, Lettering, Pile, PotDrawing, Wordmark } from '../art/index.tsx';
 import { SEAT_COLORS } from '../art/palette.ts';
 import { GOLD, SKETCHES } from '../engine/content.ts';
-import { EMPTY, RULES, SLOT_TIER, canMake, held, isPleased, price, shortfall, type Game, type Player } from '../engine/game.ts';
-import { BACK, MAKE, MAKE_RESERVED, PASS, RESERVE, RESERVE_TOP, WELCOME } from '../engine/moves.ts';
+import { EMPTY, RULES, SLOT_TIER, canMake, glazesOf, held, price, shortfall, type Game, type Player } from '../engine/game.ts';
+import { BACK, MAKE, MAKE_RESERVED, PASS, RESERVE, RESERVE_TOP, WELCOME, readMove } from '../engine/moves.ts';
 import type { Session } from '../session/session.ts';
-import { CollectorCard, DeckCard, Pennant, PotShelf, SketchCard, alsoMake, needs, range, type Finished, type Rival } from './parts.tsx';
+import { CollectorCard, DeckCard, Pennant, Pip, PotShelf, SketchCard, Tag, alsoMake, needs, range, type Finished, type Rival } from './parts.tsx';
 import { mayAdd, moveOf, whyNot, type Hand } from './hand.ts';
-import { GLAZE_NAME, TIER_NAME, amounts, cap, isYou, plural, potName, seatName, taken } from './text.ts';
-import type { Mark } from './traces.ts';
+import { GLAZE_NAME, TIER_NAME, amounts, cap, deed, isYou, plural, potName, seatName, taken } from './text.ts';
+import type { Deed, Mark } from './traces.ts';
 
 /** What the page has open: a sketch on the table or on a board, or the top sketch of a pile. */
 export type Pick = { readonly sketch: number } | { readonly tier: number };
@@ -221,14 +221,15 @@ function PotterPlate({ seat, session, game, deeds, resting, viewSeat, look, poin
   const name = seatName(session.seats, seat);
   const over = game.phase === 'over';
   const active = over ? game.winners.includes(seat) : game.seat === seat && !resting;
-  const status = active ? (over ? 'Winner' : chair.kind === 'computer' ? 'Thinking' : 'Your turn') : deeds[seat] ?? (chair.kind === 'computer' ? cap(chair.level) : '');
+  const last = deeds[seat];
   return (
     <button type="button" class={`potter${active ? ' is-active' : ''}${point === `potter:${seat}` ? ' is-advised' : ''}`} style={{ ...seatStyle(seat), '--share': Math.min(1, player.renown / RULES.target) }}
       aria-pressed={viewSeat === seat} data-potter={seat} title={`Look at ${isYou(session.seats, seat) ? 'your' : `${name}'s`} workshop`} onClick={() => look(seat)}>
-      <Pennant seat={seat} />
-      <span class="potter-text"><b>{name}</b><span>{status}</span></span>
-      <span class="sr-only">{`${player.renown} of ${RULES.target} renown`}</span>
-      <span class="potter-renown bump" key={player.renown} aria-hidden="true"><Lettering text={`${player.renown}`} weight={10} /></span>
+      <span class="potter-name"><Pennant seat={seat} /><b>{name}</b></span>
+      <span class="potter-now">{active ? (over ? 'Winner' : chair.kind === 'computer' ? 'Thinking' : 'Your turn') : last ? <DeedSigns {...last} /> : chair.kind === 'computer' ? cap(chair.level) : ''}</span>
+      <span class="potter-tags" aria-hidden="true">{player.mastery.map((n, g) => <Tag key={g} glaze={g} off={n === 0}>{n}</Tag>)}</span>
+      <span class="sr-only">{`${player.renown} of ${RULES.target} renown. ${player.pots.length > 0 ? `Pots: ${amounts(player.mastery)}` : 'No pots yet'}.`}</span>
+      <span class="potter-renown bump" key={player.renown} aria-hidden="true"><Lettering text={`${player.renown}`} weight={11} /><small>/{RULES.target}</small></span>
     </button>
   );
 }

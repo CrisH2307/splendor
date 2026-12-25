@@ -103,8 +103,8 @@ button.quiet { border-color: transparent; background: transparent; }
 .topbar .wordmark { align-self: center; flex: none; filter: drop-shadow(0 2px 2px rgb(20 50 59 / 0.35)); }
 .potters { flex: 1; display: flex; gap: 8px; min-width: 0; }
 .potter {
-  position: relative; flex: 1 1 0; max-width: 290px; min-width: 0; min-height: 0; container-type: inline-size;
-  justify-content: flex-start; gap: 10px; padding: 0 14px 5px;
+  position: relative; flex: 1 1 0; max-width: 300px; min-width: 0; min-height: 0; container-type: inline-size;
+  display: grid; grid-template: 'name now renown' auto 'tags tags renown' auto / auto minmax(0, 1fr) auto; align-content: center; justify-items: start; gap: 5px 9px; padding: 0 13px 8px;
   border: 0; border-radius: 10px; background: var(--snow); box-shadow: var(--lift);
   text-align: left; font-weight: 400;
 }
@@ -118,26 +118,32 @@ button.quiet { border-color: transparent; background: transparent; }
 .potter.is-active { --track: #fff; background: color-mix(in srgb, var(--seat) 82%, #000); color: #fff; }
 .potter.is-active:hover { background: color-mix(in srgb, var(--seat) 74%, #000); }
 .potter.is-active .pennant { background: #fff; }
-.potter-text { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
-.potter-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.potter-text b { font-size: 16px; font-weight: 750; }
-.potter-text span { font-size: 13px; min-height: 1.25em; }
-.potter-renown { font-size: 30px; }
+.potter-name { grid-area: name; display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 16px; line-height: 1.2; }
+.potter-name b { font-weight: 750; }
+.potter-now { grid-area: now; justify-self: stretch; overflow: hidden; font-size: 13px; line-height: 19px; white-space: nowrap; }
+.deed { display: flex; align-items: center; gap: 3px; height: 19px; }
+.deed i { font-style: normal; }
+.deed svg { flex: none; }
+.potter-tags { grid-area: tags; display: flex; gap: 3px; }
+.potter-tags .tag { --tag: 12px; min-width: 30px; padding: 2px 4px; }
+.potter.is-active .tag.is-off { color: inherit; box-shadow: inset 0 0 0 1px currentColor; opacity: 0.6; }
+.potter .potter-renown { grid-area: renown; align-self: center; display: flex; align-items: flex-end; font-size: 38px; }
+.potter-renown small { margin-left: 1px; font-size: 14px; font-weight: 650; line-height: 1; opacity: 0.72; }
 /* Digits have no tails, so they do without the room for them. */
 .potter-renown :is(.lettering, svg) { display: block; }
 .potter-renown svg { margin: -0.05em 0 -0.25em; }
-/* A narrow one gives up the pennant for the name, and its frame takes the colour of the seat. */
-@container (max-width: 128px) {
-  .potter .pennant { display: none; }
-  .potter:not(.is-active)::before { border-color: var(--seat); opacity: 1; }
-  .potter .potter-text b { font-size: 13px; line-height: 1.05; white-space: normal; }
+@container (max-width: 236px) {
+  .potter .deed i { display: none; }
+  .potter .potter-tags { gap: 2px; }
+  .potter .potter-tags .tag { --tag: 11.5px; min-width: 22px; gap: 2px; padding: 2px; }
+  .potter .potter-renown { font-size: 29px; }
+  .potter .potter-renown small { font-size: 12px; }
 }
-@container (max-width: 88px) {
-  /* A line for every word, or a potter's number runs into the renown. */
-  .potter .potter-text b { font-size: clamp(11px, 3.3vw, 13px); word-spacing: 88px; }
-  .potter .potter-renown { font-size: 20px; }
+@container (max-width: 205px) {
+  .potter .potter-name { gap: 5px; font-size: 14px; }
+  .potter .potter-now { font-size: 12px; }
+  .potter .potter-renown small { display: none; }
 }
-@container (max-width: 78px) { .potter .potter-renown { margin-left: -3px; font-size: 16px; } }
 .tools { display: flex; align-items: center; padding: 0 7px; }
 .tools button { width: 44px; min-height: 44px; padding: 0; border-color: transparent; background: transparent; }
 .tools button:hover:not(:disabled) { background: #e3eef2; }
