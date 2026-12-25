@@ -2,7 +2,7 @@
  * What is a habit worth? One master with a habit plays against masters without. With `--simple` it is the
  * simple player with a habit against apprentices.
  *
- *   node tools/habits.ts [--simple] [--seats 3] [--games 3000] [--threads 5] [--only pins]
+ *   node tools/habits.ts [--simple] [--seats 3] [--games 3000] [--threads 5] [--only reserves]
  *
  * Every deal is played once from each seat, so luck of the deal and of the seat cancels out. After that it
  * counts what each level does in games among its equals.
@@ -13,9 +13,9 @@ import { consider, type Level } from '../src/ai/levels.ts';
 import { search } from '../src/ai/search.ts';
 import { simpleMove } from '../src/ai/simple.ts';
 import { loadWeights } from '../src/ai/weights.ts';
-import { GOLD, SKETCHES } from '../src/engine/content.ts';
-import { clone, fits, kilnSize, legalMoves, newGame, shortfall, step, type Game, type GameEvent } from '../src/engine/game.ts';
-import { LOAD, LOAD_PINNED, PIN, RINSE } from '../src/engine/moves.ts';
+import { SKETCHES } from '../src/engine/content.ts';
+import { clone, held, legalMoves, newGame, shortfall, step, type Game, type GameEvent } from '../src/engine/game.ts';
+import { BACK, MAKE, MAKE_RESERVED, PAIR, RESERVE } from '../src/engine/moves.ts';
 import { Rng } from '../src/engine/rng.ts';
 import { margin, share } from './pool.ts';
 
@@ -26,52 +26,46 @@ interface Habit {
   sees?(game: Game): Game;
 }
 
-const isPin = (move: number): boolean => move >= PIN && move < LOAD;
-const isLoad = (move: number): boolean => move >= LOAD && move < RINSE;
-const sketchOf = (game: Game, move: number) => SKETCHES[move < LOAD_PINNED ? game.table[move - LOAD]! : game.players[game.seat]!.pins[move - LOAD_PINNED]!]!;
-const mends = (game: Game, move: number): boolean => isLoad(move) && shortfall(game.players[game.seat]!, sketchOf(game, move).id) > 0;
-const isWhole = (game: Game, move: number): boolean => isLoad(move) && !mends(game, move);
-const holds = (game: Game): number => game.players[game.seat]!.dabs.reduce((a, b) => a + b);
-const opens = (game: Game, move: number): boolean => isLoad(move) && game.kiln.length === kilnSize(game) - 1;
-const most = (game: Game): number => Math.max(...game.jars.map((_, glaze) => fits(game, game.seat, glaze)));
+const isTake = (move: number): boolean => move < RESERVE;
+const isPair = (move: number): boolean => move >= PAIR && move < RESERVE;
+const isReserve = (move: number): boolean => move >= RESERVE && move < MAKE;
+const isMake = (move: number): boolean => move >= MAKE && move < BACK;
+const sketchOf = (game: Game, move: number) => SKETCHES[move < MAKE_RESERVED ? game.table[move - MAKE]! : game.players[game.seat]!.reserved[move - MAKE_RESERVED]!]!;
+const takesGold = (game: Game, move: number): boolean => isMake(move) && shortfall(game.players[game.seat]!, sketchOf(game, move).id) > 0;
+/** Does it whenever it can. */
+const always = (is: (move: number) => boolean): Habit => ({ may: (game, move) => is(move) || !legalMoves(game).some(is) });
 
-/** Loads nothing below this renown as long as three more dabs fit on the bench. */
+/** Makes nothing below this renown as long as three more dabs fit on the bench. */
 const waitsFor = (renown: number): Habit => ({
-  may: (game, move) => !isLoad(move) || sketchOf(game, move).renown >= renown || holds(game) > game.rules.bench - 3,
+  may: (game, move) => !isMake(move) || sketchOf(game, move).renown >= renown || held(game.players[game.seat]!) > game.rules.bench - 3,
 });
 
-/** The rivals' glaze goes back to the bag, and what they pinned is gone. */
+/** What the rivals hold and what they reserved is not there. */
 function alone(game: Game): Game {
   const seen = clone(game);
-  for (const [seat, player] of seen.players.entries()) {
-    if (seat === seen.seat) continue;
-    player.dabs.forEach((n, glaze) => { if (glaze === GOLD) seen.gold += n; else seen.bag[glaze]! += n; });
-    player.dabs.fill(0);
-    player.pins = [];
-  }
+  for (const [seat, player] of seen.players.entries()) if (seat !== seen.seat) Object.assign(player, { dabs: [0, 0, 0, 0, 0, 0], reserved: [], unseen: [] });
   return seen;
 }
 
 const HABITS: Record<string, Habit> = {
   'plays as always': {},
+  'makes a pot whenever it can': always(isMake),
   'waits for 1 renown': waitsFor(1),
   'waits for 2 renown': waitsFor(2),
   'waits for 3 renown': waitsFor(3),
-  'never pins': { may: (_, move) => !isPin(move) },
-  'pins whenever it can': { may: (game, move) => isPin(move) || !legalMoves(game).some(isPin) },
-  'never pays with gold': { may: (game, move) => !mends(game, move) },
-  'never mends earthenware': { may: (game, move) => !mends(game, move) || sketchOf(game, move).tier > 0 },
-  'never makes porcelain': { may: (game, move) => !isLoad(move) || sketchOf(game, move).tier < 2 },
+  'never makes earthenware': { may: (game, move) => !isMake(move) || sketchOf(game, move).tier > 0 },
+  'never makes stoneware': { may: (game, move) => !isMake(move) || sketchOf(game, move).tier !== 1 },
+  'never makes porcelain': { may: (game, move) => !isMake(move) || sketchOf(game, move).tier < 2 },
+  'never reserves': { may: (_, move) => !isReserve(move) },
+  'reserves whenever it can': always(isReserve),
+  'never pays with gold': { may: (game, move) => !takesGold(game, move) },
+  'never takes two alike': { may: (_, move) => !isPair(move) },
+  'takes two alike whenever it can': { may: (game, move) => !isTake(move) || isPair(move) || !legalMoves(game).some(isPair) },
   'does not see what rivals hold': { sees: alone },
   'does not see the collectors': { sees: (game) => ({ ...clone(game), collectors: [] }) },
-  'always takes the most glaze': { may: (game, move) => move >= PIN || fits(game, game.seat, move) === most(game) },
-  'loads whenever it can': { may: (game, move) => isLoad(move) || !legalMoves(game).some(isLoad) },
-  'loads whole whenever it can': { may: (game, move) => isWhole(game, move) || !legalMoves(game).some((other) => isWhole(game, other)) },
-  'opens the kiln whenever it can': { may: (game, move) => opens(game, move) || !legalMoves(game).some((other) => opens(game, other)) },
-  'leaves the opening to others': { may: (game, move) => !opens(game, move) },
 };
 
-const COUNTED = ['games', 'wins', 'turns', 'gathers', 'dabs', 'pins', 'pots', 'mended', 'porcelain', 'openings', 'visits', 'renown'] as const;
+const COUNTED = ['games', 'wins', 'turns', 'takes', 'pairs', 'reserves', 'backs', 'pots', 'golden', 'earthenware', 'stoneware', 'porcelain', 'visits', 'renown'] as const;
 type Tally = Record<(typeof COUNTED)[number], number>;
 interface Job { habit?: string; simple?: boolean; level: Level; seats: number; first: number; deals: number }
 
@@ -81,9 +75,10 @@ function meet({ habit, simple, level, seats, first, deals }: Job): Tally {
   const { may, sees } = HABITS[habit ?? 'plays as always']!;
   const tally = Object.fromEntries(COUNTED.map((key) => [key, 0])) as Tally;
   const decide = (game: Game, rng: Rng): number => {
-    const seen = sees?.(game) ?? game;
+    // Giving back and choosing a collector are not a matter of habit.
+    const seen = (game.phase === 'act' && sees?.(game)) || game;
     const moves = legalMoves(seen);
-    const among = may ? moves.filter((move) => may(game, move)) : moves;
+    const among = may && game.phase === 'act' ? moves.filter((move) => may(game, move)) : moves;
     const open = among.length > 0 ? among : moves;
     // The same thinking as in `consider(game, 'master')`.
     return simple ? simpleMove(seen, rng, open) : search(seen, w, rng, { rounds: 24, millis: 500, among: open }).move;
@@ -93,25 +88,25 @@ function meet({ habit, simple, level, seats, first, deals }: Job): Tally {
       const rng = new Rng(deal * 8 + hero);
       const game = newGame(seats, deal);
       const counts = (seat: number): boolean => !habit || seat === hero;
-      while (game.phase !== 'over') {
-        const { seat } = game;
+      while (game.phase !== 'over' && game.turn < 600) {
+        const { seat, phase } = game;
         const log: GameEvent[] = [];
         step(game, habit && seat === hero ? decide(game, rng) : consider(game, level, w, rng).move, log);
         if (!counts(seat)) continue;
-        tally.turns++;
+        if (phase === 'act') tally.turns++;
         for (const event of log) {
-          if (event.t === 'gather') { tally.gathers++; tally.dabs += event.count; }
-          if (event.t === 'pin') tally.pins++;
-          if (event.t === 'open') tally.openings++;
+          if (event.t === 'take') { tally.takes++; if (event.glazes.length === 2 && event.glazes[0] === event.glazes[1]) tally.pairs++; }
+          if (event.t === 'reserve') tally.reserves++;
+          if (event.t === 'back') tally.backs++;
         }
       }
       game.players.forEach((player, seat) => {
         if (!counts(seat)) return;
         tally.games++;
-        if (game.winner === seat) tally.wins++;
+        if (game.winners.includes(seat)) tally.wins += 1 / game.winners.length;
         tally.pots += player.pots.length;
-        tally.mended += player.mended;
-        tally.porcelain += player.pots.filter((id) => SKETCHES[id]!.tier === 2).length;
+        tally.golden += player.seams.filter((gold) => gold > 0).length;
+        for (const id of player.pots) tally[(['earthenware', 'stoneware', 'porcelain'] as const)[SKETCHES[id]!.tier]!]++;
         tally.visits += player.visits.length;
         tally.renown += player.renown;
       });
@@ -137,9 +132,9 @@ if (!isMainThread) {
   };
   const each = (tally: Tally): string => {
     const per = (n: number, of: number, digits = 1) => (n / of).toFixed(digits).padStart(5);
-    return `turns ${per(tally.turns, tally.games)}  takes ${per(tally.gathers, tally.games)} of ${per(tally.dabs, tally.gathers, 2)} dabs  pins ${per(tally.pins, tally.games)}  `
-      + `pots ${per(tally.pots, tally.games)}, mended ${per(tally.mended, tally.games)}, porcelain ${per(tally.porcelain, tally.games, 2)}  `
-      + `opens ${per(tally.openings, tally.games)}  visits ${per(tally.visits, tally.games, 2)}  renown ${per(tally.renown, tally.games)}`;
+    return `turns ${per(tally.turns, tally.games)}  takes ${per(tally.takes, tally.games)}, two alike ${per(tally.pairs, tally.games)}  reserves ${per(tally.reserves, tally.games)}  gives back ${per(tally.backs, tally.games)}  `
+      + `pots ${per(tally.pots, tally.games)} = ${per(tally.earthenware, tally.games)} + ${per(tally.stoneware, tally.games)} + ${per(tally.porcelain, tally.games)}, with gold ${per(tally.golden, tally.games)}  `
+      + `visits ${per(tally.visits, tally.games, 2)}  renown ${per(tally.renown, tally.games)}`;
   };
   const hero = values.simple ? { simple: true, level: 'apprentice' as const } : { level: 'master' as const };
   console.log(`${values.simple ? 'The simple player' : 'A master'} with a habit against ${seats - 1} times ${hero.level}. Even would be ${(100 / seats).toFixed(1)}%.`);
