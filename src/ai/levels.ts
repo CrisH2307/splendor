@@ -14,8 +14,8 @@ export type Mind = Level | 'coach';
  * The numbers were set by letting the levels play each other, so every step up is about as high as the last.
  */
 const SKILL: Record<Mind, { readonly slip: number } | Budget> = {
-  apprentice: { slip: 0.09 },
-  journeyman: { slip: 0.026 },
+  apprentice: { slip: 0.16 },
+  journeyman: { slip: 0.042 },
   master: { rounds: 24, millis: 500 },
   elder: { rounds: 3000, millis: 1500 },
   coach: { rounds: 150, millis: 500 },
