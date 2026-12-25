@@ -634,7 +634,7 @@ input[type='range'] { width: 100%; }
   .workshop { grid-template: 'name take' auto 'tray tray' auto 'line board' auto / minmax(0, 1fr) auto; gap: 4px 12px; padding: 7px 10px 9px; }
   .workshop h2 { font-size: 14px; }
   .workshop .shelf, .board > h3 { display: none; }
-  .take { min-height: 36px; min-width: 96px; font-size: 16px; }
+  .take { min-height: 36px; min-width: 96px; padding: 0 4px; font-size: 16px; line-height: 1.05; }
   .line { font-size: 13px; line-height: 1.25; }
   .tray { --piece: 30px; }
   .tray { gap: 0; }
@@ -707,7 +707,7 @@ input[type='range'] { width: 100%; }
   .workshop h2 { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 5px; font-size: clamp(12.5px, 3.55vw, 14px); line-height: 1.15; white-space: normal; }
   .workshop h2 .pennant { grid-row: span 2; }
   .workshop h2 span:last-child { grid-column: 2; }
-  .take { min-width: 0; padding: 0 4px; line-height: 1.05; }
+  .take { min-width: 0; min-height: 44px; }
   .board { justify-self: end; }
   .potter { min-height: 36px; }
   .potters:has(> :nth-child(4)) .potter { padding: 3px 6px 7px 7px; gap: 3px; }
