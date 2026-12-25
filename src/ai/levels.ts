@@ -1,4 +1,4 @@
-import type { Game } from '../engine/game.ts';
+import { redeal, type Game } from '../engine/game.ts';
 import type { Rng } from '../engine/rng.ts';
 import { judge } from './net.ts';
 import { rank, slipping } from './policy.ts';
@@ -30,6 +30,6 @@ export function consider(game: Game, mind: Mind, w: Float32Array, rng: Rng): Tho
 export function glance(game: Game, w: Float32Array, rng: Rng, slip: number): Thought {
   const ranked = rank(game, w, rng, 2);
   const win = new Float64Array(game.players.length);
-  judge(game, w, win);
+  judge(redeal(game, game.seat, game.turn), w, win);
   return { move: slipping(ranked, slip, rng), win: Array.from(win), ranked };
 }
