@@ -113,9 +113,6 @@ const SAILOR = 'M34 30Q34 19 48 19Q62 19 62 30Z M29 30Q48 25 67 30Q66 34 48 35Q3
 const TOQUE = 'M37 26Q31 22 33 16Q34 10 42 10Q48 6 54 10Q62 10 63 16Q65 22 59 26Z';
 const HEADSCARF = 'M34 40Q31 22 48 20Q65 22 62 40L60 33Q48 26 36 33Z M60 33Q67 29 66 40Q63 38 60 33Z';
 const PILLBOX = 'M36 29Q36 19 48 19Q60 19 60 29Z M29 29Q48 25 67 29Q48 33 29 29Z';
-const FEDORA = 'M37 29Q37 20 48 20Q59 20 59 29Z M30 29Q48 25 66 29Q63 33 48 33Q33 33 30 29Z';
-const STRAW_HAT = 'M38 27Q38 19 48 19Q58 19 58 27Z M22 28Q48 22 74 28Q72 34 48 34Q24 34 22 28Z';
-const TOY_CAP = 'M35 30Q34 19 48 19Q62 19 61 30Z M33 30Q48 25 63 30Q66 31 69 34Q50 38 33 31Z';
 
 function Ferry() {
   return (
@@ -301,106 +298,7 @@ function Inn() {
   );
 }
 
-function Wedding() {
-  return (
-    <>
-      <Body cloth={C.sky} skin={S.pale} collar={C.cream} />
-      <path d="M28 58L70 100" stroke={INK} stroke-width="8.4" stroke-linecap="round" />
-      <path d="M28 58L70 100" stroke={C.rose} stroke-width="4.8" />
-      <path d="M48 78L42 90M48 78L54 90" stroke={C.rose} stroke-width="1.8" />
-      <path d={ell(42, 92, 3.4, 3.8) + ell(54, 92, 3.4, 3.8)} fill={C.silver} {...LINE} stroke-width="1.6" />
-      <Head kind="round" skin={S.pale}>
-        <Hair kind="bob" color={C.hair} />
-        <Face mouth="smile" cheek={C.blush} />
-        <path d={FEDORA} fill={C.violet} {...LINE} />
-        <path d="M55 23Q67 15 69 6Q62 11 54 22Z" fill={C.sky} {...LINE} stroke-width="1.6" />
-      </Head>
-    </>
-  );
-}
-
-function Clock() {
-  return (
-    <>
-      <Body cloth="#466069" skin={S.warm} collar={C.cream} />
-      <path d="M30 66Q34 72 38 72" {...THIN} stroke-width="1.2" />
-      <path d={ell(38, 80, 7.5)} fill={C.silver} {...LINE} stroke-width="1.8" />
-      <path d={ell(38, 80, 5)} {...THIN} fill={C.cream} stroke-width="1" />
-      <path d="M38 80V76.5M38 80H41" {...THIN} stroke-width="1.2" />
-      <Head kind="long" skin={S.warm}>
-        <Hair kind="wild" color={C.cream} />
-        <circle cx="53" cy="38" r="6" fill={C.glass} fill-opacity=".5" stroke={INK} stroke-width="2.4" />
-        <Face mouth="flat" brow="up" />
-        <path d="M58 43L64.5 49.5" stroke={INK} stroke-width="2.8" stroke-linecap="round" />
-      </Head>
-    </>
-  );
-}
-
-function Beach() {
-  return (
-    <>
-      <Body cloth={C.sky} skin={S.light} collar={C.cream} />
-      <path d={ell(58, 78, 10, 8)} fill="#f2c6b4" {...LINE} stroke-width="1.8" />
-      <path d="M58 78Q55 75 52 77Q51 82 56 83Q62 83 62 77Q62 72 56 72" {...THIN} stroke-width="1.5" />
-      <Head kind="round" skin={S.light}>
-        <Hair kind="crop" color={C.hair} />
-        <Face mouth="smile" brow="up" burnt />
-        <path d={STRAW_HAT} fill={C.straw} {...LINE} />
-        <path d="M38 25H58" stroke={C.rose} stroke-width="2.6" />
-      </Head>
-    </>
-  );
-}
-
-function Archivist() {
-  return (
-    <>
-      <Body cloth={C.slate} skin={S.mid} collar={C.cream} />
-      <path d="M39 40Q34 50 33 62" {...THIN} stroke-width="1.2" />
-      <path d="M56 68H81V75H56Z" fill={C.rose} {...LINE} stroke-width="1.8" />
-      <path d="M58 75H80V83H58Z" fill={C.blue} {...LINE} stroke-width="1.8" />
-      <path d="M55 83H81V91H55Z" fill={C.pine} {...LINE} stroke-width="1.8" />
-      <path d={ell(53, 94, 4.5, 3.4)} fill={S.mid} {...LINE} stroke-width="1.6" />
-      <circle cx="49" cy="92" r="1.2" fill={INK} />
-      <circle cx="51" cy="95" r="1.2" fill={INK} />
-      <Head kind="square" skin={S.mid}>
-        <Hair kind="bob" color={C.hair} />
-        <path d="M39 36H47.5V40H39ZM48.5 36H57V40H48.5ZM47.5 37H48.5" {...THIN} stroke-width="1.4" />
-        <Face mouth="flat" brow="stern" />
-      </Head>
-    </>
-  );
-}
-
-function Toy() {
-  return (
-    <>
-      <Body cloth={C.blue} skin={S.warm} collar="#ddeff6" />
-      <path d="M22 86H74V91H22Z" fill={C.blue} {...LINE} stroke-width="1.6" />
-      <circle cx="30" cy="94" r="3.4" fill={INK} />
-      <circle cx="66" cy="94" r="3.4" fill={INK} />
-      <path d="M32 84V88M38 84V88M52 84V88M58 84V88" stroke={INK} stroke-width="4.4" stroke-linecap="round" />
-      <path d="M32 84V88M38 84V88M52 84V88M58 84V88" stroke={C.cream} stroke-width="2" stroke-linecap="round" />
-      <path d="M28 66H60Q64 66 64 70V80Q64 84 58 84H32Q28 84 28 80Z" fill={C.cream} {...LINE} stroke-width="1.8" />
-      <path d="M30 60H52V68H30Z" fill={C.blue} {...LINE} stroke-width="1.4" />
-      <path d="M56 68L62 48L70 46L66 70Z" fill={C.cream} {...LINE} stroke-width="1.8" />
-      <path d="M58 66L62 46L66 42L68 48L64 66Z" fill={C.red} {...LINE} stroke-width="1.2" />
-      <path d="M66 46Q70 36 80 40L82 48Q78 52 70 52Z" fill={C.cream} {...LINE} stroke-width="1.8" />
-      <path d="M70 44L72 38L75 43" fill={C.cream} {...LINE} stroke-width="1.2" />
-      <path d="M77 45h.01" stroke={INK} stroke-width="2.2" stroke-linecap="round" />
-      <Head kind="round" skin={S.warm}>
-        <Hair kind="crop" color={C.auburn} />
-        <path d="M41 43h.01M44 44.5h.01M53 43h.01M56 44.5h.01M48.5 46h.01" stroke={C.brown} stroke-width="1.8" stroke-linecap="round" />
-        <Face mouth="smile" brow="up" />
-        <path d={TOY_CAP} fill={C.meadow} {...LINE} />
-        <path d="M42 21H50V27H42Z" fill={C.cream} stroke={INK} stroke-width="1.2" />
-      </Head>
-    </>
-  );
-}
-
-const PEOPLE = [Ferry, Baker, Bell, Widow, Salt, Soup, Florist, Pickle, Tea, Inn, Wedding, Clock, Beach, Archivist, Toy];
+const PEOPLE = [Ferry, Baker, Bell, Widow, Salt, Soup, Florist, Pickle, Tea, Inn];
 
 /** A tiny figure on a panorama map: bold flat shapes, one prop each, with a hat, hair or cap that fits the name. */
 export function CollectorPortrait({ id, size = 64 }: { id: number; size?: number }) {
