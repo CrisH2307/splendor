@@ -1,9 +1,9 @@
-import { CollectorPortrait, Dab, FormIcon, Icon, Landscape, Lettering, PotDrawing, SeamMark, Square } from '../art/index.tsx';
+import { CollectorPortrait, Dab, Icon, Landscape, Lettering, PotDrawing, SeamMark, Square } from '../art/index.tsx';
 import { SEAT_COLORS } from '../art/palette.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
 import { GOLD, SKETCHES } from '../engine/content.ts';
 import { isPleased, shortfall, type Player } from '../engine/game.ts';
-import { GLAZE_NAME, FORM_NAME, TIER_NAME, amounts, listOf, plural, potName } from './text.ts';
+import { GLAZE_NAME, TIER_NAME, listOf, plural, potName, amounts } from './text.ts';
 
 export const range = (n: number): number[] => Array.from({ length: Math.max(0, n) }, (_, i) => i);
 
@@ -11,11 +11,11 @@ export function Pennant({ seat }: { seat: number }) {
   return <span class="pennant" style={{ '--seat': SEAT_COLORS[seat] }} aria-hidden="true" />;
 }
 
-/** What this potter still pays for a sketch, glaze by glaze, after what whole pots have taught them. */
+/** What this potter pays for a sketch, glaze by glaze, after what their pots have taught them. */
 export const needs = (player: Player, sketch: number): number[] =>
   SKETCHES[sketch]!.cost.map((n, g) => Math.max(0, n - player.mastery[g]!));
 
-/** Could this potter load it now, and would it come out whole or mended? */
+/** Could this potter make it now with glaze alone, with gold, or not at all? */
 export function readiness(player: Player, sketch: number): 'whole' | 'mended' | null {
   const short = shortfall(player, sketch);
   return short === 0 ? 'whole' : short <= player.dabs[GOLD]! ? 'mended' : null;
@@ -26,7 +26,7 @@ export interface Rival {
   readonly name: string;
 }
 
-export const alsoLoad = (rivals: readonly Rival[]): string => `${listOf(rivals.map((r) => r.name))} can load it too.`;
+export const alsoMake = (rivals: readonly Rival[]): string => `${listOf(rivals.map((r) => r.name))} can make it too.`;
 
 /** The price. Each disc fills like a cup with what the potter already holds. */
 export function Price({ player, sketch }: { player: Player; sketch: number }) {
@@ -54,27 +54,42 @@ export function Shield({ renown }: { renown: number }) {
   return <span class="shield" aria-hidden="true"><Lettering text={`${renown}`} weight={11} /></span>;
 }
 
-export function SketchCard({ sketch, player, rivals = [], selected = false, onPick }: {
-  sketch: number; player: Player; rivals?: readonly Rival[]; selected?: boolean; onPick: () => void;
+/** A sketch as a postcard. A hidden one is known to nobody but its owner, so only its landscape shows. */
+export function SketchCard({ sketch, player, rivals = [], selected = false, hidden = false, onPick }: {
+  sketch: number; player: Player; rivals?: readonly Rival[]; selected?: boolean; hidden?: boolean; onPick: () => void;
 }) {
   const { tier, renown } = SKETCHES[sketch]!;
-  const ready = readiness(player, sketch);
-  const label = [
+  const ready = hidden ? null : readiness(player, sketch);
+  const label = hidden ? 'Unseen sketch.' : [
     `${potName(sketch)}, ${TIER_NAME(tier).toLowerCase()}, ${renown} renown.`,
     `Costs ${amounts(needs(player, sketch)) || 'nothing'}.`,
-    ready === 'whole' ? 'You can pay it.' : ready === 'mended' ? 'You can pay it with gold.' : '',
-    rivals.length > 0 ? alsoLoad(rivals) : '',
+    ready === 'whole' ? 'Can be made now.' : ready === 'mended' ? 'Can be made with gold.' : '',
+    rivals.length > 0 ? alsoMake(rivals) : '',
   ].filter(Boolean).join(' ');
   return (
     <div class="card-box">
-    <button type="button" class={`sketch${selected ? ' is-selected' : ''}`} aria-pressed={selected} aria-label={label} onClick={onPick}>
-      <span class="scene"><Landscape tier={tier} /><PotDrawing id={sketch} /></span>
-      {renown > 0 ? <Shield renown={renown} /> : null}
-      {ready ? <Ready how={ready} /> : null}
-      {rivals.length > 0 ? <span class="threats">{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)}</span> : null}
-      <span class="caption">{potName(sketch)}</span>
-      <Price player={player} sketch={sketch} />
-    </button>
+      <button type="button" class={`sketch${selected ? ' is-selected' : ''}${hidden ? ' is-hidden' : ''}`} aria-pressed={selected} aria-label={label} onClick={onPick}>
+        <span class="scene"><Landscape tier={tier} />{hidden ? null : <PotDrawing id={sketch} />}</span>
+        {renown > 0 && !hidden ? <Shield renown={renown} /> : null}
+        {ready ? <Ready how={ready} /> : null}
+        {rivals.length > 0 ? <span class="threats">{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)}</span> : null}
+        <span class="caption">{hidden ? 'Unseen' : potName(sketch)}</span>
+        {hidden ? null : <Price player={player} sketch={sketch} />}
+      </button>
+    </div>
+  );
+}
+
+/** The face-down pile of a row. Its top sketch is reserved unseen. */
+export function DeckCard({ tier, left, selected, onPick }: { tier: number; left: number; selected: boolean; onPick: () => void }) {
+  return (
+    <div class="card-box deck" data-deck={tier}>
+      <button type="button" class={`sketch pile${selected ? ' is-selected' : ''}`} aria-pressed={selected}
+        aria-label={`${TIER_NAME(tier)} sketches, ${plural(left, 'left', 'left')}. Reserve the top one unseen.`} onClick={onPick}>
+        <span class="scene"><Landscape tier={tier} /></span>
+        <span class="caption">{TIER_NAME(tier)}</span>
+        <span class="price">{left} left</span>
+      </button>
     </div>
   );
 }
@@ -90,7 +105,7 @@ export function PotShelf({ pots, seams, onPot }: { pots: readonly number[]; seam
   return (
     <ul class="shelf" aria-label={`${plural(pots.length, 'pot')} on the shelf`}>
       {pots.map((sketch, i) => {
-        const name = `${potName(sketch)}${seams[i]! > 0 ? ', mended' : ''}`;
+        const name = `${potName(sketch)}${seams[i]! > 0 ? ', paid with gold' : ''}`;
         return (
           <li key={i}>
             <button type="button" aria-label={name} title={name} onClick={() => onPot({ sketch, seams: seams[i]! })}><PotDrawing id={sketch} seams={seams[i]} /></button>
@@ -101,34 +116,29 @@ export function PotShelf({ pots, seams, onPot }: { pots: readonly number[]; seam
   );
 }
 
-/** A collector at their window. Each wish is one mark, filled once the potter has it. */
-export function CollectorCard({ id, player, rivals, pointed }: {
-  id: number; player: Player; rivals: readonly Rival[]; pointed: boolean;
+/** A collector at their window. Each pot they want is one mark, filled once the potter has it. When several come, one can be chosen. */
+export function CollectorCard({ id, player, rivals, pointed, choose }: {
+  id: number; player: Player; rivals: readonly Rival[]; pointed: boolean; choose?: () => void;
 }) {
   const c = COLLECTORS[id]!;
-  const wishes = [
-    ...c.glazes.flatMap((want, g) => range(want).map((i) => ({ key: `g${g}${i}`, done: i < player.mastery[g]!, mark: (done: boolean) => <Dab glaze={g} empty={!done} /> }))),
-    ...c.forms.flatMap((want, f) => range(want).map((i) => ({ key: `f${f}${i}`, done: i < player.forms[f]!, mark: () => <FormIcon form={f} /> }))),
-    ...range(c.mended).map((i) => ({ key: `m${i}`, done: i < player.mended, mark: (done: boolean) => <SeamMark empty={!done} /> })),
-  ];
-  const wants = listOf([
-    ...c.glazes.flatMap((want, g) => (want > 0 ? [`${plural(want, `whole ${GLAZE_NAME(g).toLowerCase()} pot`)}`] : [])),
-    ...c.forms.flatMap((want, f) => (want > 0 ? [plural(want, FORM_NAME(f).toLowerCase())] : [])),
-    ...(c.mended > 0 ? [plural(c.mended, 'mended pot')] : []),
-  ]);
+  const wants = listOf(c.wants.flatMap((want, g) => (want > 0 ? [plural(want, `${GLAZE_NAME(g).toLowerCase()} pot`)] : [])));
   const pleased = isPleased(c, player);
+  const Tag = choose ? 'button' : 'div';
   return (
     <li class="collector" data-collector={id} title={`${c.name} wants ${wants}`}>
-      <div class={`arch${pleased ? ' is-pleased' : ''}${pointed ? ' is-advised' : ''}`}>
-      <span class="sr-only">{`${c.name} brings ${c.renown} renown for ${wants}. ${pleased ? 'Will visit you at the next opening.' : ''}`}</span>
-      <span class="window" aria-hidden="true"><Square /><CollectorPortrait id={id} size={96} /></span>
-      <Shield renown={c.renown} />
-      {rivals.length > 0 ? <span class="threats" aria-hidden="true">{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)}</span> : null}
-      <span class="caption" aria-hidden="true">{c.name.replace(/^The /, '')}</span>
-      <span class="wishes" aria-hidden="true">
-        {pleased ? 'Will visit you' : wishes.map(({ key, done, mark }) => <span key={key} class={done ? 'is-done' : ''}>{mark(done)}</span>)}
-      </span>
-      </div>
+      <Tag type={choose ? 'button' : undefined} class={`arch${pleased ? ' is-pleased' : ''}${pointed ? ' is-advised' : ''}${choose ? ' is-choice' : ''}`}
+        onClick={choose} aria-label={choose ? `Let ${c.name} visit. ${c.renown} renown.` : undefined}>
+        <span class="sr-only">{`${c.name} brings ${c.renown} renown for ${wants}.${pleased ? ' Will visit.' : ''}`}</span>
+        <span class="window" aria-hidden="true"><Square /><CollectorPortrait id={id} size={96} /></span>
+        <Shield renown={c.renown} />
+        {rivals.length > 0 ? <span class="threats" aria-hidden="true">{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)}</span> : null}
+        <span class="caption" aria-hidden="true">{c.name.replace(/^The /, '')}</span>
+        <span class="wishes" aria-hidden="true">
+          {pleased ? 'Will visit' : c.wants.map((want, g) => (want === 0 ? null : (
+            <span class="wish" key={g}>{range(want).map((i) => <Dab key={i} glaze={g} empty={i >= player.mastery[g]!} />)}</span>
+          )))}
+        </span>
+      </Tag>
     </li>
   );
 }
