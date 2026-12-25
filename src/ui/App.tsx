@@ -34,6 +34,8 @@ const store: KeyValue = {
 
 const NOTHING: ReadonlySet<number> = new Set();
 const randomSeed = (): number => Math.floor(Math.random() * 0x100000000);
+/** Above everything, an open plate too. */
+const raise = (el: HTMLElement | null) => el?.showPopover?.();
 const taskOf = (at: number): string => `Puzzle ${at + 1} of ${PUZZLES.length}. Find your best move.`;
 
 /** A switch the browser remembers. */
@@ -471,7 +473,7 @@ export function App() {
         />
       ) : null}
 
-      <div role="status">{notice && !inTown ? <p class="notice plate">{notice}</p> : null}</div>
+      <div role="status">{notice && !inTown ? <p class="notice plate" key={notice} popover="manual" ref={raise}>{notice}</p> : null}</div>
     </div>
   );
 }
