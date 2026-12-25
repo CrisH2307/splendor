@@ -60,9 +60,9 @@ export function Table(p: TableProps) {
   const jarPointed = (g: number) => (p.point === 'jars' || /^jars?:(.+)/.exec(p.point ?? '')?.[1]!.split(',').includes(`${g}`) ? ' is-advised' : '');
   const others = (test: (player: Player) => boolean) =>
     game.players.flatMap((other, seat) => (seat !== viewSeat && test(other) ? [{ seat, name: seatName(session.seats, seat) }] : []));
-  /** A small flag of everybody who just took something from here. */
-  const traces = (kind: Mark['kind'], index: number) => {
-    const seats = p.marks.filter((m) => m.kind === kind && m.index === index).map((m) => m.seat);
+  /** A small flag of everybody who just took dabs from a jar. */
+  const traces = (g: number) => {
+    const seats = p.marks.filter((m) => m.glaze === g).map((m) => m.seat);
     return seats.length > 0 ? <span class="traces">{seats.map((seat) => <Pennant key={seat} seat={seat} />)}</span> : null;
   };
 
@@ -145,7 +145,6 @@ export function Table(p: TableProps) {
                     <div class={`slot${pointed(`slot:${slot}`)}`} key={sketch} data-slot={slot} style={{ '--i': slot }}>
                       <SketchCard sketch={sketch} player={me} rivals={rivals} selected={selected}
                         onPick={() => p.pick(selected ? null : { sketch })} />
-                      {traces('slot', slot)}
                       {selected ? <Deal {...p} card={{ sketch }} make={MAKE + slot} reserve={RESERVE + slot} rivals={rivals} /> : null}
                     </div>
                   );
@@ -169,7 +168,7 @@ export function Table(p: TableProps) {
               aria-label={`${count} ${glaze}. ${open ? 'Add a dab.' : closed ?? ''}`}>
               <Pile glaze={g} count={count} most={RULES.dabs[game.players.length]!} />
               <span class="jar-text"><span class="bump" key={count}><Lettering text={`${count}`} weight={11} /></span><span>{GLAZE_NAME(g)}</span></span>
-              {traces('jar', g)}
+              {traces(g)}
             </button>
           );
         })}

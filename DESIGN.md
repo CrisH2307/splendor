@@ -151,7 +151,7 @@ shared by the drawings, the 3D pots and the page. Import them, do not copy them.
   `ON_GLAZE` says whether ink or white is read on it. The weakest pair has a contrast of 5 to 1.
 - **Four seats**: pink, teal, violet, orange. All are far from every glaze and from gold. A seat colour fills the plate
   of the potter whose turn it is, darkened to 82 percent so that white text stays readable. A small flag in it hangs
-  where a rival just took something, until you act.
+  on a jar that a rival just took dabs from, until you act.
 - **Land colours** live in `src/scene/seasons.ts`. They belong to the painting, and to the plain hillside that stands in
   where 3D cannot be drawn. They follow the calendar: white orchards in spring, deep green in summer, rust in autumn,
   snow in winter. The sky, the walls, the kiln and the road of gold are the same all year.
@@ -217,7 +217,7 @@ kiln, the pots, the fire and the smoke are live on top of it.
 - **Signs** are boards with a point. They point at what they name.
 - **Collectors** look out of arched windows, so nobody takes them for a sketch.
 - **Shields** hold renown: ink, flat on top, with a point below.
-- **Pennants** are the seats. A pennant hangs on a name, over a pot in the kiln, and where a rival just took something.
+- **Pennants** are the seats. A pennant hangs on a name, over a pot in the kiln, and on a jar that a rival just took dabs from.
 - **Two families of signs**, and they are never mixed. A number in the shape of a glaze is something to pay: dabs. A number
   on a small plate, with the shape beside it, is about pots: how many somebody has, what a collector wants, and what is
   taken off a price.

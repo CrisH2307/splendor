@@ -1,11 +1,10 @@
 import { glazesOf, type Game } from '../engine/game.ts';
 import { BACK, PASS, readMove } from '../engine/moves.ts';
 
-/** A place on the table that a rival's move changed. */
+/** A jar that a rival took dabs from. */
 export interface Mark {
   readonly seat: number;
-  readonly kind: 'jar' | 'slot';
-  readonly index: number;
+  readonly glaze: number;
 }
 
 /** A move, and the table as it was before. */
@@ -21,14 +20,11 @@ export function deedsAt(frames: readonly Game[], moves: readonly number[], at: n
   return done;
 }
 
-/** What changed on the table between two positions, the newest last. */
+/** Who took from which jar between two positions, the newest last. */
 export function marksBetween(frames: readonly Game[], moves: readonly number[], from: number, to: number): Mark[] {
   const marks: Mark[] = [];
   for (let i = from; i < to; i++) {
-    const info = readMove(moves[i]!);
-    const seat = frames[i]!.seat;
-    if (info.kind === 'take') for (const glaze of new Set(glazesOf(frames[i]!, moves[i]!))) marks.push({ seat, kind: 'jar', index: glaze });
-    if (info.kind === 'reserve' || info.kind === 'make') marks.push({ seat, kind: 'slot', index: info.slot });
+    if (readMove(moves[i]!).kind === 'take') for (const glaze of new Set(glazesOf(frames[i]!, moves[i]!))) marks.push({ seat: frames[i]!.seat, glaze });
   }
   return marks;
 }

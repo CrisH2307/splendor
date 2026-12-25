@@ -182,7 +182,7 @@ export function HelpPlate({ onClose }: { onClose: () => void }) {
             <li><Ready how="mended" /> You can make it now if gold helps out</li>
             <li><Tag glaze={1}>2</Tag> A potter has made 2 cobalt pots, so cobalt costs them 2 dabs less</li>
             <li><Tag glaze={3}>1<small>/4</small></Tag> A collector wants 4 tenmoku pots, and you have 1</li>
-            <li><span><Pennant seat={1} /> <Pennant seat={2} /></span> A rival just took something from here</li>
+            <li><span><Pennant seat={1} /> <Pennant seat={2} /></span> A rival just took dabs from this jar</li>
           </ul>
         </div>
         <h3>The glazes</h3>
