@@ -6,7 +6,7 @@ game by playing against itself. What it looks at was chosen by hand. What to mak
 ## The game as a problem
 
 - 2 to 4 potters, and everybody wants to win alone.
-- A turn offers 18 choices on average, and in 750 games never more than 40. A game for two takes about 57 turns.
+- A turn offers 19 choices on average, and in 750 games never more than 41. A game for two takes about 58 turns.
 - The table is open. Only the order of the decks is hidden, and the sketches somebody reserved unseen.
 
 ## The network
@@ -61,8 +61,10 @@ own guess is the pull: a move that seems 5 points worse than another gets about 
 | Elder | up to 3,000 rounds or 1.5 seconds | plays its best |
 
 A mistake is a little noise on every move's value, so a weak rival picks a slightly worse move often and
-an awful one almost never. The size of the noise and the number of rounds were set by letting the levels
-play each other until every step was about as high as the last.
+an awful one almost never. All reservations share the same noise. At the start half of all legal moves reserve a
+sketch, and an apprentice who misjudged each of them alone did so in 45 percent of its first four turns. Hardly any
+gold was left for the others. Now it is about 20 percent, as with a master. The size of the noise and the number of
+rounds were set by letting the levels play each other until every step was about as high as the last.
 
 | Match, 2 seats | Wins | Games |
 |---|---|---|
