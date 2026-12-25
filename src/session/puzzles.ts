@@ -1,5 +1,5 @@
 import { legalMoves, type Game } from '../engine/game.ts';
-import { decode } from './code.ts';
+import { decode, states } from './code.ts';
 import type { Puzzle } from './puzzles.data.ts';
 import { PERSON, type Seat, type Session } from './session.ts';
 
@@ -8,8 +8,9 @@ export const idOf = ({ code }: Puzzle): string => code.slice(0, 8);
 
 /** The puzzle as a game. The potter whose turn it is sits at this screen, and the strongest rivals follow in the order of `names`. */
 export function puzzleSession({ code }: Puzzle, names: readonly string[]): Session {
-  const { seats, seed, moves } = decode(code);
-  const me = moves.length % seats;
+  const record = decode(code);
+  const { seats, seed, moves } = record;
+  const me = states(record).at(-1)!.seat;
   return {
     seats: Array.from({ length: seats }, (_, seat): Seat =>
       (seat === me ? PERSON : { kind: 'computer', level: 'elder', name: names[(seat - me + seats) % seats - 1]! })),
