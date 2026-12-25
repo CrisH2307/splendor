@@ -368,7 +368,7 @@ function Workshop(p: TableProps & { me: Player; hand: Hand; aim: number | null; 
         })}
       </ul>
 
-      <p class="line" aria-live="polite">{visiting ? `This is ${name}'s workshop.` : lineOf(p, hand, p.aim)}</p>
+      <p class="line" aria-live="polite">{visiting ? `You see the table as ${name} does.` : lineOf(p, hand, p.aim)}</p>
       {visiting
         ? <button type="button" class="take" onClick={() => p.look(p.homeSeat)}>Back to mine</button>
         : <button type="button" class="primary take" disabled={move === undefined || !legal.has(move)} onClick={() => p.act(move!)}>{passing ? 'Pass' : 'Take'}</button>}
