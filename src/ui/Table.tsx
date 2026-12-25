@@ -2,7 +2,6 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Dab, GlazeJar, Icon, KilnDrawing, Lettering, Wordmark } from '../art/index.tsx';
 import { SEAT_COLORS } from '../art/palette.ts';
-import { COLLECTORS } from '../engine/collectors.ts';
 import { GOLD, SKETCHES } from '../engine/content.ts';
 import { EMPTY, RULES, SLOT_TIER, canMake, held, isPleased, price, shortfall, type Game, type Player } from '../engine/game.ts';
 import { BACK, MAKE, MAKE_RESERVED, PASS, RESERVE, RESERVE_TOP, WELCOME } from '../engine/moves.ts';
@@ -112,7 +111,6 @@ export function Table(p: TableProps) {
           <ul class="people" aria-label="Collectors in town">
             {game.collectors.map((id, i) => (
               <CollectorCard key={id} id={id} pointed={p.point === `collector:${id}` || p.point === `visitor:${i}`} player={me}
-                rivals={others((other) => isPleased(COLLECTORS[id]!, other))}
                 choose={choosing && legal.has(WELCOME + i) ? () => p.act(WELCOME + i) : undefined} />
             ))}
           </ul>

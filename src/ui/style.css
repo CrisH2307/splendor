@@ -243,8 +243,8 @@ button.quiet { border-color: transparent; background: transparent; }
 .deal-close { position: absolute; top: 8px; right: 8px; width: 42px; padding: 0; }
 
 /* Collectors look out of arched windows, so nobody takes them for a sketch. */
-.people { grid-area: people; justify-self: end; display: flex; gap: 9px; align-items: start; }
-.collector { width: calc(var(--card-w) * 0.87); height: calc(var(--card-h) * 0.97); container-type: inline-size; }
+.people { grid-area: people; display: flex; justify-content: flex-end; gap: 9px; align-items: start; min-width: 0; }
+.collector { flex: 0 1 calc(var(--card-w) * 0.87); min-width: 0; height: 100%; container-type: inline-size; }
 button.arch { width: 100%; min-height: 0; padding: 5px; border: 0; font-weight: inherit; }
 button.arch.is-choice { cursor: pointer; outline: 3px dashed var(--ink); outline-offset: 3px; }
 button.arch.is-choice:hover { translate: 0 -3px; background: #fff; }
@@ -259,11 +259,10 @@ button.arch.is-choice:hover { translate: 0 -3px; background: #fff; }
 .arch .window > :last-child { position: absolute; inset: auto 0 -1px 50%; width: auto; height: 88%; translate: -50% 0; }
 .arch .caption { font-size: clamp(11.5px, 10.6cqi, 15px); font-weight: 650; }
 .arch .shield { left: 50%; translate: -50% 0; }
-.wishes { --mark: clamp(12px, 12cqi, 21px); display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 2px 7px; min-height: 18px; font-size: clamp(11px, 10.6cqi, 14px); font-weight: 700; }
-.wish { display: flex; gap: 2px; }
-.wish svg { width: var(--mark); height: var(--mark); }
-.wish svg:has(circle[fill='none']) { opacity: 0.55; }
-.is-pleased .wishes { padding: 0 6px; background: var(--ink); color: #fff; border-radius: 4px; }
+@container (max-width: 100px) { .arch .caption { display: grid; place-content: center; min-height: 2.1em; font-size: 11.5px; line-height: 1.05; white-space: normal; } }
+.wishes { display: flex; justify-content: center; gap: 4px; }
+.wishes .tag { --tag: clamp(13px, 14cqi, 18px); flex: 0 1 34cqi; min-width: 0; flex-direction: column; gap: 2px; padding: 4px 0 3px; }
+.is-pleased .wishes { outline: 3px solid var(--brick); outline-offset: 1px; border-radius: 5px; }
 
 .kiln { grid-area: kiln; position: relative; min-height: 0; pointer-events: none; container-type: inline-size; }
 .kiln > * { pointer-events: auto; }

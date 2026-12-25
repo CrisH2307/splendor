@@ -123,29 +123,24 @@ export function PotShelf({ pots, seams, onPot }: { pots: readonly number[]; seam
   );
 }
 
-/** A collector at their window. Each pot they want is one mark, filled once the potter has it. When several come, one can be chosen. */
-export function CollectorCard({ id, player, rivals, pointed, choose }: {
-  id: number; player: Player; rivals: readonly Rival[]; pointed: boolean; choose?: () => void;
-}) {
+/** A collector at their window, with the pots they want and how many of them are made. When several come, one can be chosen. */
+export function CollectorCard({ id, player, pointed, choose }: { id: number; player: Player; pointed: boolean; choose?: () => void }) {
   const c = COLLECTORS[id]!;
   const wants = listOf(c.wants.flatMap((want, g) => (want > 0 ? [plural(want, `${GLAZE_NAME(g).toLowerCase()} pot`)] : [])));
   const pleased = isPleased(c, player);
-  const Tag = choose ? 'button' : 'div';
+  const Box = choose ? 'button' : 'div';
   return (
     <li class="collector" data-collector={id} title={`${c.name} wants ${wants}`}>
-      <Tag type={choose ? 'button' : undefined} class={`arch${pleased ? ' is-pleased' : ''}${pointed ? ' is-advised' : ''}${choose ? ' is-choice' : ''}`}
+      <Box type={choose ? 'button' : undefined} class={`arch${pleased ? ' is-pleased' : ''}${pointed ? ' is-advised' : ''}${choose ? ' is-choice' : ''}`}
         onClick={choose} aria-label={choose ? `Let ${c.name} visit. ${c.renown} renown.` : undefined}>
         <span class="sr-only">{`${c.name} brings ${c.renown} renown for ${wants}.${pleased ? ' Will visit.' : ''}`}</span>
         <span class="window" aria-hidden="true"><Square /><CollectorPortrait id={id} size={96} /></span>
         <Shield renown={c.renown} />
-        {rivals.length > 0 ? <span class="threats" aria-hidden="true">{rivals.map(({ seat }) => <Pennant key={seat} seat={seat} />)}</span> : null}
         <span class="caption" aria-hidden="true">{c.name.replace(/^The /, '')}</span>
         <span class="wishes" aria-hidden="true">
-          {pleased ? 'Will visit' : c.wants.map((want, g) => (want === 0 ? null : (
-            <span class="wish" key={g}>{range(want).map((i) => <Dab key={i} glaze={g} empty={i >= player.mastery[g]!} />)}</span>
-          )))}
+          {c.wants.map((want, g) => (want === 0 ? null : <Tag key={g} glaze={g} met={player.mastery[g]! >= want}>{Math.min(want, player.mastery[g]!)}<small>/{want}</small></Tag>))}
         </span>
-      </Tag>
+      </Box>
     </li>
   );
 }
