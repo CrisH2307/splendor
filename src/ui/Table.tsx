@@ -231,11 +231,11 @@ function PotterPlate({ seat, session, game, deeds, resting, viewSeat, look, poin
   const last = deeds[seat];
   return (
     <button type="button" class={`potter${active ? ' is-active' : ''}${point === `potter:${seat}` ? ' is-advised' : ''}`} style={{ ...seatStyle(seat), '--share': Math.min(1, player.renown / RULES.target) }}
-      aria-pressed={viewSeat === seat} data-potter={seat} title={`Look at ${isYou(session.seats, seat) ? 'your' : `${name}'s`} workshop`} onClick={() => look(seat)}>
+      aria-pressed={viewSeat === seat} data-potter={seat} title={`${name} ${isYou(session.seats, seat) ? 'have' : 'has'} ${amounts(player.dabs) || 'no dabs'}. Look at the workshop.`} onClick={() => look(seat)}>
       <span class="potter-name"><Pennant seat={seat} /><b>{name}</b></span>
       <span class="potter-now">{active ? (over ? 'Winner' : chair.kind === 'computer' ? 'Thinking' : 'Your turn') : last ? <DeedSigns {...last} /> : chair.kind === 'computer' ? cap(chair.level) : ''}</span>
       <span class="potter-tags" aria-hidden="true">{player.mastery.map((n, g) => <Tag key={g} glaze={g} off={n === 0}>{n}</Tag>)}</span>
-      <span class="sr-only">{`${player.renown} of ${RULES.target} renown. ${player.pots.length > 0 ? `Pots: ${amounts(player.mastery)}` : 'No pots yet'}.`}</span>
+      <span class="sr-only">{`${player.renown} of ${RULES.target} renown. ${player.pots.length > 0 ? `Pots: ${amounts(player.mastery)}` : 'No pots yet'}. Dabs: ${amounts(player.dabs) || 'none'}.`}</span>
       <span class="potter-renown bump" key={player.renown} aria-hidden="true"><Lettering text={`${player.renown}`} weight={11} /><small>/{RULES.target}</small></span>
     </button>
   );
