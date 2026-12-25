@@ -11,19 +11,23 @@ export interface Tones {
 }
 
 /**
- * Same order as GLAZES. The five bodies also go from light to dark (shino, celadon,
- * cobalt, oxblood, tenmoku), so they stay apart without any hue.
+ * Same order as GLAZES: green, blue, red, black and white, as far apart as they go. The five bodies also go from light
+ * to dark (shino, celadon, cobalt, oxblood, tenmoku), so they stay apart without any hue.
  */
 export const GLAZE_TONES: readonly Tones[] = [
-  { thin: '#c9dccf', body: '#8db5a0', pool: '#4c7f6e', light: '#e8f5ee', line: '#3f7362' },
-  { thin: '#93b5e6', body: '#2f60b4', pool: '#16336b', light: '#d6e5fb', line: '#1d4488' },
-  { thin: '#cd6a5b', body: '#8f1f2b', pool: '#4a0a12', light: '#f2ada0', line: '#7a1420' },
-  { thin: '#a8622f', body: '#3b251c', pool: '#170e0b', light: '#cf8f5a', line: '#2a1912' },
-  { thin: '#eec39d', body: '#f3ecdf', pool: '#d8cbb4', light: '#ffffff', line: '#8f7a55' },
+  { thin: '#b5e0c9', body: '#52ad84', pool: '#2a6d52', light: '#e6f7ee', line: '#1f5a43' },
+  { thin: '#93b9f2', body: '#2c64ca', pool: '#14326f', light: '#d6e5fb', line: '#163a80' },
+  { thin: '#dd6f60', body: '#a51b28', pool: '#54090f', light: '#f7b3a7', line: '#6a0e18' },
+  { thin: '#b0662f', body: '#2e2019', pool: '#140c09', light: '#d7965f', line: '#1c120d' },
+  { thin: '#f0c096', body: '#f9f4eb', pool: '#d8cbb4', light: '#ffffff', line: '#7d6845' },
 ];
 
 /** Gold is for repair and for nothing else on screen. */
-export const GOLD_TONES: Tones = { thin: '#f0bd4c', body: '#d99a1c', pool: '#8f5e08', light: '#fbe3a2', line: '#8f5e08' };
+export const GOLD_TONES: Tones = { thin: '#f5c65a', body: '#e3a71f', pool: '#8f5e08', light: '#fde7ad', line: '#8f5e08' };
+
+const INK = '#14323b';
+/** What can be read on each glaze, and then on gold. */
+export const ON_GLAZE: readonly string[] = [INK, '#ffffff', '#ffffff', '#ffffff', INK, INK];
 
 /** Same order as TIERS. */
 export const CLAY: readonly string[] = ['#c0673f', '#a38b70', '#f4f2ec'];
