@@ -112,18 +112,18 @@ for two, and as many for four, every chance the network gave was compared with w
 
 | It said, 2 seats | It came true | It said, 4 seats | It came true |
 |---|---|---|---|
-| 3.2% | 3.1% | 4.0% | 2.3% |
-| 15.2% | 15.1% | 15.5% | 13.1% |
-| 25.3% | 24.5% | 24.8% | 24.8% |
-| 35.4% | 34.5% | 34.2% | 36.5% |
-| 46.0% | 45.5% | 44.4% | 47.6% |
-| 54.0% | 54.5% | 54.5% | 58.3% |
-| 64.6% | 65.5% | 64.6% | 68.8% |
-| 74.7% | 75.5% | 74.7% | 79.3% |
-| 84.8% | 84.9% | 84.8% | 89.0% |
-| 96.8% | 96.9% | 96.7% | 98.5% |
+| 3.2% | 2.7% | 4.1% | 2.5% |
+| 15.2% | 14.9% | 15.6% | 14.0% |
+| 25.3% | 25.3% | 24.8% | 24.9% |
+| 35.4% | 35.4% | 34.1% | 35.7% |
+| 46.0% | 45.8% | 44.4% | 46.5% |
+| 54.0% | 54.2% | 54.5% | 57.1% |
+| 64.6% | 64.6% | 64.6% | 68.0% |
+| 74.7% | 74.7% | 74.7% | 77.9% |
+| 84.8% | 85.1% | 84.8% | 88.8% |
+| 96.8% | 97.3% | 96.7% | 98.4% |
 
-For two it is right to within one point. For four it is too careful with a leader: who is told 75 percent wins 79 games
+For two it is right to within one point. For four it is too careful with a leader: who is told 75 percent wins 78 games
 out of 100.
 
 ## The coach
@@ -145,8 +145,8 @@ points, the gold 24, and that you are only one dab away from the vase yourself 2
 To ask what helps this move and not the others comes from work on explaining chess programs [9]. Taking
 things off the board to see what each one is worth has been tried in chess as well [10].
 
-In 300 positions from whole games a reason decided 83 times. In the others several moves are about equally good. When
-the coach looked ten times as long, 60 of these 83 reasons still counted, and 82 were the heaviest one or within 5
+In 300 positions from whole games a reason decided 87 times. In the others several moves are about equally good. When
+the coach looked ten times as long, 69 of these 87 reasons still counted, and 86 were the heaviest one or within 5
 points of it.
 
 ```bash
@@ -155,9 +155,11 @@ node tools/reasons.ts
 
 After a game the coach takes a quick look at every turn a person played, then a long look at the worst
 ones. It only speaks up when another move was at least 6 points better. The reason it gives is the one that
-sets this move apart from the one that was played. To check it, both moves of 20
-such turns from the games of an apprentice were played to the end 200 times each. The move of the coach won more often 19
-times, and once both were equal. But the coach promises a little too much: 12 points on average, and 9 came out.
+sets this move apart from the one that was played.
+
+To check it, both moves of 76 such turns from the games of an apprentice were played to the end 200 times each. The
+move of the coach won more often in 67 of them. In the other nine the two were at most 5 points apart. But the coach
+promises too much: 15 points on average, and 10 came out.
 
 When the game is lost, the coach also looks for two habits that lose games again and again. What habits cost was
 measured, for beginners and for masters: [Playing well](PLAY.md).
