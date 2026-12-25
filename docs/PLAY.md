@@ -1,10 +1,14 @@
 # Playing well
 
-What wins a game of Goldseam? To find out, one player gets a habit, such as never pinning a sketch, and plays
-thousands of games against rivals without it. The games it no longer wins are the price of the habit.
+What wins a game of Goldseam? To find out, one player gets a habit, such as never reserving a sketch, and plays
+hundreds of games against rivals without it. The games it no longer wins are the price of the habit.
 
 ```bash
 node tools/habits.ts
+```
+
+```bash
+node tools/habits.ts --simple
 ```
 
 ## What a habit costs
@@ -14,107 +18,86 @@ potters never have it.
 
 - The master is the third of the [four rivals](AI.md#the-four-rivals) and meets two other masters. An even
   share would be 33 percent.
-- The beginner follows two simple rules: load the best pot you can pay for, and if there is none, gather for
+- The beginner follows two simple rules: make the best pot you can pay for, and if there is none, take dabs for
   the closest good one. It meets two apprentices. These are also the rivals of your first game.
 
-<img src="pictures/habits.svg" alt="Games won out of 100 with each of twelve habits, by a master among masters and by a beginner among apprentices.">
+<img src="pictures/habits.svg" alt="Games won out of 100 with each of fourteen habits, by a master among masters and by a beginner among apprentices.">
 
 | Habit | A master wins | A beginner wins |
 |---|---|---|
-| None | 33.9% | 63.0% |
-| Never pays with gold | 3.0% | 60.0% |
-| Loads a pot whenever it can | 3.2% | as always |
-| Never makes porcelain | 4.3% | 45.6% |
-| Never pins a sketch | 12.1% | 63.5% |
-| Leaves the opening of the kiln to others | 13.9% | 52.9% |
-| Always takes the most glaze | 14.5% | 42.1% |
-| Does not see the collectors | 19.3% | - |
-| Pins whenever it can | 21.5% | 32.0% |
-| Does not see what the rivals hold | 21.8% | - |
-| Opens the kiln whenever it can | 22.1% | as always |
-| Loads only pots with 3 renown or more | 23.6% | 73.3% |
-| Loads only pots with 2 renown or more | 27.0% | 74.7% |
-| Never mends earthenware | 29.2% | 65.6% |
-| Loads only pots with renown | 30.3% | 73.5% |
+| None | 32.2% | 51.5% |
+| Never makes earthenware | 1.2% | 13.7% |
+| Never pays with gold | 2.2% | 40.9% |
+| Makes a pot whenever it can | 5.7% | 51.7% |
+| Never makes stoneware | 10.6% | 33.8% |
+| Takes two alike whenever it can | 13.2% | 28.4% |
+| Never reserves | 13.3% | 55.3% |
+| Never makes porcelain | 13.4% | 47.3% |
+| Reserves whenever it can | 17.0% | 29.7% |
+| Does not see the collectors | 17.6% | - |
+| Makes only pots with 3 renown or more | 19.2% | 32.7% |
+| Does not see what rivals hold | 23.4% | - |
+| Makes only pots with 2 renown or more | 23.6% | 35.6% |
+| Makes only pots with renown | 26.5% | 32.8% |
+| Never takes two alike | 29.7% | 58.4% |
 
-Who loads only some pots does so as long as three more dabs fit on the bench. Each number comes from 2,100
-games of the master or 3,000 of the beginner, and 95 times out of 100 the truth is less than 2 points away.
+Who makes only some pots does so as long as three more dabs fit on the bench. Each number comes from 900 games
+of the master or 1,500 of the beginner, and 95 times out of 100 the truth is about 3 points away or less.
 Two rows have no number because the beginner never looks at collectors or rivals.
 
 ## What helps everybody
 
-**Save for a bigger pot.** The most natural thing is to load a pot as soon as you can pay for it, and hardly
-anything costs more: a master who does so wins 3 games out of 100 and not 34. The beginner always does it.
-When it stops loading pots without renown, it wins 74 games out of 100 and not 63. The masters load such a pot
-in one case out of four in their first three turns, and later in one out of nine.
+**Start with earthenware.** These small pots bring hardly any renown, but every one makes its glaze cheaper for
+the rest of the game. A master makes 9 of them and 4 bigger ones. Without earthenware a master wins 1 game
+in 100 and not 32, and the beginner 14 and not 52.
 
-**Do not leave the opening to the others.** Whoever fills the last spot decides when all pots come home. Never
-doing it costs a master 59 percent of the wins, and the beginner 16. Doing it at every chance is not right
-either: that costs a master 35 percent.
+**Do not wait for renown.** Leaving out the pots that bring none looks clever. It costs the beginner a third of
+the wins, and a master between a fifth and two fifths.
 
-**Take the glaze you need.** The fullest jar looks like a bargain. Taking it every time costs a master 57
-percent of the wins, and the beginner 33.
+**Take three different dabs.** Two alike is one dab less. A beginner who takes two alike whenever it can wins 28
+games in 100 and not 52. One who never does it even wins 58. Masters do it about once in five games.
+
+**Do not skip stoneware.** Without it the beginner wins 34 games in 100, and a master 11.
 
 ## What helps only when you know why
 
-Masters pin 4 sketches in a game and mend 3 pots with gold, and without that they are lost. So should a
-beginner pin more? No. When the beginner never pins, it wins as often as before, and without gold it wins 3
-games in 100 fewer. When it pins whenever it can, it wins half as often. A pin costs a turn. It pays when you
-know what the gold is for, or whom you keep from a pot.
+**Reserving.** Masters reserve 4 sketches in a game. Without that they win 13 games in 100 and not 32. So should a
+beginner reserve more? No. When the beginner never reserves, it wins as often as before (55), and when it
+reserves whenever it can, it wins 30. A reserved sketch costs a turn. It pays when you know what the gold is for,
+or whom you keep from a pot.
 
-That is why the game never says "pin more". It shows you single pins that are worth their turn, and says why.
+**Not making a pot.** The beginner makes every pot it can pay for, and that is fine. A master who does so
+wins 6 games in 100. It ends with 17 pots, but with only 9 renown, because the dabs went into small ones.
+
+**Porcelain.** The beginner hardly misses it (47 without). A master without it wins 13.
+
+That is why the game never says "reserve more". It shows you single turns on which it is right, and says why.
 Copying what strong players do most is not the way to become one.
 
 ## What each rival does
 
 | For one potter at a table for three | Apprentice | Journeyman | Master |
 |---|---|---|---|
-| Turns | 25.3 | 20.7 | 19.8 |
-| Times glaze was taken | 12.5 | 9.9 | 9.3 |
-| Dabs each time | 3.1 | 3.6 | 3.9 |
-| Sketches pinned | 4.6 | 4.5 | 4.3 |
-| Pots | 7.9 | 6.3 | 6.2 |
-| Mended pots | 2.9 | 3.0 | 2.8 |
-| Pots of porcelain | 0.8 | 1.2 | 1.8 |
-| Openings of the kiln | 2.0 | 1.6 | 1.5 |
-| Visits | 1.0 | 0.7 | 0.8 |
-| Renown at the end | 13.9 | 14.6 | 17.5 |
+| Turns | 30.4 | 27.5 | 27.0 |
+| Times dabs were taken | 11.7 | 10.4 | 10.1 |
+| Two alike | 1.1 | 0.6 | 0.2 |
+| Sketches reserved | 4.7 | 4.5 | 4.2 |
+| Dabs given back | 2.7 | 1.5 | 0.8 |
+| Pots of earthenware | 10.4 | 9.0 | 8.6 |
+| Pots of stoneware | 3.0 | 3.0 | 3.2 |
+| Pots of porcelain | 0.6 | 0.7 | 0.9 |
+| Pots paid with gold | 2.8 | 3.1 | 3.1 |
+| Visits | 0.7 | 0.6 | 0.8 |
+| Renown at the end | 10.7 | 10.9 | 12.5 |
 
-Stronger rivals make fewer pots, and more of them are porcelain. They take glaze less often, and more of it.
-
-## With two and four potters
-
-| Habit of a master | 2 potters | 3 potters | 4 potters |
-|---|---|---|---|
-| None | 51.6% | 33.9% | 24.8% |
-| Never pays with gold | 12.3% | 3.0% | 2.5% |
-| Loads a pot whenever it can | 3.9% | 3.2% | 2.7% |
-| Never makes porcelain | 14.2% | 4.3% | 2.2% |
-| Never pins a sketch | 18.1% | 12.1% | 6.9% |
-| Leaves the opening of the kiln to others | 17.5% | 13.9% | 12.1% |
-| Always takes the most glaze | 20.4% | 14.5% | 10.7% |
-| Does not see the collectors | 28.4% | 19.3% | 13.3% |
-| Pins whenever it can | 17.3% | 21.5% | 15.7% |
-| Does not see what the rivals hold | 21.0% | 21.8% | 21.1% |
-| Opens the kiln whenever it can | 33.8% | 22.1% | 21.2% |
-| Loads only pots with 3 renown or more | 37.8% | 23.6% | 18.7% |
-| Loads only pots with 2 renown or more | 41.0% | 27.0% | 21.4% |
-| Never mends earthenware | 46.2% | 29.2% | 19.4% |
-| Loads only pots with renown | 40.9% | 30.3% | 22.3% |
-
-These are 1,000 games for each number with two and with four potters, good to 3 points. The order changes
-little. What changes is how much it matters to look at the others. Who does not see what the rivals hold loses
-59 percent of the wins against one rival, 36 against two and 15 against three.
-
-For the beginner it is the same story. Waiting for pots with renown lifts it from 66 to 78 wins in 100 against
-one apprentice, and from 63 to 73 against three. Never pinning changes nothing worth naming (65 and 61).
+Each level plays against its own kind. Stronger rivals need fewer turns, take two alike less often, give back
+less, and make fewer small pots and more of porcelain.
 
 ## Where the game uses this
 
 - The help has four lines about playing well. All four are measured here.
-- In your first game a tip tells you to save, when all you can pay for is a pot without renown.
-- After a lost game the coach tells you when you loaded a pot at more than four out of five chances, or made
-  no porcelain. Of 1,000 lost games of masters, 2 show the first and 93 the second.
+- After a lost game the coach tells you when you took two alike three times or more, or made fewer than four
+  pots of earthenware. Masters hardly ever do either.
 
 ## How far to trust this
 
