@@ -270,25 +270,24 @@ button.arch.is-choice:hover { translate: 0 -3px; background: #fff; }
 .message:not(:has(button)) { pointer-events: none; }
 @container (max-width: 505px) { .message { top: 56px; } }
 
-/* Five jars and the gold, together as wide as the five cards above them. */
-.jars { grid-area: jars; display: flex; gap: var(--gap); min-width: 0; }
+/* The jars: a pile of dabs for each glaze, as wide together as the five cards above them. My own dabs stand below in the same columns. */
+.jars, .tray { display: grid; grid-template-columns: var(--six); gap: var(--gap); min-width: 0; }
+.jars { grid-area: jars; z-index: 1; margin: 0 var(--pad) var(--pad); }
 .jar {
-  position: relative; flex: 1 1 0; min-width: 0; min-height: 0; padding: 7px 4px; gap: 5px; justify-content: center; container-type: inline-size;
-  border: 0; border-radius: 10px; background: var(--snow); box-shadow: var(--lift);
+  position: relative; min-width: 0; min-height: 0; padding: 0 6px; gap: 7px; display: flex; align-items: center; justify-content: center; container-type: inline-size;
+  border: 0; border-radius: 10px; background: #fff; box-shadow: var(--lift); font-weight: 600;
 }
-button.jar:hover:not(.is-closed) { translate: 0 -3px; background: #fff; }
-.jar.is-chosen { box-shadow: 0 0 0 2px var(--ink), var(--lift); }
-/* A jar that gives nothing now is grey. The line over the bench says why. */
-.jar.is-closed:not(.is-chosen) { background: #e4edf0; color: var(--ink-soft); }
-.jar.is-closed:not(.is-chosen) .glaze-jar { opacity: 0.5; filter: grayscale(0.8); }
-/* Gold comes with a reserved sketch, so there is nothing to press. */
-.jar.is-gold { flex: none; display: flex; align-items: center; padding: 7px 9px; container-type: normal; }
-.glaze-jar { flex: none; height: clamp(40px, calc(var(--card-w) * 0.4), 62px); width: auto; }
-.glaze-level { transition: transform 420ms var(--ease); }
-.jar-text { display: grid; justify-items: start; line-height: 1.1; font-size: clamp(11.5px, calc(var(--card-w) * 0.09), 13px); }
-.jar-text .lettering { font-size: 29px; line-height: 1; }
-@container (max-width: 105px) { .jar-text > :last-child { display: none; } }
-@container (max-width: 50px) { .jar .glaze-jar { height: 30px; } }
+.jars.is-open button.jar:hover:not(.is-closed) { translate: 0 -3px; background: #fff; }
+.jar.is-chosen { box-shadow: 0 0 0 3px var(--brick), var(--lift); }
+button.jar.is-closed { cursor: default; }
+button.jar.is-closed:hover { background: #fff; }
+/* On your turn a jar that gives nothing now is grey. The line beside the button says why. */
+.jars.is-open .jar.is-closed:not(.is-chosen) { background: #dde7eb; color: var(--ink-soft); }
+.pile { flex: none; height: calc(100% - 8px); max-height: 72px; width: auto; margin-top: -3px; }
+.jar-text { display: grid; justify-items: start; line-height: 1.1; font-size: clamp(11.5px, calc(var(--card-w) * 0.09), 12.5px); }
+.jar-text .lettering { font-size: 32px; line-height: 1; }
+@container (max-width: 98px) { .jar:not(.is-gold) .jar-text > :last-child { display: none; } }
+@container (max-width: 80px) { .is-gold .jar-text > :last-child { display: none; } }
 
 /* My workshop. Finished pots stand on the edge of the bench, in front of the town. */
 .workshop {

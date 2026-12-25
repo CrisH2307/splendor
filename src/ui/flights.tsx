@@ -46,10 +46,9 @@ export function sendFlights(before: Game, move: number, stage: Stage | null): vo
   if (!plate) return;
 
   if (info.kind === 'take') {
-    const bench = middle(home?.querySelector('[data-tray]') ?? plate);
     glazesOf(before, move).forEach((glaze, i) => {
-      const jar = find(`[data-jar="${glaze}"] .glaze-jar`);
-      if (jar) fly(<Dab glaze={glaze} size={34} />, 34, middle(jar), bench, 1, i * STAGGER);
+      const jar = find(`[data-jar="${glaze}"] .pile`);
+      if (jar) fly(<Dab glaze={glaze} size={34} />, 34, middle(jar), middle(home?.querySelector(`[data-well="${glaze}"]`) ?? plate), 1, i * STAGGER);
     });
   }
   if (info.kind === 'reserve' || info.kind === 'reserveTop') {

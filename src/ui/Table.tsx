@@ -148,27 +148,26 @@ export function Table(p: TableProps) {
         </div>
       </div>
 
-      <section class="jars" aria-label="Glaze jars">
+      <section class={`jars${taking ? ' is-open' : ''}`} aria-label="Glaze jars">
         {game.jars.slice(0, GOLD).map((count, g) => {
           const open = taking && count > 0 && mayAdd(game, hand, g);
           const glaze = GLAZE_NAME(g).toLowerCase();
           const closed = taking && !open ? whyNot(game, hand, g) : undefined;
-          const mark = markOf('jar', g);
           return (
-            <button type="button" key={g} data-jar={g} aria-disabled={!open} class={`jar${hand.includes(g) ? ' is-chosen' : ''}${open ? '' : ' is-closed'}${mark ? ' is-marked' : ''}${jarPointed(g)}`}
-              style={mark && seatStyle(mark.seat)} title={open ? `Add a ${glaze} dab` : closed}
+            <button type="button" key={g} data-jar={g} aria-disabled={!open} class={`jar${hand.includes(g) ? ' is-chosen' : ''}${open ? '' : ' is-closed'}${jarPointed(g)}`} title={open ? `Add a ${glaze} dab` : closed}
               onClick={() => press(g)}
               onPointerEnter={() => setAim(g)} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAim(null); }}
               onFocus={() => setAim(g)} onBlur={() => setAim(null)}
               aria-label={`${count} ${glaze}. ${open ? 'Add a dab.' : closed ?? ''}`}>
-              <GlazeJar glaze={g} share={count / RULES.dabs[game.players.length]!} />
-              <span class="jar-text"><span class="bump" key={count}><Lettering text={`${count}`} /></span><span>{GLAZE_NAME(g)}</span></span>
+              <Pile glaze={g} count={count} most={RULES.dabs[game.players.length]!} />
+              <span class="jar-text"><span class="bump" key={count}><Lettering text={`${count}`} weight={11} /></span><span>{GLAZE_NAME(g)}</span></span>
+              {traces('jar', g)}
             </button>
           );
         })}
         <span class="jar is-gold" title="Gold comes with a reserved sketch." role="img" aria-label={`${game.jars[GOLD]} gold. Gold comes with a reserved sketch.`}>
-          <Dab glaze={GOLD} size={34} />
-          <span class="jar-text"><span class="bump" key={game.jars[GOLD]}><Lettering text={`${game.jars[GOLD]}`} /></span></span>
+          <Pile glaze={GOLD} count={game.jars[GOLD]!} most={RULES.gold} />
+          <span class="jar-text"><span class="bump" key={game.jars[GOLD]}><Lettering text={`${game.jars[GOLD]}`} weight={11} /></span><span>Gold</span></span>
         </span>
       </section>
 
