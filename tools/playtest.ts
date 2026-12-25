@@ -350,6 +350,25 @@ describe('playtest', { concurrency: 3 }, () => {
     }
   }, undefined, PUZZLES.filter((_, at) => ![...kinds.values()].includes(at)).map(idOf));
 
+  visit('a sketch you reserve flies to the workshop, and so does its gold', DESK, async (page) => {
+    await page.run(`await press('Continue'); await until('a turn', () => button('Hint')); document.querySelector('.slot .sketch:not(.is-back)').click(); await press('Reserve');`);
+    assert.deepEqual(await page.run(`return [...document.querySelectorAll('.flight')].map((el) => Math.min(el.offsetWidth, el.offsetHeight) > 20)`), [true, true]);
+  }, played([PERSON, PERSON], ({ jars, players, turn }) => turn > 8 && jars[GOLD]! > 0 && players[0]!.reserved.length < RULES.board));
+
+  visit('two collectors want to come on a phone, either way up: nothing hides them', { ...PHONE, still: true }, async (page) => {
+    await page.run(`await press('Continue'); await until('the choice', () => document.querySelector('.is-choice'));`);
+    for (const [width, height] of [[390, 844], [390, 664], [844, 390]] as const) {
+      await page.resize(width, height);
+      assert.equal(await page.run(`
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const m = document.querySelector('.message').getBoundingClientRect();
+        return [...document.querySelectorAll('.is-choice')].map((el) => el.getBoundingClientRect())
+          .filter((c) => Math.min(c.right, m.right) - Math.max(c.left, m.left) > 1 && Math.min(c.bottom, m.bottom) - Math.max(c.top, m.top) > 1).length;
+      `), 0, `${width} by ${height}`);
+    }
+    await page.run(`document.querySelector('.is-choice').click(); await until('the visit', () => !document.querySelector('.is-choice'));`);
+  }, played([PERSON, PERSON, PERSON], ({ phase }) => phase === 'choose'));
+
   visit('only keys: start a game, put a tip away, look at a sketch, read the rules, take a jar', { width: 1280, height: 720 }, async (page) => {
     const tabTo = async (selector: string) => {
       for (let i = 0; i < 60; i++) {
