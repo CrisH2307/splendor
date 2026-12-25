@@ -66,12 +66,12 @@ play each other until every step was about as high as the last.
 
 | Match, 2 seats | Wins | Games |
 |---|---|---|
-| Elder against Master | 92.5% ± 3.7 | 200 |
-| Master against Journeyman | 91.8% ± 2.4 | 500 |
-| Journeyman against Apprentice | 92.9% ± 1.8 | 800 |
-| The bare network against a simple rule-based player | 98.9% ± 0.6 | 1,000 |
-| The same with 4 seats, where an even share is 25% | 84.3% ± 2.3 | 1,000 |
-| That simple player against random moves | 99.0% ± 1.0 | 400 |
+| Elder against Master | 93.3% ± 6.3 | 60 |
+| Master against Journeyman | 92.2% ± 2.3 | 504 |
+| Journeyman against Apprentice | 89.1% ± 2.2 | 800 |
+| The bare network against a simple rule-based player | 99.8% ± 0.5 | 402 |
+| The same with 4 seats, where an even share is 25% | 96.0% ± 1.9 | 400 |
+| That simple player against random moves | 99.5% ± 0.7 | 400 |
 
 Every deal is played once from each seat, so luck of the deal and of the seat cancels out.
 
