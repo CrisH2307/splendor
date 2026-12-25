@@ -405,10 +405,22 @@ describe('playtest', { concurrency: 3 }, () => {
   });
 
   // With less motion nothing is still on its way to its place when it is measured.
-  visit('a full table in windows of ten sizes', { ...DESK, still: true }, async (page) => {
-    await page.run(`await press('Continue'); await until('a turn', () => button('Hint'));`);
+  visit('a full table in windows of eleven sizes, with long prices and every kind of Make', { ...DESK, still: true }, async (page) => {
+    await page.run(`await press('Continue'); await until('a turn', () => button('Hint'));
+      const [price, coin] = [document.querySelector('.price:has(.pip)'), document.querySelector('.band .dab')];
+      document.querySelectorAll('.field .slot .sketch:not(.is-back)').forEach((card, i) => {
+        card.querySelector('.ready')?.remove();
+        card.querySelector('.price').replaceChildren(...Array.from({ length: 1 + i % 4 }, () => price.querySelector('.pip').cloneNode(true)));
+        if (i % 3 === 0) return;
+        const word = Object.assign(document.createElement('span'), { className: 'ready', textContent: 'Make' });
+        if (i % 3 === 1) {
+          word.append(coin.cloneNode(true));
+          for (const side of ['width', 'height']) word.lastChild.setAttribute(side, 16);
+        }
+        card.append(word);
+      });`);
     const found: string[] = [];
-    for (const [width, height] of [[1920, 950], [1440, 900], [1440, 789], [1280, 720], [1366, 625], [1180, 820], [1024, 600], [820, 1180], [390, 844], [844, 390]] as const) {
+    for (const [width, height] of [[1920, 950], [1440, 900], [1440, 789], [1280, 720], [1366, 625], [1180, 820], [1024, 600], [820, 1180], [390, 844], [390, 664], [844, 390]] as const) {
       await page.resize(width, height);
       const crowded = await page.run(CROWDED) as string[];
       found.push(...crowded.map((what) => `${width} by ${height}: ${what}`));

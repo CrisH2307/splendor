@@ -200,6 +200,8 @@ button.quiet { border-color: transparent; background: transparent; }
 .price:has(> :nth-child(4)) { --pip: 16.6cqh; }
 .price > b { padding: 0.2em 0.45em 0.25em; border-radius: 5px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
 .ready { position: absolute; right: 4px; top: calc(4px + 26 * var(--u)); display: flex; align-items: center; gap: 3px; padding: 1px 6px 3px; border-radius: 0 0 0 7px; background: var(--fire); color: var(--ink); font-size: clamp(11.5px, calc(12 * var(--u)), 16px); font-weight: 800; line-height: 1.2; }
+/* On a narrow one the gold stands under the word. Beside it, it would lie on the price. */
+@container (max-width: 104px) { .ready { flex-direction: column; gap: 0; padding: 1px 3px 2px 4px; } }
 
 /* The back of a sketch. Nobody sees what is on the other side, only its level. */
 .is-back { overflow: hidden; padding: 0; background: none; color: #fff; }
@@ -681,7 +683,7 @@ input[type='range'] { width: 100%; }
   .deck .left b { display: block; font-size: 17px; }
   .price { --pip: min(24cqh, calc(31 * var(--u))); }
   .price:has(> :nth-child(3)) { --pip: min(24cqh, calc(28.5 * var(--u))); }
-  .price:has(> :nth-child(4)) { --pip: 17cqh; }
+  .price:has(> :nth-child(4)) { --pip: 16.4cqh; }
   .hillside { padding-top: 6px; }
   .kiln-view { inset: 6px 0 4px; }
   .kiln-drawing { inset: 8px 0 4px; height: calc(100% - 12px); }
