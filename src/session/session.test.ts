@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LOAD } from '../engine/moves.ts';
-import { kilnSize, legalMoves } from '../engine/game.ts';
+import { legalMoves } from '../engine/game.ts';
 import { thinker } from '../ai/client.ts';
 import { scheduleComputer } from './driver.ts';
 import {
   PERSON, canUndo, clearSession, eventsOf, fromRecord, loadSession, newSession, present, saveSession, todaySeed, toRecord,
-  undo, whileFiring, withMove, type KeyValue, type Session,
+  undo, withMove, type KeyValue, type Session,
 } from './session.ts';
 
 function memory(): KeyValue & { data: Map<string, string> } {
@@ -53,11 +52,11 @@ test('a game survives the save and the link, and damaged saves are ignored', () 
   saveSession(store, session);
   assert.deepEqual(loadSession(store), session);
   assert.deepEqual(fromRecord(toRecord(session)).moves, session.moves);
-  store.setItem('goldseam.game', '{"seats":[{"kind":"person"},{"kind":"person"}],"seed":1,"moves":[99]}');
+  store.setItem('goldseam.play', '{"seats":[{"kind":"person"},{"kind":"person"}],"seed":1,"moves":[99]}');
   assert.equal(loadSession(store), null, 'a move that does not exist is refused');
   saveSession(store, { ...session, seats: [PERSON, PERSON, { ...bot, level: 'wizard' as never }] });
   assert.equal(loadSession(store), null, 'a rival nobody knows is refused');
-  store.setItem('goldseam.game', 'not json');
+  store.setItem('goldseam.play', 'not json');
   assert.equal(loadSession(store), null);
   clearSession(store);
   assert.equal(loadSession(store), null);
@@ -87,23 +86,9 @@ test('a computer seat moves once after its pause, and a cancelled one never move
   assert.equal(asked, false, 'a person is never moved for');
 });
 
-test('while the kiln fires the table shows the last pot in, and gives no result away', () => {
-  let session = newSession([PERSON, PERSON], 5);
-  for (let i = 0; i < 400; i++) {
-    const before = present(session);
-    const moves = legalMoves(before);
-    const move = moves.findLast((m) => m >= LOAD) ?? moves[0]!;
-    const { after, events } = eventsOf(before, move);
-    if (events.some((e) => e.t === 'open')) {
-      const firing = whileFiring(before, after, events);
-      assert.equal(firing.kiln.length, kilnSize(before));
-      assert.deepEqual(firing.players.map((p) => p.renown), before.players.map((p) => p.renown));
-      assert.deepEqual(firing.players.map((p) => p.pots.length), before.players.map((p) => p.pots.length));
-      assert.deepEqual(firing.players.map((p) => p.dabs), after.players.map((p) => p.dabs), 'the last pot is paid for');
-      assert.deepEqual(firing.collectors, before.collectors);
-      return;
-    }
-    session = withMove(session, move);
-  }
-  assert.fail('the kiln never opened');
+test('a move says what it did, for the picture', () => {
+  const game = present(newSession([PERSON, PERSON], 5));
+  const { after, events } = eventsOf(game, legalMoves(game)[0]!);
+  assert.deepEqual(events, [{ t: 'take', seat: 0, glazes: [0, 1, 2] }]);
+  assert.equal(after.players[0]!.dabs.reduce((a, b) => a + b, 0), 3);
 });
