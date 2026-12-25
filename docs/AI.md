@@ -6,19 +6,19 @@ game by playing against itself. What it looks at was chosen by hand. What to mak
 ## The game as a problem
 
 - 2 to 4 potters, and everybody wants to win alone.
-- A turn offers 15 choices on average and never more than 33. A game for two takes about 42 turns.
-- The table is open. Only the next draws from the bag and from the decks are hidden.
+- A turn offers 18 choices on average, and in 750 games never more than 40. A game for two takes about 57 turns.
+- The table is open. Only the order of the decks is hidden, and the sketches somebody reserved unseen.
 
 ## The network
 
-For every seat the network gets 41 numbers: renown now and in the kiln, room on the bench, how close each
-kind of sketch is, what the fullest useful jar would pay for, how near the collectors are, who fills the
-kiln next. No number names a glaze, a form or a sketch. They only say how well things fit together, so
-what was learned on one deck still held after the deck got new prices.
+For every seat the network gets 45 numbers: renown, how much of each glaze is learned, what is on the bench,
+how close each kind of sketch is, what the reserved ones still need, how near the collectors are and who else
+is close to them. No number names a glaze or a sketch. They only say how well things fit together, so
+whatever is learned about one glaze holds for all five.
 
 One hidden layer of 40 units turns each row into a score. The same weights are used for every seat, and
 the scores then compete in a softmax. The result is a chance to win for each seat, adding up to one. That
-is why one network can play with two, three and four potters. It has 1,721 weights, 9 KB of text in the page.
+is why one network can play with two, three and four potters. It has 1,881 weights, 10 KB of text in the page.
 
 ## Learning
 
@@ -31,18 +31,18 @@ every position is pulled toward a mix of what the network thought one turn later
   updates. Here they are not sparse, but the steps are tiny and it works.
 - Two seats are played as often as three and four together.
 
-The network in the game took about 17 minutes of training on four or five threads. The last run played
-246,740 games in eight minutes.
+The network in the game took 30 minutes of training on five threads, 247,000 games in all. The last 8 minutes went in
+half as big steps.
 
 ## Searching
 
 The two strongest rivals and the coach look further ahead with Monte Carlo tree search. Four choices
 make it fit this game.
 
-1. **Every round deals again.** All hidden draws come from one number in the game state. Each round
-   replaces that number first, and the tree remembers moves instead of positions. So it learns what is
-   good on average and never what lies next in the bag. This is called open loop search [3].
-2. **A move is named by what it takes.** "Save the cobalt vase" stays the same move when another deal puts
+1. **Every round deals again.** Each round first shuffles all that this potter cannot know: the decks, and the
+   sketches others reserved unseen. The tree remembers moves instead of positions. So it learns what is good on
+   average and never what lies on top of a deck. This is called open loop search [3].
+2. **A move is named by what it takes.** "Reserve the cobalt vase" stays the same move when another deal puts
    the vase in another place.
 3. **No random playouts.** The network judges a new position after the best reply it can see.
 4. **Everybody wants their own win.** The tree passes up one chance per seat, and each seat picks what is
