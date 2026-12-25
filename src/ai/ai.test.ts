@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SKETCHES } from '../engine/content.ts';
-import { clone, kilnSize, legalMoves, newGame, play, type Game } from '../engine/game.ts';
-import { load } from '../engine/moves.ts';
+import { clone, legalMoves, newGame, play, type Game } from '../engine/game.ts';
+import { MAKE } from '../engine/moves.ts';
 import { Rng } from '../engine/rng.ts';
 import { chances } from './client.ts';
 import { INPUTS, describe } from './features.ts';
@@ -25,7 +25,9 @@ function* positions(count: number): Generator<Game> {
         yield game;
       }
       const legal = legalMoves(game);
-      game = play(game, legal[rng.int(legal.length)]!);
+      const making = legal.filter((move) => move >= MAKE);
+      const from = making.length > 0 && rng.next() < 0.7 ? making : legal;
+      game = play(game, from[rng.int(from.length)]!);
     }
   }
 }
@@ -37,7 +39,9 @@ test('the learned weights fit the network and survive packing', () => {
 
 test('every position can be described and judged', () => {
   const row = new Float32Array(INPUTS);
-  for (const game of positions(200)) {
+  const phases = new Set<string>();
+  for (const game of positions(400)) {
+    phases.add(game.phase);
     game.players.forEach((_, seat) => {
       describe(game, seat, row, 0);
       assert.ok(row.every((n) => Number.isFinite(n) && Math.abs(n) < 6), `wild input ${row}`);
@@ -45,6 +49,7 @@ test('every position can be described and judged', () => {
     const win = chances(game);
     assert.ok(Math.abs(win.reduce((a, b) => a + b) - 1) < 1e-9);
   }
+  assert.ok(phases.has('act') && phases.has('back'));
 });
 
 test('the gradient used in training matches the slope of the score', () => {
@@ -76,7 +81,7 @@ test('the gradient used in training matches the slope of the score', () => {
 
 test('every level answers every position with a legal move', () => {
   const rng = new Rng(2);
-  for (const game of positions(15)) {
+  for (const game of positions(20)) {
     for (const level of LEVELS) {
       const before = clone(game);
       const { move, ranked, win } = level === 'elder' ? search(game, w, rng, { rounds: 60, millis: 1e4 }) : consider(game, level, w, rng);
@@ -100,13 +105,14 @@ test('nobody can peek at the hidden draws', () => {
 
 test('the search takes a win that is on the table', () => {
   const game = newGame(2, 21);
-  game.kiln = Array.from({ length: kilnSize(game) - 1 }, () => game.decks[0]!.pop()!);
-  game.kilnSeats = game.kiln.map(() => 0);
-  game.kilnSeams = game.kiln.map(() => 0);
-  game.players[0]!.renown = game.rules.target;
-  game.players[1]!.renown = game.rules.target - 1;
-  game.players[0]!.dabs = [...SKETCHES[game.table[0]!]!.cost, 0];
-  const { move, win } = search(game, w, new Rng(1), { rounds: 200, millis: 1e4 });
-  assert.equal(move, load(0));
-  assert.ok(win[0]! > 0.9);
+  // The last seat of the round reaches the target, so nobody can answer.
+  game.seat = 1;
+  const slot = game.table.findIndex((id) => SKETCHES[id]!.renown > 1);
+  const { cost, renown } = SKETCHES[game.table[slot]!]!;
+  game.players[0]!.renown = game.rules.target - 1;
+  game.players[1]!.renown = game.rules.target - renown;
+  game.players[1]!.dabs = [...cost, 0];
+  const { move, ranked } = search(game, w, new Rng(1), { rounds: 200, millis: 1e4 });
+  assert.equal(move, MAKE + slot);
+  assert.ok(ranked[0]!.win > 0.99);
 });
