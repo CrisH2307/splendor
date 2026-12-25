@@ -116,7 +116,8 @@ The look stays away from what this subject always gets: cream paper with a serif
 glow, and borrowed Japanese scenery. Mending pots with gold is a Japanese craft. It is named with respect and shown
 as care for a thing, not used as decoration.
 
-There is one great scene, the opening of the kiln. Everything around it stays quick and quiet.
+There is one warm moment, a pot in the fire. It takes two seconds, and nobody has to wait for it. Everything around it
+stays quick and quiet.
 
 ## Colors
 
@@ -139,7 +140,7 @@ shared by the drawings, the 3D pots and the page. Import them, do not copy them.
   where 3D cannot be drawn. They follow the calendar: white orchards in spring, deep green in summer, rust in autumn,
   snow in winter. The sky, the walls, the kiln and the road of gold are the same all year.
 
-There is no dark mode. Night is a part of the story, and it only falls when the kiln burns.
+There is no dark mode. Dusk is a part of the story: it falls when the last round begins.
 
 ## Typography
 
@@ -227,18 +228,18 @@ recipe. Never draw a pot by hand.
 
 - A thing that changes place flies from where it was to where it goes: dabs to the bench, a sketch to the board, a pot
   to the kiln. Small changes take 140 to 500 milliseconds and ease out.
-- **The opening** takes 7.2 to 8 seconds, more with more potters, and can always be skipped. Dusk falls and the view
-  leans in to the kiln. The fire climbs from chamber to chamber, the iron doors glow, and the grass in front lights up.
-  The doors open from the bottom up. Pots come out white hot and cool to their glaze while morning comes, and gold
-  runs into the cracks and sets. They stand there finished for a moment, all of them, and then fly home.
+- **A pot in the fire** takes 2.2 seconds. The raw pot comes down into the chamber of its potter, and the iron door shuts
+  and glows. Then it opens from the bottom up. The pot stands there white hot and cools to its glaze, and gold runs into
+  the cracks. The next potter goes on after 0.7 seconds, so several chambers can burn at the same time.
+- **Dusk** falls once, when the last round begins, and stays to the end.
 - A little smoke always rises from the chimney, and the fire colours it. Sparks and light come and go with the fire. Now and then a glint runs along the gold road.
 - In winter snow falls with the dusk. On the quiet table nothing moves in front of the town.
 - The lamp blinks while the coach thinks, so nobody wonders whether the button worked.
-- With less motion asked for, everything changes place at once and the kiln opens without the scene.
+- With less motion asked for, everything changes place at once, and a pot stands in its chamber without the fire.
 
 ### Sound
 
-Clay, wood, water, fire, and a soft plucked tune that gets busier as the kiln fills. No arcade beeps. Everything is made
+Clay, wood, water, fire, and a soft plucked tune that gets busier as the leader gets closer to fifteen. No arcade beeps. Everything is made
 in code, and sound and music have their own switches.
 
 ### Without a mouse, without colour, without 3D
@@ -263,4 +264,4 @@ Don't:
 - Use bamboo lettering, torii gates, cherry blossom or other borrowed scenery.
 - Put a label above a heading, a coloured stripe on a card, or a plate inside a plate.
 - Add an image, a font or a sound file.
-- Make a player wait. Only the opening may take its time, and it has a Skip button.
+- Make a player wait. The fire burns while the game goes on.
