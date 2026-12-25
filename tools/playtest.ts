@@ -216,7 +216,7 @@ describe('playtest', { concurrency: 3 }, () => {
     await page.run(`
       for (let i = 0; i < ${left}; i++) {
         const before = saved().moves.length;
-        (await until('a dab to give back', () => document.querySelector('.hole.is-giving'))).click();
+        (await until('a dab to give back', () => document.querySelector('.is-giving'))).click();
         await until('the dab goes back', () => saved().moves.length > before);
       }
       await until('the bench is in order', () => !document.querySelector('.line').textContent.startsWith('Give back'));
@@ -266,7 +266,7 @@ describe('playtest', { concurrency: 3 }, () => {
 
   const makeIn = (game: Game) => legalMoves(game).map(readMove).find((move) => move.kind === 'make');
   const making = played([PERSON, PERSON], (now) => now.players[0]!.pots.length > 2 && makeIn(now) !== undefined);
-  visit('a make: the fire burns on while the game goes on', { width: 1024, height: 640 }, async (page) => {
+  visit('a make: the fire burns on while the game goes on', { width: 1024, height: 700 }, async (page) => {
     const [before, during] = await page.run(`
       const small = Object.assign(document.createElement('canvas'), { width: 256, height: 160 }).getContext('2d', { willReadFrequently: true });
       /** How many points of the town glow like fire. The picture can be read only in the frame in which it was drawn. */
