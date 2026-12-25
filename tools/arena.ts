@@ -33,7 +33,7 @@ function meet({ a, b, seats, first, deals }: Job): Tally {
       }
       tally.games++;
       tally.turns += game.turn;
-      if (game.winner === seat) tally.wins++;
+      if (game.winners.includes(seat)) tally.wins += 1 / game.winners.length;
     }
   }
   return tally;

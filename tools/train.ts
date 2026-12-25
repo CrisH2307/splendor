@@ -75,7 +75,7 @@ function practice({ weights, first, second, steps }: Shared, thread: number, { e
 
     grad.fill(0);
     const target = new Float64Array(4);
-    target[game.winner] = 1;
+    for (const seat of game.winners) target[seat] = 1 / game.winners.length;
     for (let t = rows.length - 1; t >= 0; t--) {
       const row = rows[t]!;
       for (let s = 0; s < seats; s++) guess[s] = score(w, row, s * INPUTS, hidden, s * HIDDEN);
@@ -84,7 +84,7 @@ function practice({ weights, first, second, steps }: Shared, thread: number, { e
         backward(w, row, s * INPUTS, hidden.subarray(s * HIDDEN), 0, (guess[s]! - target[s]!) / rows.length, grad);
       }
       if (seats === 2 && t === rows.length >> 1) {
-        loss -= Math.log(Math.max(1e-6, guess[game.winner]!));
+        for (const seat of game.winners) loss -= Math.log(Math.max(1e-6, guess[seat]!)) / game.winners.length;
         seen++;
       }
       for (let s = 0; s < seats; s++) target[s] = (1 - LAMBDA) * (thoughts[t]?.[s] ?? guess[s]!) + LAMBDA * target[s]!;
@@ -104,7 +104,7 @@ function practice({ weights, first, second, steps }: Shared, thread: number, { e
     if (seats === 2) {
       turns += rows.length;
       pairs++;
-      if (game.winner === 0) firstWins++;
+      if (game.winners.includes(0)) firstWins += 1 / game.winners.length;
     }
     if (Date.now() - said > 5000) {
       parentPort!.postMessage({ games, turns, loss, seen, firstWins, pairs, cut });

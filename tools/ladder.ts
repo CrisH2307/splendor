@@ -26,9 +26,9 @@ function live({ name, first, careers, games }: Job): Report {
       const rng = new Rng(career * 1000 + at);
       const game = newGame(seats.length, career * 1000 + at);
       while (game.phase !== 'over') step(game, table[game.seat]!(game, rng));
-      if (game.winner === 0) report.wins[at]!++;
+      if (game.winners.includes(0)) report.wins[at]!++;
       report.stood[rung]!++;
-      rung = climb(rung, seats, game.winner)!;
+      rung = climb(rung, seats, game.winners)!;
     }
   }
   return report;
