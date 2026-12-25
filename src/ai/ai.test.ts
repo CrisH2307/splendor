@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SKETCHES } from '../engine/content.ts';
 import { clone, legalMoves, newGame, play, type Game } from '../engine/game.ts';
-import { MAKE } from '../engine/moves.ts';
+import { MAKE, RESERVE } from '../engine/moves.ts';
 import { Rng } from '../engine/rng.ts';
 import { chances } from './client.ts';
 import { INPUTS, describe } from './features.ts';
 import { LEVELS, consider } from './levels.ts';
 import { HIDDEN, WEIGHTS, backward, score } from './net.ts';
-import { rank } from './policy.ts';
+import { rank, slipping } from './policy.ts';
 import { search } from './search.ts';
 import { loadWeights, packWeights } from './weights.ts';
 
@@ -91,6 +91,15 @@ test('every level answers every position with a legal move', () => {
       assert.deepEqual(game, before, 'thinking changed the game');
     }
   }
+});
+
+test('who slips does not hoard sketches only because so many can be reserved', () => {
+  const alike = legalMoves(newGame(3, 1)).map((move) => ({ move, win: 0.3 }));
+  assert.equal(alike.filter(({ move }) => move >= RESERVE).length, alike.length / 2);
+  const rng = new Rng(1);
+  let reserved = 0;
+  for (let i = 0; i < 1000; i++) reserved += Number(slipping(alike, 0.1, rng) >= RESERVE);
+  assert.ok(reserved > 20 && reserved < 120, `${reserved} of 1000 turns`);
 });
 
 test('nobody can peek at the hidden draws', () => {
