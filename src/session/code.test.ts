@@ -30,11 +30,11 @@ test('a game survives the trip through its code', () => {
 test('a damaged or dishonest code is refused', () => {
   const code = encode(someGame(2, 5, 20).record);
   assert.throws(() => decode(''));
-  assert.throws(() => decode(`2${code.slice(1)}`));
-  assert.throws(() => decode(`19${code.slice(2)}`));
+  assert.throws(() => decode(`1${code.slice(1)}`), 'the link of the old rules');
+  assert.throws(() => decode(`29${code.slice(2)}`));
   assert.throws(() => decode(`${code}!`));
   assert.throws(() => decode(`${code}_`), 'a move that does not exist');
   const illegal = encode({ seats: 2, seed: 5, moves: [31] });
-  assert.throws(() => decode(illegal), 'a pinned pot nobody has');
-  assert.throws(() => decode(`1${'2'.repeat(5000)}`));
+  assert.throws(() => decode(illegal), 'a reserved pot nobody has');
+  assert.throws(() => decode(`2${'2'.repeat(5000)}`));
 });

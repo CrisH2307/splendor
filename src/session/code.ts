@@ -9,7 +9,7 @@ export interface GameRecord {
 }
 
 const SIGNS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-const VERSION = '1';
+const VERSION = '2';
 const SEED_LENGTH = 6;
 
 /** One character per move, safe inside a link. */
