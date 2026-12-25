@@ -217,8 +217,12 @@ kiln, the pots, the fire and the smoke are live on top of it.
 - **Signs** are boards with a point. They point at what they name.
 - **Collectors** look out of arched windows, so nobody takes them for a sketch.
 - **Shields** hold renown: ink, flat on top, with a point below.
-- **Pennants** are the seats. A pennant hangs on a name, on a card a rival can pay for, and over a pot in the kiln.
-- **Dabs** are round and sit in a tray with ten holes, so a full bench can be seen without counting.
+- **Pennants** are the seats. A pennant hangs on a name, over a pot in the kiln, and where a rival just took something.
+- **Two families of signs**, and they are never mixed. A number in the shape of a glaze is something to pay: dabs. A number
+  on a small plate, with the shape beside it, is about pots: how many somebody has, what a collector wants, and what is
+  taken off a price.
+- **Dabs** are glossy pieces in the shape of their glaze. In a jar they are stacked, in a workshop they lie side by side,
+  and the number always stands beside them.
 - **Icons** are strokes on a 24 grid with one line weight and round joins. There are no emoji and no symbols from a font.
 
 Every pot comes from one recipe in `src/art/recipe.ts`: the outline, handles, lid, pattern and glaze runs. Its cracks are
@@ -227,21 +231,29 @@ recipe. Never draw a pot by hand.
 
 ## Components
 
-- **Sketch.** A postcard: the pot in its landscape, with its price on the white edge. The landscape says how high the clay
-  was dug: meadow, rock or snow. A brick mark means you can pay for it, a white mark with a seam means you can pay
-  with gold. Below 100 pixels it drops its name and sets the price in two columns.
-- **Pile.** The landscape alone, and how many sketches are left. A sketch that somebody reserved unseen looks the same.
+- **Sketch.** The band at the top has the colour of its glaze and says what the pot gives: renown at the left, and at the
+  right, in a white corner, the very dab that lies in the jars. It has to be the real dab. A flat sign in the ink of the
+  band is white on black and black on white, and people read the wrong glaze. Below the band the pot stands in its land,
+  tinted so quietly that it never competes with a number. The price is a column at the bottom left, as large as it can
+  be. It is what *you* pay, after your discounts, and a tick says that you hold enough of that glaze. An orange edge and
+  the word "Make" mean that you can make it now. A gold dab beside the word means that it takes gold. The name of the
+  pot stands only in the opened sketch, because no move depends on it.
+- **Pile.** The back of a sketch: its land in full colour, one to three dots for the row, and how many are left. A sketch
+  that somebody reserved unseen looks the same.
 - **Sign.** On the start page signs are the menu, on one post, or on two when a phone lies on its side. At the table
   there is only one, and it says that the last round has begun.
-- **Potter.** Name, last action, renown, and a line that fills on the way to fifteen.
-- **Jar.** The glaze stands as high in the glass as the share of its dabs that is left. A jar that cannot give another dab
-  now turns grey, and says why when you point at it.
-- **Bench.** One line says what can be done now. A dab that was only chosen is pale and has a dashed ring. It goes back when
-  it is pressed, and it becomes solid with Take. Dabs that an open sketch would cost lift up a little.
-- **Collector.** A portrait, a shield, and what they wish for. Wishes that are met are solid, the others are pale.
+- **Potter.** Name, the last move in signs, the pots by glaze, renown out of fifteen, and a line that fills on the way there.
+  A narrow plate says less: first the words of the move leave, then the "/15".
+- **Jar.** A stack of dabs, as high as its share that is left, and the number. On your turn a jar that cannot give another dab
+  turns grey, and the line beside the button says why when you press it.
+- **Workshop.** One line says what can be done now. An empty well shows the dashed outline of its dab. A dab that was only chosen is raised and counted in brick, "+1". It
+  goes back when it is pressed, and it stays with Take. Dabs that an open sketch would cost lift up a little. When dabs
+  have to go back, every glaze you have gets a brick frame, and each press gives one back.
+- **Collector.** A portrait, a shield with the renown, and one small plate for each wish: how many of these pots you have,
+  of how many they want. A tick says that a wish is met.
 - **Buttons.** White with a thin line. The one main action is brick. Quiet buttons have no box until you point at them.
   They are 42 high or more, and the tools on a phone 40. Only a few small ones are lower, down to 30.
-- **Tips and hints.** One short plate, and a dashed ink outline round the thing it talks about. A sign turns to ink instead.
+- **Tips and hints.** One short plate, and a dashed ink outline round the thing it talks about and round the plate itself. A sign turns to ink instead.
   On a phone the plate stands in the town, and moves away when it would hide that thing.
   A puzzle asks its question and gives its answer on the same plate.
 - **Cabinet.** Five shelves, one for each glaze. A pot you made has its colours, one still to be made is raw clay.
@@ -250,7 +262,7 @@ recipe. Never draw a pot by hand.
 
 ### Motion
 
-- A thing that changes place flies from where it was to where it goes: dabs to the bench, a sketch to the board, a pot
+- A thing that changes place flies from where it was to where it goes: dabs to the workshop, a sketch to the reserve, a pot
   to the kiln. Small changes take 140 to 500 milliseconds and ease out.
 - **A pot in the fire** takes 2.2 seconds. The raw pot comes down into the chamber of its potter, and the iron door shuts
   and glows. Then it opens from the bottom up. The pot stands there white hot and cools to its glaze, and gold runs into
@@ -269,7 +281,7 @@ in code, and sound and music have their own switches.
 ### Without a mouse, without colour, without 3D
 
 - Everything can be reached with keys, and the focus ring is 3 pixels of blue, 3 pixels away from the thing.
-- Marks, shapes and words repeat what a colour says.
+- Shapes, ticks and words repeat what a colour says.
 - Where 3D cannot be drawn, a drawn kiln stands on a plain hillside, and every part of the game still works.
 
 ## Do's and Don'ts
@@ -280,12 +292,14 @@ Do:
 - Keep gold for repair.
 - Show a change by moving the real thing.
 - Give every colour that means something a second sign.
+- Say one thing in one way everywhere. The same shape, tick and orange mean the same on a card, in the help and in a tip.
 - Draw new things in code, in the same stroke and from the same recipes.
 
 Don't:
 
 - Use cream paper, a terracotta accent, neon, coloured halos, blurred glass or text with a gradient.
 - Use bamboo lettering, torii gates, cherry blossom or other borrowed scenery.
-- Put a label above a heading, a coloured stripe on a card, or a plate inside a plate.
+- Put a label above a heading, or a plate inside a plate.
+- Put a picture behind a number. The land on a card stays pale, and the board stays plain.
 - Add an image, a font or a sound file.
 - Make a player wait. The fire burns while the game goes on.
