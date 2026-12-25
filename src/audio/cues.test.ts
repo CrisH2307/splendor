@@ -3,21 +3,27 @@ import { test } from 'node:test';
 import type { GameEvent } from '../engine/game.ts';
 import { cuesAfter, cuesDuring } from './cues.ts';
 
-const firing: GameEvent[] = [
-  { t: 'load', seat: 0, sketch: 3, spot: 2, paid: [1, 1, 0, 0, 0, 1] },
-  { t: 'open', seat: 0, pots: [{ sketch: 1, seat: 0, seams: 0 }, { sketch: 2, seat: 1, seams: 0 }, { sketch: 3, seat: 0, seams: 1 }] },
+const move: GameEvent[] = [
+  { t: 'make', seat: 0, sketch: 3, paid: [1, 1, 0, 0, 0, 1] },
+  { t: 'deal', slot: 2, sketch: 7 },
   { t: 'visit', seat: 1, collector: 4 },
-  { t: 'over', winner: 1 },
+  { t: 'over', winners: [1] },
 ];
 
-test('a firing is heard in the order it is seen', () => {
-  const cues = cuesDuring(firing, true);
-  assert.deepEqual(cues.map((c) => c.sound), ['gold', 'kiln-shut', 'kiln-roar', 'kiln-open', 'pot-home', 'pot-home', 'pot-home']);
+test('a make is heard in the order the fire is seen, and the fire is timed to the scene', () => {
+  const cues = cuesDuring(move, true);
+  assert.deepEqual(cues.map((c) => c.sound), ['gold', 'kiln-roar', 'kiln-open', 'pot-home']);
   assert.deepEqual(cues.map((c) => c.at), cues.map((c) => c.at).sort((a, b) => a - b));
+  assert.deepEqual(cuesDuring(move, false).map((c) => c.sound), ['gold']);
 });
 
-test('visitors come before the end, and the end depends on who won', () => {
-  assert.deepEqual(cuesAfter(firing, true).map((c) => c.sound), ['visit', 'win']);
-  assert.deepEqual(cuesAfter(firing, false).map((c) => c.sound), ['visit', 'lose']);
-  assert.deepEqual(cuesAfter([{ t: 'gather', seat: 0, glaze: 1, count: 3 }], true), []);
+test('taking and reserving have their own sounds', () => {
+  assert.deepEqual(cuesDuring([{ t: 'take', seat: 0, glazes: [0, 1, 2] }, { t: 'back', seat: 0, glaze: 3 }], true).map((c) => c.sound), ['gather', 'rinse']);
+  assert.deepEqual(cuesDuring([{ t: 'reserve', seat: 0, sketch: 1, slot: null, gold: true }], true).map((c) => c.sound), ['pin', 'gold']);
+});
+
+test('the last round rings once, then visitors come before the end, and the end depends on who won', () => {
+  assert.deepEqual(cuesAfter([{ t: 'last', seat: 0 }, ...move], true).map((c) => c.sound), ['turn', 'visit', 'win']);
+  assert.deepEqual(cuesAfter(move, false).map((c) => c.sound), ['visit', 'lose']);
+  assert.deepEqual(cuesAfter([{ t: 'take', seat: 0, glazes: [0, 1, 2] }], true), []);
 });
