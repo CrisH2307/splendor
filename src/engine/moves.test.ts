@@ -1,24 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import * as m from './moves.ts';
+import { MOVE_COUNT, TRIPLES, readMove, taking } from './moves.ts';
 
-const range = (n: number) => Array.from({ length: n }, (_, i) => i);
-
-test('every move code has exactly one meaning', () => {
-  const codes = [
-    ...range(5).map(m.gather),
-    ...range(12).map(m.pin),
-    ...range(12).map(m.load),
-    ...range(3).map(m.loadPinned),
-    m.RINSE,
-  ];
-  assert.deepEqual(codes, range(m.MOVE_COUNT));
+test('every move number means one thing, and no two mean the same', () => {
+  const all = Array.from({ length: MOVE_COUNT }, (_, move) => JSON.stringify(readMove(move)));
+  assert.equal(new Set(all).size, MOVE_COUNT);
+  assert.ok(MOVE_COUNT <= 64, 'a move has to fit into one character of a link');
 });
 
-test('reading a code gives back its parts', () => {
-  assert.deepEqual(m.readMove(m.gather(4)), { kind: 'gather', glaze: 4 });
-  assert.deepEqual(m.readMove(m.pin(11)), { kind: 'pin', slot: 11 });
-  assert.deepEqual(m.readMove(m.load(0)), { kind: 'load', slot: 0 });
-  assert.deepEqual(m.readMove(m.loadPinned(2)), { kind: 'loadPinned', index: 2 });
-  assert.deepEqual(m.readMove(m.RINSE), { kind: 'rinse' });
+test('three different glazes or two alike have a move, in any order', () => {
+  assert.equal(TRIPLES.length, 10);
+  for (let a = 0; a < 5; a++) {
+    assert.deepEqual(readMove(taking([a, a])!), { kind: 'take', glazes: [a, a] });
+    for (let b = 0; b < 5; b++) {
+      for (let c = 0; c < 5; c++) {
+        const move = taking([a, b, c]);
+        if (new Set([a, b, c]).size < 3) assert.equal(move, undefined, `${[a, b, c]} is not a choice`);
+        else assert.deepEqual(readMove(move!), { kind: 'take', glazes: [a, b, c].sort() });
+      }
+      if (a !== b) assert.equal(taking([a, b]), undefined);
+    }
+    assert.equal(taking([a]), undefined);
+  }
 });
