@@ -1,5 +1,6 @@
-import { CollectorPortrait, Dab, Icon, Landscape, Lettering, PotDrawing, SeamMark, Square } from '../art/index.tsx';
-import { SEAT_COLORS } from '../art/palette.ts';
+import type { ComponentChildren } from 'preact';
+import { CollectorPortrait, Dab, Icon, Landscape, Lettering, PotDrawing, Shape, Square } from '../art/index.tsx';
+import { GLAZE_TONES, ON_GLAZE, SEAT_COLORS } from '../art/palette.ts';
 import { COLLECTORS } from '../engine/collectors.ts';
 import { GOLD, SKETCHES } from '../engine/content.ts';
 import { isPleased, shortfall, type Player } from '../engine/game.ts';
@@ -9,6 +10,19 @@ export const range = (n: number): number[] => Array.from({ length: Math.max(0, n
 
 export function Pennant({ seat }: { seat: number }) {
   return <span class="pennant" style={{ '--seat': SEAT_COLORS[seat] }} aria-hidden="true" />;
+}
+
+/** The colours of a sign: the glaze, what can be read on it, and its edge. */
+export const glazeStyle = (glaze: number) => ({ '--glaze': GLAZE_TONES[glaze]!.body, '--on': ON_GLAZE[glaze], '--edge': GLAZE_TONES[glaze]!.line });
+
+/** Dabs to pay: their number on their own shape, with a tick once they are all there. */
+export function Pip({ glaze, n, met = false }: { glaze: number; n: number; met?: boolean }) {
+  return <span class="pip" data-glaze={glaze} style={glazeStyle(glaze)}><Shape glaze={glaze} /><b>{n}</b>{met ? <Icon name="check" /> : null}</span>;
+}
+
+/** Pots of a glaze: a small plate in its colour, with its shape and a number. The tick is the one of the prices. */
+export function Tag({ glaze, off = false, met = false, children }: { glaze: number; off?: boolean; met?: boolean; children: ComponentChildren }) {
+  return <span class={`tag${off ? ' is-off' : ''}`} style={glazeStyle(glaze)}><Shape glaze={glaze} /><b>{children}</b>{met ? <Icon name="check" /> : null}</span>;
 }
 
 /** What this potter pays for a sketch, glaze by glaze, after what their pots have taught them. */
@@ -28,26 +42,15 @@ export interface Rival {
 
 export const alsoMake = (rivals: readonly Rival[]): string => `${listOf(rivals.map((r) => r.name))} can make it too.`;
 
-/** The price. Each disc fills like a cup with what the potter already holds. */
+/** What a sketch costs this potter now, with a tick on what they already hold. */
 export function Price({ player, sketch }: { player: Player; sketch: number }) {
-  const open = needs(player, sketch).flatMap((need, g) => (need > 0 ? [{ g, need, have: Math.min(need, player.dabs[g]!) }] : []));
-  if (open.length === 0) return <span class="price">Free</span>;
-  return (
-    <span class="price">
-      {open.map(({ g, need, have }) => (
-        <span class="cost" key={g}><Cup glaze={g} share={have / need} />{need}</span>
-      ))}
-    </span>
-  );
+  const open = needs(player, sketch).flatMap((n, g) => (n > 0 ? [<Pip key={g} glaze={g} n={n} met={player.dabs[g]! >= n} />] : []));
+  return <span class="price">{open.length > 0 ? open : <b>Free</b>}</span>;
 }
 
-/** A disc of the price, filled up to this share. */
-export function Cup({ glaze, share }: { glaze: number; share: number }) {
-  return <span class="cup"><Dab glaze={glaze} empty /><span style={{ clipPath: `inset(${100 - 100 * share}% 0 0 0)` }}><Dab glaze={glaze} /></span></span>;
-}
-
+/** The word on a sketch that can be made now. With a gold dab when it takes gold. */
 export function Ready({ how }: { how: 'whole' | 'mended' }) {
-  return <span class={`ready is-${how}`}>{how === 'whole' ? <Icon name="kiln" /> : <SeamMark size={18} />}</span>;
+  return <span class="ready">Make{how === 'mended' ? <Dab glaze={GOLD} size={16} /> : null}</span>;
 }
 
 export function Shield({ renown }: { renown: number }) {

@@ -5,6 +5,8 @@
   --line: rgb(20 50 59 / 0.55);
   --brick: #bf3f29;
   --brick-deep: #9c3220;
+  --fire: #ff8f42;
+  --board: #1d4350;
   --focus: #1f5fb4;
   --lift: 0 1px 0 rgb(20 50 59 / 0.3), 0 9px 16px -8px rgb(20 50 59 / 0.6);
   --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
@@ -142,8 +144,25 @@ button.quiet { border-color: transparent; background: transparent; }
 .tools button:disabled { opacity: 0.35; }
 .tools [aria-busy='true'] svg { opacity: 0.25; animation: ponder 0.4s 0.12s ease-in-out infinite alternate backwards; }
 
-/* A sketch is a painted postcard with its price on the white edge. It lays itself out by its own width. */
-.sketches { grid-area: field; display: grid; gap: var(--gap); align-content: start; }
+/* Signs. A dab to pay has the shape of its glaze with the number inside, pots are a small plate in their glaze. */
+.shape { flex: none; overflow: visible; }
+.pip { position: relative; flex: none; display: grid; place-items: center; width: var(--pip); height: var(--pip); color: var(--on); font-size: calc(var(--pip) * 0.66); font-weight: 800; line-height: 1; }
+.pip > * { grid-area: 1 / 1; }
+.pip .shape { width: 100%; height: 100%; color: var(--glaze); }
+.pip .shape path { stroke: var(--edge); stroke-width: 1.5; }
+.pip[data-glaze='1'] b { translate: 0 15%; }
+.pip { filter: drop-shadow(0 0 1px #fff); }
+:is(.pip, .tag) > [data-icon] { --tick: min(15px, calc(var(--pip, 30px) * 0.52)); position: absolute; width: var(--tick); height: var(--tick); padding: 1.5px; border-radius: 50%; background: #fff; color: var(--ink); stroke-width: 4; box-shadow: 0 0 0 1.5px var(--ink); }
+.pip > [data-icon] { right: -4px; bottom: -3px; }
+.tag > [data-icon] { right: -4px; top: -5px; }
+.tag { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.32em; padding: 0.22em 0.45em; border-radius: 5px; background: var(--glaze); color: var(--on); box-shadow: inset 0 0 0 1px var(--edge); font-size: var(--tag, 13px); font-weight: 750; line-height: 1.1; white-space: nowrap; }
+.tag b { font-weight: inherit; }
+.tag .shape { width: 0.86em; height: 0.86em; }
+.tag small { font-size: 0.86em; font-weight: 650; }
+.tag.is-off { background: none; color: var(--ink-soft); box-shadow: inset 0 0 0 1px rgb(20 50 59 / 0.25); }
+
+/* A sketch: the band says what it brings, the pot stands in quiet land, and the price beside it, as large as four of them allow. */
+.sketches { grid-area: field; z-index: 1; display: grid; gap: var(--gap); align-content: start; margin: var(--pad) var(--pad) 0; }
 .terrace { display: flex; align-items: center; gap: var(--gap); }
 .slot { position: relative; width: var(--card-w); height: var(--card-h); }
 .slot:has(.is-selected) { z-index: 6; }
