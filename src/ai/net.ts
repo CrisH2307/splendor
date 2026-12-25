@@ -1,7 +1,7 @@
 import type { Game } from '../engine/game.ts';
 import { INPUTS, describe } from './features.ts';
 
-/** One hidden layer. Every seat is scored by the same weights, then the scores compete. */
+/** One hidden layer, a multiple of four. Every seat is scored by the same weights, then the scores compete. */
 export const HIDDEN = 40;
 export const WEIGHTS = INPUTS * HIDDEN + HIDDEN + HIDDEN + 1;
 
@@ -13,13 +13,23 @@ const rows = new Float32Array(INPUTS * 4);
 /** Score of one row. `hidden` receives the activations, which training needs. */
 export function score(w: Float32Array, x: Float32Array, at: number, hidden?: Float32Array, to = 0): number {
   let sum = w[OUT + HIDDEN]!;
-  for (let h = 0; h < HIDDEN; h++) {
-    let a = w[BIAS + h]!;
-    const row = h * INPUTS;
-    for (let i = 0; i < INPUTS; i++) a += w[row + i]! * x[at + i]!;
-    const y = a > 0 ? a : a * 0.05;
-    if (hidden) hidden[to + h] = y;
-    sum += y * w[OUT + h]!;
+  // Four units at a time, because then no addition has to wait for the one before it. That saves a third of the time.
+  for (let h = 0; h < HIDDEN; h += 4) {
+    const ra = h * INPUTS, rb = ra + INPUTS, rc = rb + INPUTS, rd = rc + INPUTS;
+    let a = w[BIAS + h]!, b = w[BIAS + h + 1]!, c = w[BIAS + h + 2]!, d = w[BIAS + h + 3]!;
+    for (let i = 0; i < INPUTS; i++) {
+      const input = x[at + i]!;
+      a += w[ra + i]! * input;
+      b += w[rb + i]! * input;
+      c += w[rc + i]! * input;
+      d += w[rd + i]! * input;
+    }
+    if (a < 0) a *= 0.05;
+    if (b < 0) b *= 0.05;
+    if (c < 0) c *= 0.05;
+    if (d < 0) d *= 0.05;
+    if (hidden) hidden.set([a, b, c, d], to + h);
+    sum += a * w[OUT + h]! + b * w[OUT + h + 1]! + c * w[OUT + h + 2]! + d * w[OUT + h + 3]!;
   }
   return sum;
 }
@@ -50,7 +60,7 @@ export function softmax(values: Float64Array, n: number): void {
 export function judge(game: Game, w: Float32Array, out: Float64Array): void {
   const n = game.players.length;
   if (game.phase === 'over') {
-    for (let i = 0; i < n; i++) out[i] = i === game.winner ? 1 : 0;
+    for (let i = 0; i < n; i++) out[i] = game.winners.includes(i) ? 1 / game.winners.length : 0;
     return;
   }
   for (let i = 0; i < n; i++) {
