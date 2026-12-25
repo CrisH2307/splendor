@@ -118,6 +118,12 @@ Two things share the screen, and they never mix:
   is on one of them. Nothing readable sits straight on the painting. The name of the game may, and so may the line
   below it on the start page, because they carry their own dark edge.
 
+Under the sketches and the jars lies a calm, dark board. Without it the painting would show in every gap between the cards,
+and the eye would never rest where it has to read most.
+
+A player looks for the same few things every turn: what a sketch gives, what it costs, and whether it can be made now.
+Each of them has one place on the card, one shape and one size, and everything else on the card is quieter.
+
 The look stays away from what this subject always gets: cream paper with a serif, a dark workshop with an orange
 glow, and borrowed Japanese scenery. Mending pots with gold is a Japanese craft. It is named with respect and shown
 as care for a thing, not used as decoration.
@@ -132,16 +138,20 @@ shared by the drawings, the 3D pots and the page. Import them, do not copy them.
 
 - **Snow and ink.** Plates are snow white, text and lines are a deep blue green ink. Softer ink is for things that
   only help. Ink on snow has a contrast of 13 to 1, soft ink 6.4 to 1.
+- **Fire** is a bright orange, and it says only one thing: this can be made now. It is the edge of the sketch and the word
+  "Make" on it. Nothing else on the page has this colour.
 - **Brick** is the colour of the kiln and the roofs. On the page it is a little darker, so white text on it is easy to
-  read. There it belongs to the one main action, and to the mark that says a pot can be paid for now.
+  read. There it belongs to the one main action, and to the dabs that are about to move.
+- **Board** is the dark slate under the sketches and the jars. White cards and the orange edge stand out from it.
 - **Gold means repair.** It appears on gold dabs, on seams, on the gold road, and on the seams in the name of the
   game. It is never a button, a highlight, a star or a winner's colour.
-- **Five glazes**: celadon, cobalt, oxblood, tenmoku, shino. Their body colours also go from light to dark, so they
-  stay apart without any hue. Each one also has its own mark: dot, triangle, square, diamond, ring. Colour is
-  never the only sign.
+- **Five glazes** are green, blue, red, black and white: celadon, cobalt, oxblood, tenmoku and shino. They lie as far apart as
+  they go, and their body colours also go from light to dark, so they stay apart without any hue. Each one has its
+  own shape: circle, triangle, square, diamond, hexagon. Gold is an uneven nugget. Colour is never the only sign.
+  `ON_GLAZE` says whether ink or white is read on it. The weakest pair has a contrast of 5 to 1.
 - **Four seats**: pink, teal, violet, orange. All are far from every glaze and from gold. A seat colour fills the plate
-  of the potter whose turn it is, darkened to 82 percent so that white text stays readable. It also marks what a
-  rival just did, until you act.
+  of the potter whose turn it is, darkened to 82 percent so that white text stays readable. A small flag in it hangs
+  where a rival just took something, until you act.
 - **Land colours** live in `src/scene/seasons.ts`. They belong to the painting, and to the plain hillside that stands in
   where 3D cannot be drawn. They follow the calendar: white orchards in spring, deep green in summer, rust in autumn,
   snow in winter. The sky, the walls, the kiln and the road of gold are the same all year.
