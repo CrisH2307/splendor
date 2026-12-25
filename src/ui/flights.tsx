@@ -20,8 +20,11 @@ function fly(what: ComponentChild | Element, width: number, from: Place, to: Pla
   const el = document.createElement('div');
   el.className = 'flight';
   Object.assign(el.style, { left: `${from.x}px`, top: `${from.y}px`, width: `${width}px` });
-  if (what instanceof Element) el.append(what.cloneNode(true));
-  else render(what, el);
+  if (what instanceof Element) {
+    // A card takes its height from the slot it lies in.
+    el.style.height = `${what.clientHeight}px`;
+    el.append(what.cloneNode(true));
+  } else render(what, el);
   document.body.append(el);
   const [dx, dy] = [to.x - from.x, to.y - from.y];
   const at = (x: number, y: number, scale: number) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${scale})`;
