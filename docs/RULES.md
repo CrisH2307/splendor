@@ -16,7 +16,7 @@ most renown wins.
 
 - There are three decks of sketches: 40 of earthenware, 30 of stoneware and 20 of porcelain. Four of each lie open on the
   hillside.
-- Everybody starts with an empty bench. The potter in the first seat begins.
+- Everybody starts without dabs. The potter in the first seat begins.
 
 ## Your turn: do one thing
 

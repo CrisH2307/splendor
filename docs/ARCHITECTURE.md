@@ -79,7 +79,7 @@ learns what it should not know. The same number makes every game repeatable, whi
 
 ### The page never needs the town
 
-All that is needed to play stands on the page itself: sketches, jars, bench and board. The town stands behind it
+All that is needed to play stands on the page itself: sketches, jars, your dabs and your reserve. The town stands behind it
 and arrives later. When a browser cannot draw 3D, a drawn hillside takes its place. When it loses its graphics in the middle of a game, the game goes on, and the town comes back with the
 graphics. The page knows only four small files of the town: `index.ts` loads it, `api.ts` says what can be
 asked of it, `timeline.ts` says how long things take, and `seasons.ts` says what colours the land has today.

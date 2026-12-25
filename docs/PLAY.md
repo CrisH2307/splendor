@@ -41,7 +41,7 @@ potters never have it.
 | Makes only pots with renown | 26.5% | 30.1% |
 | Never takes two alike | 29.7% | 63.8% |
 
-Who makes only some pots does so as long as three more dabs fit on the bench. Each number comes from 900 games
+Who makes only some pots does so as long as there is room for three more dabs. Each number comes from 900 games
 of the master or 1,500 of the beginner, and 95 times out of 100 the truth is about 3 points away or less.
 Two rows have no number because the beginner never looks at collectors or rivals.
 

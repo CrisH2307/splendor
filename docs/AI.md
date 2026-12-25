@@ -11,7 +11,7 @@ game by playing against itself. What it looks at was chosen by hand. What to mak
 
 ## The network
 
-For every seat the network gets 45 numbers: renown, how much of each glaze is learned, what is on the bench,
+For every seat the network gets 45 numbers: renown, how much of each glaze is learned, which dabs it holds,
 how close each kind of sketch is, what the reserved ones still need, how near the collectors are and who else
 is close to them. No number names a glaze or a sketch. They only say how well things fit together, so
 whatever is learned about one glaze holds for all five.
@@ -135,7 +135,7 @@ Ask for a hint, and the coach searches 150 rounds, names the best move and says 
 
 Everything it says is read off the rules, so it is true. Choosing is the hard part, because one move often does
 several good things and only one of them decides. So the coach takes each cause out of the game in turn: a sketch,
-a collector, the gold, or the limit of the bench. Each time it searches again, once with this move and once
+a collector, the gold, or the limit of ten dabs. Each time it searches again, once with this move and once
 with all the others. What it tells is the cause without which the move loses most of its lead. If nothing
 decides, it names the best thing you get.
 
