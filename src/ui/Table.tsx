@@ -89,8 +89,14 @@ export function Table(p: TableProps) {
   const hillside = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = hillside.current!;
-    el.scrollTop = el.scrollHeight;
-    el.querySelector('.is-advised')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const settle = () => {
+      el.scrollTop = el.scrollHeight;
+      el.querySelector('.is-advised')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    settle();
+    // A phone that is turned, or that shows its browser bars, leaves another height.
+    addEventListener('resize', settle);
+    return () => removeEventListener('resize', settle);
   }, [viewSeat, p.point]);
 
   const choosing = game.phase === 'choose' && viewSeat === game.seat;
