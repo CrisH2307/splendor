@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { LOAD, LOAD_PINNED } from '../engine/moves.ts';
+import { BACK, MAKE } from '../engine/moves.ts';
 import { legalMoves, newGame, play, type Game, type GameEvent } from '../engine/game.ts';
 import { SKETCHES } from '../engine/content.ts';
 import type { Stage, Turntable } from './api.ts';
@@ -25,54 +25,32 @@ const FRAMES: Record<string, { x: number; y: number; width: number; height: numb
   phone: { x: 0, y: 56, width: 390, height: 150 },
 };
 
-/** Takes the first load when there is one, so the kiln fills with real moves. */
+/** Prefers a make, so the kiln fires. */
 function policy(state: Game): number {
   const moves = legalMoves(state);
-  return moves.find((m) => m >= LOAD && m < LOAD_PINNED) ?? moves[0]!;
+  return moves.find((m) => m >= MAKE && m < BACK) ?? moves[0]!;
 }
 
-/** Plays real moves until the kiln opens. Returns the position before that move, its events and the result. */
-type Opening = { before: Game; events: GameEvent[]; after: Game };
+/** A move that is played from a position, with its events and the position after it. */
+type Step = { before: Game; events: GameEvent[]; after: Game };
 
-/** Plays real moves until the kiln opens. Null when this seed does not open within the limit. */
-function openingFrom(seats: number, seed: number): Opening | null {
-  let state = newGame(seats, seed);
-  for (let n = 0; n < 3000; n++) {
+/** Plays real moves until the next make. Null when the game ends first. */
+function nextMake(state: Game): Step | null {
+  for (let n = 0; n < 400 && state.phase !== 'over'; n++) {
     const log: GameEvent[] = [];
     const next = play(state, policy(state), log);
-    if (log.some((e) => e.t === 'open')) return { before: state, events: log, after: next };
+    if (log.some((e) => e.t === 'make')) return { before: state, events: log, after: next };
     state = next;
   }
   return null;
 }
 
-/** The first opening with several mended pots, so the gold runs in somewhere to see. */
-function showyOpening(): Opening {
-  let first: Opening | null = null;
-  for (let seed = 1; seed <= 60; seed++) {
-    const found = openingFrom(4, seed);
-    if (!found) continue;
-    first ??= found;
-    const open = found.events.find((e): e is Extract<GameEvent, { t: 'open' }> => e.t === 'open')!;
-    if (open.pots.filter((p) => p.seams > 0).length >= 2) return found;
-  }
-  if (first) return first;
-  throw new Error('No kiln opening found in 60 seeds');
-}
-
-/** `?kiln=sketch:seams,...` loads named pots into the kiln, for checking one shape at a time. */
+/** A game in which every potter has made a pot, reached by real moves. */
 function someGame(count: number): Game {
   let state = newGame(count, 2026);
-  const named = params.get('kiln');
-  if (named) {
-    const pairs = named.split(',').map((pair) => pair.split(':').map(Number) as [number, number]);
-    return { ...state, kiln: pairs.map(([id]) => id), kilnSeats: pairs.map(() => 0), kilnSeams: pairs.map(([, seams]) => seams) };
-  }
-  while (state.kiln.length < 2) state = play(state, policy(state));
+  for (let n = 0; n < 400 && state.phase !== 'over' && state.players.some((p) => p.pots.length === 0); n++) state = play(state, policy(state));
   return state;
 }
-
-const opening = showyOpening();
 
 async function town(): Promise<void> {
   if (!stage) stage = await createStage($<HTMLCanvasElement>('stage'), { still: params.has('still') });
@@ -129,14 +107,30 @@ async function turn(): Promise<void> {
   turntable?.show(SKETCHES.length - 4, 3);
 }
 
+/** Plays the next `count` makes one after the other, as the page does: each play waits only until its pot is in. */
+async function makes(count: number): Promise<void> {
+  const steps: Step[] = [];
+  let state = game;
+  for (let i = 0; i < count; i++) {
+    const found = nextMake(state);
+    if (!found) break;
+    steps.push(found);
+    state = found.after;
+  }
+  if (!steps.length) return;
+  game = steps[0]!.before;
+  await town();
+  for (const step of steps) await stage?.play(step.events, step.after);
+  game = state;
+}
+
 /** Picks a game and a frame by URL: ?seats=2|3|4 &frame=start|table|table1180|phone &still. */
 const actions: Record<string, () => void | Promise<void>> = {
   empty: () => { game = newGame(seats, 2026); return town(); },
   some: () => { game = someGame(seats); return town(); },
-  opening: () => {
-    game = opening.before;
-    return town().then(() => stage?.play(opening.events, opening.after));
-  },
+  last: () => { game = { ...someGame(seats), last: true }; return town(); },
+  make: () => makes(1),
+  two: () => makes(2),
   skip: () => stage?.skip(),
   wall: () => { body.dataset.view = 'wall'; wall(); },
   turn: () => turn(),
@@ -154,5 +148,5 @@ const rebuild = async () => {
   old.replaceWith(old.cloneNode(false));
   await town();
 };
-Object.assign(window, { demo: { play: actions.opening, skip: actions.skip, empty: actions.empty, rebuild } });
+Object.assign(window, { demo: { play: actions.make, two: actions.two, skip: actions.skip, empty: actions.empty, rebuild } });
 void town();
