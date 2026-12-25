@@ -480,18 +480,69 @@ input[type='range'] { width: 100%; }
   *, ::before, ::after { animation: none !important; transition: none !important; }
 }
 
+/* A replay needs less room than a workshop, and the sketches take the rest. */
+@media (min-height: 860px) and (min-aspect-ratio: 1/1) {
+  .table:has(.replay) { --card-h: clamp(122px, calc((100dvh - 299px) / 3), 236px); }
+}
+
 /* Smaller windows. First the workshop folds, then the name and the signs make room for the game. */
 @media (max-width: 1240px) {
-  .workshop { grid-template: 'own bench board' auto 'own learned board' auto / auto minmax(0, 1fr) auto; }
-  .tray { --hole: clamp(18px, calc((100vw - 640px) / 12), 40px); gap: clamp(3px, 0.5vw, 6px); }
-  .learned { display: flex; align-items: center; gap: 14px; }
-  .lesson { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; }
-  .lesson svg { width: 22px; height: 22px; }
+  .potter { gap: 5px 4px; padding-inline: 10px; }
+  .tools button { width: 38px; }
+  .workshop { grid-template: 'name line take board' auto 'tray tray tray board' auto / auto minmax(0, 1fr) auto auto; gap: 4px 20px; }
+  .tray { max-width: var(--wide); }
+  .line { font-size: 15px; }
+  .take { min-height: 44px; }
 }
 @media (max-width: 1100px) {
   .start-corner { flex-direction: column-reverse; align-items: end; }
   .cabinet ul { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .topbar .wordmark { display: none; }
+}
+/* With four potters the name makes room, so everybody can read what the others just did. */
+@media (max-width: 1379px) {
+  .topbar:has(.potter:nth-child(4)) .wordmark { display: none; }
+}
+
+/* Low windows: the workshop stands beside the sketches, so they keep their size. */
+@media (min-height: 561px) and (max-height: 859px) and (min-aspect-ratio: 1/1) {
+  .table {
+    --gap: 8px; --pad: 9px;
+    --row: calc((100dvh - 192px) / 3);
+    --card-w: min(calc(var(--row) * 0.76), calc((50vw - 50px) / 5));
+    --card-h: min(var(--row), calc(var(--card-w) * 1.65));
+    gap: 10px 18px; padding: 10px 14px 12px;
+    grid-template:
+      'top top' 58px
+      'field people' auto
+      'field kiln' minmax(0, 1fr)
+      'field work' auto
+      'jars work' 69px / calc(var(--wide) + 2 * var(--pad)) minmax(0, 1fr);
+  }
+  .table::before { grid-row-end: 6; }
+  .kiln-view { inset: 14px 0 52px; }
+  .potter { gap: 3px 9px; }
+  .collector { height: 124px; }
+  .arch .shield { left: 7px; translate: none; }
+  .jar-text .lettering { font-size: 28px; }
+  .workshop { grid-template: 'line take board' minmax(0, 1fr) 'name name board' auto 'tray tray tray' auto / minmax(0, 1fr) auto auto; gap: 6px 18px; padding: 11px 14px; }
+  .line { font-size: 15px; }
+  .take { min-height: 46px; }
+  .tray { --piece: 38px; gap: 0; max-width: none; }
+  .held { font-size: 23px; }
+  .well .tag { --tag: 12.5px; }
+  .board { --card-w: 72px; --card-h: 100px; }
+}
+@media (min-height: 561px) and (max-height: 859px) and (min-aspect-ratio: 1/1) and (max-width: 1240px) {
+  .table { --card-w: min(calc(var(--row) * 0.76), calc((55vw - 50px) / 5)); }
+  .workshop { grid-template: 'line board' minmax(0, 1fr) 'take board' auto 'name name' auto 'tray tray' auto / minmax(0, 1fr) auto; gap: 5px 14px; }
+  .line { font-size: 14px; }
+  .take { min-height: 40px; }
+}
+@media (max-height: 719px) and (min-aspect-ratio: 1/1) {
+  .signpost { gap: 8px; }
+  .signpost .sign { height: 42px; font-size: 20px; }
+  .signpost .sign.is-main { height: 56px; font-size: 29px; }
 }
 
 /* Taller than wide: the hillside scrolls between the potters and the workshop, and the kiln stays behind it. */
