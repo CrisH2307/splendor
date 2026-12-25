@@ -630,7 +630,7 @@ input[type='range'] { width: 100%; }
   .collector .caption { display: none; }
   .collector .shield { top: -2px; left: 3px; translate: none; width: 18px; padding-bottom: 4px; font-size: 12px; }
   .wishes { gap: 2px; }
-  .wishes .tag { --tag: clamp(12px, 17cqi, 16px); flex: 1 1 0; gap: 1px; padding: 2px 0; }
+  .wishes .tag { --tag: clamp(11px, 17cqi, 16px); flex: 1 1 0; gap: 1px; padding: 2px 0; }
   .workshop { grid-template: 'name take' auto 'tray tray' auto 'line board' auto / minmax(0, 1fr) auto; gap: 4px 12px; padding: 7px 10px 9px; }
   .workshop h2 { font-size: 14px; }
   .workshop .shelf, .board > h3 { display: none; }
@@ -762,10 +762,10 @@ input[type='range'] { width: 100%; }
   .table::before { grid-row-end: 6; border-radius: 12px; }
   .sketches { margin: var(--pad); }
   .jars { margin: 0; padding: 5px 6px; border-radius: 10px; background: var(--board); grid-auto-rows: 40px; }
-  .workshop { padding: 5px 10px 6px; gap: 3px 12px; }
+  .workshop { grid-template: 'name name take' auto 'tray tray tray' auto 'line board board' auto / minmax(0, 1fr) auto 104px; padding: 5px 10px 6px; gap: 3px 12px; }
   .take { min-height: 32px; }
   .tray { --piece: 26px; }
-  .board { --card-w: 40px; --card-h: 50px; }
+  .board { --card-w: 50px; --card-h: 64px; }
   .kiln > .sign { top: 0; height: 30px; font-size: 14px; }
   .kiln-view { inset: 0 0 0 30%; }
   .kiln-drawing { inset: 0 0 0 30%; width: 70%; height: 100%; }
