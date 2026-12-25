@@ -154,7 +154,7 @@ Two voices, and no font file.
 Weight and size make the order. Headings stand alone, with no small label above them. Text is in sentence case, also on
 buttons. Long text stays in a narrow column (`62ch`).
 
-The words are plain. A button says what it does, and a turn is told in one short line: "took 3 cobalt".
+The words are plain. A button says what it does, and a turn is told in one short line: "took 2 cobalt".
 
 ## Layout
 
@@ -163,17 +163,18 @@ window, so three rows always fit, and every other size follows the card.
 
 - Top: the potters, and the tools at the right.
 - Left: the hillside with porcelain at the top, stoneware in the middle and earthenware at the bottom, just as high as
-  the clay was dug. Below it stand five jars, one under each card of the lowest row.
+  the clay was dug. Every row begins with its pile. Below stand the five jars, and the gold at the end.
 - Right: the collectors, and under them the open view of the town with the kiln.
-- Bottom: your own workshop, with renown, bench, what you learned, and your board.
+- Bottom: your own workshop, with renown, bench and the Take button, what you learned, and your board.
 
 When the window gets narrower, the workshop folds first. Then the name and the signs of the rows leave, and the game keeps
 the room. With four potters the name leaves earlier, so that everybody can read what the others just did.
 
 - **Low, like on a small laptop.** Below 860 pixels of height the workshop stands at the right, under the kiln. The cards
   then have the whole height and stay large.
-- **Taller than wide.** The hillside scrolls between the potters and the workshop, and the kiln stays in place behind it.
-- **Upright phone.** Five cards still stand side by side. Names of pots and collectors' portraits leave, prices and marks stay.
+- **Taller than wide.** The kiln stands above the cards and takes the height they leave. When there is none to spare, the
+  cards scroll in front of it.
+- **Upright phone.** A pile and four cards still stand side by side. Names of pots and collectors' portraits leave, prices and marks stay.
 - **Phone on its side.** Cards at the left, everything else at the right, with a small bench.
 
 Parts look at their own width where that is enough: a card, a jar, a collector and a potter's plate each drop what they
@@ -198,7 +199,7 @@ kiln, the pots, the fire and the smoke are live on top of it.
 - **Collectors** look out of arched windows, so nobody takes them for a sketch.
 - **Shields** hold renown: ink, flat on top, with a point below.
 - **Pennants** are the seats. A pennant hangs on a name, on a card a rival can pay for, and over a pot in the kiln.
-- **Dabs** are round and sit in a tray with twelve holes, so a full bench can be seen without counting.
+- **Dabs** are round and sit in a tray with ten holes, so a full bench can be seen without counting.
 - **Icons** are strokes on a 24 grid with one line weight and round joins. There are no emoji and no symbols from a font.
 
 Every pot comes from one recipe in `src/art/recipe.ts`: the outline, handles, lid, pattern and glaze runs. Its cracks are
@@ -210,10 +211,14 @@ recipe. Never draw a pot by hand.
 - **Sketch.** A postcard: the pot in its landscape, with its price on the white edge. The landscape says how high the clay
   was dug: meadow, rock or snow. A brick mark means you can pay for it, a white mark with a seam means you can pay
   with gold. Below 100 pixels it drops its name and sets the price in two columns.
+- **Pile.** The landscape alone, and how many sketches are left. A sketch that somebody reserved unseen looks the same.
 - **Sign.** On the start page signs are the menu, on one post, or on two when a phone lies on its side. At the table
-  they name rows and tell the state of the kiln.
-- **Potter.** Name, last action, renown, and a line that fills on the way to eighteen.
-- **Jar.** The glaze stands as high in the glass as there are dabs in it. Nine fill it.
+  there is only one, and it says that the last round has begun.
+- **Potter.** Name, last action, renown, and a line that fills on the way to fifteen.
+- **Jar.** The glaze stands as high in the glass as the share of its dabs that is left. A jar that cannot give another dab
+  now turns grey, and says why when you point at it.
+- **Bench.** One line says what can be done now. A dab that was only chosen is pale and has a dashed ring. It goes back when
+  it is pressed, and it becomes solid with Take. Dabs that an open sketch would cost lift up a little.
 - **Collector.** A portrait, a shield, and what they wish for. Wishes that are met are solid, the others are pale.
 - **Buttons.** White with a thin line. The one main action is brick. Quiet buttons have no box until you point at them.
   They are 42 high or more, and the tools on a phone 40. Only a few small ones are lower, down to 30.
