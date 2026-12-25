@@ -17,7 +17,7 @@ export const glazeStyle = (glaze: number) => ({ '--glaze': GLAZE_TONES[glaze]!.b
 
 /** Dabs to pay: their number on their own shape, with a tick once they are all there. */
 export function Pip({ glaze, n, met = false }: { glaze: number; n: number; met?: boolean }) {
-  return <span class="pip" data-glaze={glaze} style={glazeStyle(glaze)}><Shape glaze={glaze} /><b>{n}</b>{met ? <Icon name="check" /> : null}</span>;
+  return <span class="pip" role="img" aria-label={`${n} ${GLAZE_NAME(glaze).toLowerCase()}`} data-glaze={glaze} style={glazeStyle(glaze)}><Shape glaze={glaze} /><b>{n}</b>{met ? <Icon name="check" /> : null}</span>;
 }
 
 /** Pots of a glaze: a small plate in its colour, with its shape and a number. The tick is the one of the prices. */
