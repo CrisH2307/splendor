@@ -17,11 +17,11 @@ import { review, type Lapse } from '../session/review.ts';
 import { fromRecord, loadSession, newSession, toRecord, todaySeed, type KeyValue, type Seat, type Session } from '../session/session.ts';
 import { CabinetPlate } from './Cabinet.tsx';
 import { useKeptFocus } from './focus.ts';
-import { EndPlate, HelpPlate, MenuPlate, OpeningPlate, PotPlate } from './Plates.tsx';
+import { EndPlate, HelpPlate, MenuPlate, PotPlate } from './Plates.tsx';
 import type { Finished } from './parts.tsx';
 import { ReplayBar } from './Replay.tsx';
 import { Start, seatsFor } from './Start.tsx';
-import { Table } from './Table.tsx';
+import { Table, type Pick } from './Table.tsx';
 import { RIVAL_NAMES, namesOf, order, rivalsText, seatName, winsText } from './text.ts';
 import { deedsAt, marksBetween, pointOf } from './traces.ts';
 import { useGame } from './useGame.ts';
@@ -64,7 +64,9 @@ export function App() {
   const [soundOn, flipSound] = useSwitch('goldseam.sound');
   const [musicOn, flipMusic] = useSwitch('goldseam.music');
   /** The sketch somebody is looking at, by its number, so it stays open while rivals move. */
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPicked] = useState<Pick | null>(null);
+  /** Unseen sketches that somebody at this screen has pressed to look at. */
+  const [seen, see] = useState<readonly number[]>([]);
   /** A neighbour whose workshop is on show. */
   const [visit, setVisit] = useState<number | null>(null);
   const [advice, setAdvice] = useState<{ game: Game; move: number; text: string } | null>(null);
@@ -72,7 +74,7 @@ export function App() {
   const [asked, setAsked] = useState<Game | null>(null);
   const [tipsOn, flipTips] = useSwitch('goldseam.tips');
   /** The tips this person has already been told. */
-  const [told, tell] = useWords('goldseam.told');
+  const [told, tell] = useWords('goldseam.told2');
   /** The position whose tip has been put away. One tip in a turn is enough. */
   const [heard, setHeard] = useState<Game | null>(null);
   const [replayAt, setReplayAt] = useState(0);
@@ -82,7 +84,7 @@ export function App() {
   const [puzzleAt, setPuzzleAt] = useState(0);
   const [solved, solve] = useWords('goldseam.solved');
   /** Every pot that ever came home to somebody at this screen. */
-  const [made, collect] = useWords('goldseam.pots');
+  const [made, collect] = useWords('goldseam.cabinet');
   const pots = useMemo(() => cabinetOf(made), [made]);
   /** Where the person at this screen stands among the rivals, and the last game that counted for it. */
   const [rung, setRung] = useState(() => rungOf(store.getItem('goldseam.rung')));
@@ -146,7 +148,7 @@ export function App() {
         setLapse(null);
         show('replay');
       } catch {
-        setNotice('This game link is damaged. Ask for it again.');
+        setNotice(code[0] === '1' ? 'This game was played with older rules. It cannot be opened any more.' : 'This game link is damaged. Ask for it again.');
       }
     };
     read();
@@ -179,6 +181,10 @@ export function App() {
     if (picture) stage.current?.show(picture);
   }, [picture, stageOn]);
 
+  // What the last move brought to the table, such as a visit or the last round.
+  // At once, or it would replace what a quick click puts there.
+  useLayoutEffect(() => { if (play.news) setNotice(play.news); }, [play.news]);
+
   useEffect(() => {
     if (!notice) return;
     const t = setTimeout(() => setNotice(null), 6000);
@@ -186,7 +192,7 @@ export function App() {
   }, [notice]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPicked(null); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setPicked(null); };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, []);
@@ -201,7 +207,7 @@ export function App() {
 
   useEffect(() => {
     if (!finished || climbed?.session === finished) return;
-    const next = climb(rung, finished.seats, game!.winner);
+    const next = climb(rung, finished.seats, game!.winners);
     if (next === null) return;
     setRung(next);
     store.setItem('goldseam.rung', String(next));
@@ -214,7 +220,7 @@ export function App() {
   }, [play.settled]);
 
   // The verdict comes once the move has been acted out.
-  const judgedNow = tried !== null && play.settled !== tried.from && !play.firing && !play.opening;
+  const judgedNow = tried !== null && play.settled !== tried.from;
   useEffect(() => {
     if (!judgedNow || !right || latest.current?.phase === 'over') return;
     const chime = setTimeout(() => audio.play('visit'), 400);
@@ -255,10 +261,12 @@ export function App() {
 
   function show(next: typeof screen) {
     setScreen(next);
+    setNotice(null);
     setTried(null);
     setPlate(null);
     setPicked(null);
     setVisit(null);
+    see([]);
   }
 
   function enter(next: typeof screen) {
@@ -366,11 +374,11 @@ export function App() {
       ) : session && table ? (() => {
         const { moves, seats } = session;
         const n = seats.length;
-        const at = screen === 'replay' ? replayAt : play.firing ? frames.length - 2 : frames.length - 1;
+        const at = screen === 'replay' ? replayAt : frames.length - 1;
         const isPerson = (seat: number) => seats[seat]!.kind === 'person';
         // While computers move, the next person at this screen already sees their own workshop.
         const next = [0, 1, 2, 3].map((i) => (table.seat + i) % n).find(isPerson) ?? 0;
-        const home = screen === 'replay' ? (table.phase === 'over' ? table.winner : table.seat) : next;
+        const home = screen === 'replay' ? (table.phase === 'over' ? table.winners[0]! : table.seat) : next;
         const viewSeat = visit ?? home;
         let quiet = at;
         while (quiet > 0 && !isPerson(frames[quiet - 1]!.seat)) quiet--;
@@ -381,11 +389,11 @@ export function App() {
             viewSeat={viewSeat}
             homeSeat={home}
             legal={screen !== 'replay' && !tried && viewSeat === table.seat ? play.legal : NOTHING}
-            skip={play.firing && stageOn ? () => stage.current?.skip() : null}
             deeds={deedsAt(frames, moves, at)}
             marks={marksBetween(frames, moves, screen === 'replay' ? Math.max(0, at - 1) : quiet, at)}
             resting={tried !== null && (right || myTurn)}
             picked={picked}
+            seen={seen}
             point={visit !== null ? null : shown ? pointOf(shown.better) : hinted ? pointOf(hinted.move) : tip?.point ?? null}
             message={shown ? note(`${order(table, shown.better)}. ${shown.why}`, (
               <button type="button" class="primary" onClick={() => playFrom(shown.at)}>Play from here</button>
@@ -393,7 +401,7 @@ export function App() {
               `Your chances are ${tried.mine}% now. No other move gives you more than ${tried.other}%. ${puzzle.why}${PUZZLES.every((p) => solved.has(idOf(p))) ? ` You have solved all ${PUZZLES.length} puzzles.` : ''}`,
               <button type="button" class="primary" onClick={() => openPuzzle(nextPuzzle(PUZZLES, puzzleAt + 1, solved))}>Next puzzle</button>,
             ) : note(
-              `${game!.phase === 'over' ? `${winsText(seats, game!.winner)}.` : `Your chances are ${tried.mine}% now.`} There is a better move.`,
+              `${game!.phase === 'over' ? `${winsText(seats, game!.winners)}.` : `Your chances are ${tried.mine}% now.`} There is a better move.`,
               <button type="button" class="primary" onClick={() => openPuzzle(puzzleAt)}>Try again</button>,
             )) : hinted ? note(hinted.text, (
               <>
@@ -405,7 +413,8 @@ export function App() {
                 <button type="button" onClick={() => remember(tip.id)}>Got it</button>
                 <button type="button" class="quiet" onClick={flipTips}>No more tips</button>
               </>
-            )) : inTown ? note(inTown) : null}
+            )) : table.phase === 'choose' && myTurn && screen !== 'replay' ? note('More than one collector wants to visit you. Choose one.')
+              : inTown ? note(inTown) : null}
             flat={town === 'off'}
             viewRef={view}
             tools={
@@ -425,21 +434,18 @@ export function App() {
                 onPlay={() => playFrom(replayAt)} onDone={() => enter('play')} />
             ) : undefined}
             act={act}
-            pick={(sketch) => {
-              if (sketch !== null) audio.play('tap');
-              setPicked(sketch);
+            pick={(pick) => {
+              if (pick !== null) audio.play('tap');
+              setPicked(pick);
             }}
+            see={(sketch) => see([...seen, sketch])}
             look={(seat) => setVisit(seat === home ? null : seat)}
             onPot={setPot}
           />
         );
       })() : null}
 
-      {screen !== 'replay' && session && play.opening ? (
-        <OpeningPlate opening={play.opening} session={session} done={screen === 'play' && game?.phase === 'over' ? 'See the result' : 'Go on'} onDone={play.goOn} />
-      ) : null}
-
-      {screen === 'play' && session && game?.phase === 'over' && !play.opening && !play.acting ? (
+      {screen === 'play' && session && game?.phase === 'over' && !play.acting ? (
         <EndPlate session={session} frames={frames} lapses={verdict?.session === session ? verdict.lapses : null}
           next={counted?.by ? `The next game is ${counted.by > 0 ? 'harder' : 'easier'}: ${rivalsText(seatsFor(LADDER[rung]!))}.` : null}
           onAgain={() => (counted ? quick() : begin(session.seats, randomSeed()))} onWatch={watch} onCopy={() => void copyLink()} onLeave={leave} onPot={setPot} />
