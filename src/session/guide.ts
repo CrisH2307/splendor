@@ -36,12 +36,12 @@ const LESSONS: readonly (readonly [id: string, lesson: Lesson])[] = [
   ['learned', (game, seat) => {
     const glaze = game.players[seat]!.mastery.findIndex((n) => n > 0);
     return glaze < 0 ? null
-      : { text: `Every pot teaches you its glaze. Each ${GLAZES[glaze]!} pot you have made takes one dab of ${GLAZES[glaze]!} off the price of every sketch.`, point: 'learned' };
+      : { text: `Every pot makes its glaze cheaper for you. Each ${GLAZES[glaze]!} pot you have made takes one dab of ${GLAZES[glaze]!} off the price of every sketch.`, point: 'learned' };
   }],
   ['make', (game, seat) => {
     const me = game.players[seat]!;
     const slot = slotWith(game, (id) => shortfall(me, id) === 0, (id) => -SKETCHES[id]!.renown);
-    return slot < 0 ? null : { text: `The red kiln means that you can pay for this ${nameOf(game.table[slot]!)}. Pick it, then make it.`, point: `slot:${slot}` };
+    return slot < 0 ? null : { text: `An orange edge means that you can pay for a sketch, like this ${nameOf(game.table[slot]!)}. Pick it, then make it.`, point: `slot:${slot}` };
   }],
   ['pair', (game, seat) => {
     const me = game.players[seat]!;
@@ -52,19 +52,19 @@ const LESSONS: readonly (readonly [id: string, lesson: Lesson])[] = [
   ['gold', (game, seat) => {
     const me = game.players[seat]!;
     const slot = slotWith(game, (id) => shortfall(me, id) > 0 && canMake(me, id), (id) => shortfall(me, id));
-    return slot < 0 ? null : { text: 'The gold seam means that your gold can stand in for the glaze you miss here.', point: `slot:${slot}` };
+    return slot < 0 ? null : { text: 'The gold beside the word Make means that your gold can stand in for the glaze you miss here.', point: `slot:${slot}` };
   }],
   ['reserve', (game, seat, names) => {
     const me = game.players[seat]!;
     const rival = (id: number) => game.players.findIndex((p, s) => s !== seat && canMake(p, id));
     const slot = slotWith(game, (id) => rival(id) >= 0 && !canMake(me, id) && shortfall(me, id) <= 3, (id) => shortfall(me, id));
     return slot < 0 || me.reserved.length === game.rules.board ? null
-      : { text: `The little flag says ${names[rival(game.table[slot]!)]!} can pay for this one. Reserve it, and only you can make it.${game.jars[GOLD]! > 0 ? ' You also get one gold.' : ''}`, point: `slot:${slot}` };
+      : { text: `${names[rival(game.table[slot]!)]!} can pay for this one, and you cannot yet. Reserve it, and only you can make it.${game.jars[GOLD]! > 0 ? ' You also get one gold.' : ''}`, point: `slot:${slot}` };
   }],
   ['price', (game, seat) => {
     const me = game.players[seat]!;
     const slot = held(me) === 0 ? -1 : slotWith(game, (id) => !canMake(me, id) && shortfall(me, id) <= 3, (id) => shortfall(me, id));
-    return slot < 0 ? null : { text: `This ${nameOf(game.table[slot]!)} is within reach. The dabs under it fill up as you collect its price.`, point: `slot:${slot}` };
+    return slot < 0 ? null : { text: `This ${nameOf(game.table[slot]!)} is within reach. A part of its price gets a tick once you hold enough of that glaze.`, point: `slot:${slot}` };
   }],
   ['collector', (game, seat) => {
     const { pots, mastery } = game.players[seat]!;

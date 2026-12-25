@@ -225,11 +225,12 @@ button.quiet { border-color: transparent; background: transparent; }
 .sketch.pile-card { --s: min(4px, 2.6cqw); overflow: visible; box-shadow: var(--s) var(--s) 0 -1px #fff, var(--s) var(--s) 0 0 var(--line), calc(2 * var(--s)) calc(2 * var(--s)) 0 -1px #fff, calc(2 * var(--s)) calc(2 * var(--s)) 0 0 var(--line), var(--lift); }
 .pile-card .landscape { border-radius: inherit; }
 .gap { width: var(--card-w); height: var(--card-h); border: 2px dashed rgb(255 255 255 / 0.6); border-radius: 10px; }
-.is-marked::after, .slot.is-advised::after, .jar.is-advised::after { content: ''; position: absolute; inset: -5px; border: 3px solid var(--seat); border-radius: 14px; pointer-events: none; }
-.slot.is-advised::after, .jar.is-advised::after { border: 3px solid var(--snow); box-shadow: 0 0 0 2px var(--snow); outline: 3px dashed var(--ink); outline-offset: -3px; }
-:is(.arch, .bench, .learned, .potter).is-advised { outline: 3px dashed var(--ink); outline-offset: 3px; }
+:is(.slot, .jar).is-advised::after { content: ''; position: absolute; inset: -5px; border: 3px solid var(--snow); border-radius: 14px; box-shadow: 0 0 0 2px var(--snow); outline: 3px dashed var(--ink); outline-offset: -3px; pointer-events: none; }
+:is(.arch, .tray, .potter).is-advised { outline: 3px dashed var(--ink); outline-offset: 3px; }
 :is(.arch, .potter).is-advised { box-shadow: 0 0 0 6px var(--snow), var(--lift); }
-:is(.bench, .learned).is-advised { border-radius: 4px; outline-offset: 9px; }
+.tray.is-advised { border-radius: 8px; outline-offset: -2px; }
+/* The same line runs round the plate that talks about it. */
+.table:has(.is-advised) .message::before { border: 2px dashed var(--ink); }
 .sign.is-advised { --sign: var(--ink); color: var(--snow); }
 .is-advised { scroll-margin: 14px; }
 
